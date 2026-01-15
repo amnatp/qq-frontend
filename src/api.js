@@ -1,0 +1,41 @@
+// API utility for frontend
+const API_URL = 'http://localhost:4000';
+
+export async function register(data) {
+  const res = await fetch(`${API_URL}/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  return res.json();
+}
+
+export async function login(data) {
+  const res = await fetch(`${API_URL}/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  return res.json();
+}
+
+export async function getProfile(token) {
+  const res = await fetch(`${API_URL}/profile`, {
+    headers: { 'Authorization': `Bearer ${token}` },
+  });
+  return res.json();
+}
+
+export async function updatePassword(token, password) {
+  const res = await fetch(`${API_URL}/profile/password`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+    body: JSON.stringify({ password }),
+  });
+  return res.json();
+}
+
+export async function getMeta() {
+  const res = await fetch(`${API_URL}/meta`);
+  return res.json();
+}
