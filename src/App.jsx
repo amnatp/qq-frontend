@@ -29,8 +29,8 @@ function getItem(label, key, icon, children) {
 const items = [
   getItem('Home', 'home', <HomeOutlined />),
   getItem('Profile', 'profile', <UserOutlined />),
-  getItem('Dashboard', 'dashboard', <DashboardOutlined />),
-  getItem('Documents', 'documents', <FileTextOutlined />),
+  // getItem('Dashboard', 'dashboard', <DashboardOutlined />),
+  // getItem('Documents', 'documents', <FileTextOutlined />),
   getItem('Logout', 'logout', <LogoutOutlined />),
 ];
 
@@ -133,7 +133,7 @@ const App = () => {
           </div>
         </Content>
         <Footer style={{ textAlign: 'center' }}>
-          Ant Design ©{new Date().getFullYear()} Created by Ant UED
+          Wice Logistics ©{new Date().getFullYear()}
         </Footer>
       </Layout>
     </Layout>

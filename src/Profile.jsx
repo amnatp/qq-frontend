@@ -199,16 +199,16 @@ export default function Profile({ onLogout }) {
                         value={profile?.email}
                         color="purple"
                       />
-                      <InfoCard
+                      {/* <InfoCard
                         icon={<IdcardOutlined />}
                         title="Employee ID"
                         value={profile?.employeeId}
                         color="green"
-                      />
+                      /> */}
                       <InfoCard
                         icon={<TeamOutlined />}
                         title="Department"
-                        value={profile?.department}
+                        value={profile?.role}
                         color="orange"
                       />
                       <InfoCard
@@ -217,12 +217,12 @@ export default function Profile({ onLogout }) {
                         value={profile?.team}
                         color="red"
                       />
-                      <InfoCard
+                      {/* <InfoCard
                         icon={<TeamOutlined />}
                         title="Role"
                         value={profile?.role}
                         color="indigo"
-                      />
+                      /> */}
                     </div>
 
                     <div className="bg-blue-50 rounded-xl p-6 mt-8">
