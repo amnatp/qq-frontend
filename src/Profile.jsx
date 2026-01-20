@@ -29,7 +29,8 @@ import { getToken, clearToken } from "./auth";
 const { TabPane } = Tabs;
 
 function getAvatarUrl(name) {
-  if (!name) return "https://ui-avatars.com/api/?background=667eea&color=fff&name=User&bold=true";
+  if (!name)
+    return "https://ui-avatars.com/api/?background=667eea&color=fff&name=User&bold=true";
   return `https://ui-avatars.com/api/?background=667eea&color=fff&name=${encodeURIComponent(name)}&bold=true`;
 }
 
@@ -85,14 +86,20 @@ export default function Profile({ onLogout }) {
 
   // Profile Information Cards
   const InfoCard = ({ icon, title, value, color = "blue" }) => (
-    <div className={`bg-white rounded-xl p-5 shadow-lg border-l-4 border-${color}-500 hover:shadow-xl transition-all duration-300 hover:-translate-y-1`}>
+    <div
+      className={`bg-white rounded-xl p-5 shadow-lg border-l-4 border-${color}-500 hover:shadow-xl transition-all duration-300 hover:-translate-y-1`}
+    >
       <div className="flex items-center mb-3">
         <div className={`p-2 rounded-lg bg-${color}-100 mr-3`}>
           {React.cloneElement(icon, { className: `text-${color}-600 text-lg` })}
         </div>
-        <span className="text-sm font-semibold text-gray-600 uppercase tracking-wide">{title}</span>
+        <span className="text-sm font-semibold text-gray-600 uppercase tracking-wide">
+          {title}
+        </span>
       </div>
-      <p className="text-gray-800 text-lg font-semibold pl-11 truncate">{value || "Not specified"}</p>
+      <p className="text-gray-800 text-lg font-semibold pl-11 truncate">
+        {value || "Not specified"}
+      </p>
     </div>
   );
 
@@ -108,7 +115,9 @@ export default function Profile({ onLogout }) {
           icon={<UserOutlined />}
         />
       </div>
-      <h1 className="text-3xl font-bold text-gray-800 mb-2">{profile?.name || "User"}</h1>
+      <h1 className="text-3xl font-bold text-gray-800 mb-2">
+        {profile?.name || "User"}
+      </h1>
       <Tag color="blue" className="px-4 py-1 rounded-full text-base">
         {profile?.role || "Employee"}
       </Tag>
@@ -182,8 +191,12 @@ export default function Profile({ onLogout }) {
                 >
                   <div className="space-y-6">
                     <div className="mb-8">
-                      <h2 className="text-2xl font-bold text-gray-800 mb-4">Personal Details</h2>
-                      <p className="text-gray-600">View and manage your personal information</p>
+                      <h2 className="text-2xl font-bold text-gray-800 mb-4">
+                        Personal Details
+                      </h2>
+                      <p className="text-gray-600">
+                        View and manage your personal information
+                      </p>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -230,10 +243,13 @@ export default function Profile({ onLogout }) {
                         <div className="p-2 rounded-lg bg-blue-100 mr-3">
                           <EditOutlined className="text-blue-600 text-lg" />
                         </div>
-                        <h3 className="text-lg font-semibold text-gray-800">Profile Status</h3>
+                        <h3 className="text-lg font-semibold text-gray-800">
+                          Profile Status
+                        </h3>
                       </div>
                       <p className="text-gray-600 mb-4">
-                        Your profile information is up to date. Contact HR if you need to update any details.
+                        Your profile information is up to date. Contact HR if
+                        you need to update any details.
                       </p>
                       <div className="flex items-center text-green-600">
                         <CheckCircleOutlined className="mr-2" />
@@ -255,8 +271,12 @@ export default function Profile({ onLogout }) {
                 >
                   <div className="space-y-6">
                     <div className="mb-8">
-                      <h2 className="text-2xl font-bold text-gray-800 mb-4">Password Management</h2>
-                      <p className="text-gray-600">Update your password to keep your account secure</p>
+                      <h2 className="text-2xl font-bold text-gray-800 mb-4">
+                        Password Management
+                      </h2>
+                      <p className="text-gray-600">
+                        Update your password to keep your account secure
+                      </p>
                     </div>
 
                     <Form
@@ -270,7 +290,9 @@ export default function Profile({ onLogout }) {
                           <div className="p-2 rounded-lg bg-purple-100 mr-3">
                             <LockOutlined className="text-purple-600 text-lg" />
                           </div>
-                          <h3 className="text-lg font-semibold text-gray-800">Password Requirements</h3>
+                          <h3 className="text-lg font-semibold text-gray-800">
+                            Password Requirements
+                          </h3>
                         </div>
                         <ul className="text-gray-600 space-y-2">
                           <li>• Minimum 6 characters</li>
@@ -281,10 +303,20 @@ export default function Profile({ onLogout }) {
 
                       <Form.Item
                         name="newPassword"
-                        label={<span className="font-semibold text-gray-700">New Password</span>}
+                        label={
+                          <span className="font-semibold text-gray-700">
+                            New Password
+                          </span>
+                        }
                         rules={[
-                          { required: true, message: "Please enter new password" },
-                          { min: 6, message: "Password must be at least 6 characters" },
+                          {
+                            required: true,
+                            message: "Please enter new password",
+                          },
+                          {
+                            min: 6,
+                            message: "Password must be at least 6 characters",
+                          },
                         ]}
                       >
                         <Input.Password
@@ -297,16 +329,28 @@ export default function Profile({ onLogout }) {
 
                       <Form.Item
                         name="confirmPassword"
-                        label={<span className="font-semibold text-gray-700">Confirm Password</span>}
+                        label={
+                          <span className="font-semibold text-gray-700">
+                            Confirm Password
+                          </span>
+                        }
                         dependencies={["newPassword"]}
                         rules={[
-                          { required: true, message: "Please confirm your password" },
+                          {
+                            required: true,
+                            message: "Please confirm your password",
+                          },
                           ({ getFieldValue }) => ({
                             validator(_, value) {
-                              if (!value || getFieldValue("newPassword") === value) {
+                              if (
+                                !value ||
+                                getFieldValue("newPassword") === value
+                              ) {
                                 return Promise.resolve();
                               }
-                              return Promise.reject(new Error("Passwords do not match"));
+                              return Promise.reject(
+                                new Error("Passwords do not match"),
+                              );
                             },
                           }),
                         ]}
