@@ -6,6 +6,7 @@ import Home from './Home';
 import { getToken } from './auth';
 import { getProfile } from './api';
 import './App.css';
+import { Button } from 'antd';
 
 export default function App() {
   const [page, setPage] = useState('login');
@@ -40,6 +41,10 @@ export default function App() {
 
   return (
     <div style={{maxWidth:400,margin:'auto',padding:20}}>
+      {/* Ant Design Button for verification */}
+      <div style={{ margin: '16px 0' }}>
+        <Button type="primary">Antd Button</Button>
+      </div>
       {page === 'register' && <Register onRegistered={handleRegistered} />}
       {page === 'login' && <Login onLoggedIn={handleLoggedIn} />}
       {page === 'home' && user && <>
