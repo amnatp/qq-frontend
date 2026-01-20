@@ -96,12 +96,31 @@ const App = () => {
         />
       </Sider>
       <Layout>
-        <Header style={{ padding: 0, background: colorBgContainer }} />
+        {/* <Header style={{ padding: 0, background: colorBgContainer }} /> */}
         <Content style={{ margin: '0 16px' }}>
-          <Breadcrumb style={{ margin: '16px 0' }} items={breadcrumbMap[selectedKey] || []} />
+          <Breadcrumb
+            separator={<span style={{ color: '#fff', fontWeight: 700, fontSize: 18, margin: '0 8px' }}>{'>'}</span>}
+            style={{
+              margin: '16px 0',
+              color: 'white',
+              background: 'linear-gradient(90deg, #0ea5e9 0%, #2563eb 100%)',
+              padding: '12px 18px',
+              borderRadius: '14px',
+              fontSize: '18px',
+              fontWeight: 600,
+              boxShadow: '0 2px 12px 0 rgba(14,165,233,0.10)',
+              letterSpacing: '0.5px',
+              width: '100%',
+              border: '1px solid #2563eb',
+            }}
+            itemRender={(route, params, routes, paths) => (
+              <span style={{ color: '#fff', textShadow: '0 1px 4px #2563eb22' }}>{route.title}</span>
+            )}
+            items={breadcrumbMap[selectedKey] || []}
+          />
           <div
             style={{
-              padding: 24,
+              // padding: 24,
               minHeight: 360,
               background: colorBgContainer,
               borderRadius: borderRadiusLG,
