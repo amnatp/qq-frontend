@@ -27,8 +27,10 @@ import { getToken, clearToken } from "./auth";
 const { Title, Text } = Typography;
 const { Content } = Layout;
 
-const avatarUrl =
-  "https://ui-avatars.com/api/?background=0ea5e9&color=fff&name=User&bold=true";
+function getAvatarUrl(name) {
+  if (!name) return "https://ui-avatars.com/api/?background=0ea5e9&color=fff&name=User&bold=true";
+  return `https://ui-avatars.com/api/?background=0ea5e9&color=fff&name=${encodeURIComponent(name)}&bold=true`;
+}
 
 export default function Profile({ onLogout }) {
   const [profile, setProfile] = useState(null);
@@ -92,14 +94,14 @@ export default function Profile({ onLogout }) {
               <div className="text-center mb-10">
                 <Avatar
                   size={120}
-                  src={avatarUrl}
+                  src={getAvatarUrl(profile?.name)}
                   className="border-4 border-blue-400 mb-5"
                 />
                 <Title level={2} className="text-blue-900 font-semibold mb-2">
                   {profile?.name || "User Profile"}
                 </Title>
                 <Text className="text-gray-500 text-base">
-                  Employee Profile
+                  {profile?.email || "Employee Profile"}
                 </Text>
               </div>
 
