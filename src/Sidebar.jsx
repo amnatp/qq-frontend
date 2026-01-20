@@ -30,10 +30,11 @@ export default function Sidebar({ collapsed, onCollapse, selectedKey, onMenuClic
     <>
       {/* Hamburger for mobile */}
       <Button
-        className="sidebar-hamburger fixed top-4 left-4 z-[1001] hidden md:block bg-wice-primary text-white border-none shadow-lg"
+        className="sidebar-hamburger fixed top-4 left-4 z-[1001] block md:hidden bg-wice-primary text-white border-none shadow-lg rounded-full w-12 h-12 flex items-center justify-center"
         type="text"
         icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
         onClick={() => setDrawerVisible(true)}
+        style={{ fontSize: 24, padding: 0 }}
       />
       {/* Responsive Drawer for mobile */}
       <Drawer
@@ -41,8 +42,8 @@ export default function Sidebar({ collapsed, onCollapse, selectedKey, onMenuClic
         closable={false}
         onClose={() => setDrawerVisible(false)}
         visible={drawerVisible}
-        bodyStyle={{ padding: 0 }}
-        width={220}
+        style={{ bodyStyle: { padding: 0 } }}
+        size={220}
       >
         <Menu
           mode="inline"
@@ -83,7 +84,7 @@ export default function Sidebar({ collapsed, onCollapse, selectedKey, onMenuClic
             height: '100%',
             borderRight: 0,
             background: 'var(--wice-primary)',
-            color: 'var(--wice-accent)',
+            color: '#fff',
             fontWeight: 500,
             fontSize: 16,
           }}
@@ -95,16 +96,13 @@ export default function Sidebar({ collapsed, onCollapse, selectedKey, onMenuClic
           .sidebar-sider {
             display: none !important;
           }
-          .sidebar-hamburger {
-            display: block !important;
-          }
         }
         .sidebar-sider .ant-menu-dark.ant-menu-inline .ant-menu-item-selected {
           background: var(--wice-accent) !important;
           color: #fff !important;
         }
         .sidebar-sider .ant-menu-dark.ant-menu-inline .ant-menu-item {
-          color: var(--wice-accent);
+          color: #fff;
         }
         .sidebar-sider .ant-menu-dark.ant-menu-inline .ant-menu-item:hover {
           background: rgba(0,188,212,0.15) !important;
