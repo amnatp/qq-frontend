@@ -1,18 +1,17 @@
 import React, { useState } from 'react';
 import { login } from './api';
 import { setToken } from './auth';
+import { Form, Input, Button } from 'antd';
 
 export default function Login({ onLoggedIn }) {
-  const [form, setForm] = useState({ email: '', password: '' });
+  const [form] = Form.useForm();
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  function handleChange(e) {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  }
-
-  async function handleSubmit(e) {
-    e.preventDefault();
-    const res = await login(form);
+  async function handleFinish(values) {
+    setLoading(true);
+    const res = await login(values);
+    setLoading(false);
     if (res.token) {
       setToken(res.token);
       onLoggedIn();
@@ -22,12 +21,30 @@ export default function Login({ onLoggedIn }) {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <h2>Login</h2>
-      {error && <div style={{color:'red'}}>{error}</div>}
-      <input name="email" type="email" placeholder="Email" value={form.email} onChange={handleChange} required />
-      <input name="password" type="password" placeholder="Password" value={form.password} onChange={handleChange} required />
-      <button type="submit">Login</button>
-    </form>
+    <div className="wice-card">
+      {/* <img src="/logo192.png" alt="WICE Logistics" className="wice-logo" /> */}
+      <div className="wice-title">WICE Logistics</div>
+      <div className="wice-subtitle">Sign in to your account</div>
+      {error && <div className="wice-error">{error}</div>}
+      <Form
+        form={form}
+        layout="vertical"
+        className="wice-form"
+        onFinish={handleFinish}
+        autoComplete="off"
+      >
+        <Form.Item label="Email" name="email" rules={[{ required: true, type: 'email', message: 'Please enter your email' }]}>
+          <Input placeholder="Email Address" size="large" />
+        </Form.Item>
+        <Form.Item label="Password" name="password" rules={[{ required: true, message: 'Please enter your password' }]}>
+          <Input.Password placeholder="Password" size="large" />
+        </Form.Item>
+        <Form.Item>
+          <Button type="primary" htmlType="submit" block size="large" loading={loading}>
+            Login
+          </Button>
+        </Form.Item>
+      </Form>
+    </div>
   );
 }
