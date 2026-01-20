@@ -6,7 +6,8 @@ import Home from './Home';
 import { getToken } from './auth';
 import { getProfile } from './api';
 import './App.css';
-import { Button } from 'antd';
+import { Button, Layout } from 'antd';
+import Sidebar from './Sidebar';
 
 export default function App() {
   const [page, setPage] = useState('login');
@@ -39,20 +40,27 @@ export default function App() {
     setPage('login');
   }
 
-  return (
+  return user ? (
+    <Layout style={{ minHeight: '100vh' }}>
+      <Sidebar
+        selectedKey={page}
+        onMenuClick={key => {
+          if (key === 'logout') handleLogout();
+          else setPage(key);
+        }}
+      />
+      <Layout style={{ marginLeft: 220, minHeight: '100vh', background: 'var(--wice-bg)' }}>
+        <div style={{ padding: 24 }}>
+          {page === 'home' && <Home name={user.name} />}
+          {page === 'profile' && <Profile onLogout={handleLogout} />}
+          {page === 'dashboard' && <div>Dashboard content here</div>}
+        </div>
+      </Layout>
+    </Layout>
+  ) : (
     <div style={{maxWidth:400,margin:'auto',padding:20}}>
-      {/* Ant Design Button for verification */}
-      <div style={{ margin: '16px 0' }}>
-        <Button type="primary">Antd Button</Button>
-      </div>
       {page === 'register' && <Register onRegistered={handleRegistered} />}
       {page === 'login' && <Login onLoggedIn={handleLoggedIn} />}
-      {page === 'home' && user && <>
-        <Home name={user.name} />
-        <button onClick={() => setPage('profile')}>Profile</button>
-        <button onClick={handleLogout}>Logout</button>
-      </>}
-      {page === 'profile' && user && <Profile onLogout={handleLogout} />}
       {page !== 'register' && <button onClick={() => setPage('register')}>Go to Register</button>}
       {page !== 'login' && <button onClick={() => setPage('login')}>Go to Login</button>}
     </div>
