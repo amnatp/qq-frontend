@@ -55,6 +55,7 @@ export default function Sidebar({ collapsed, onCollapse, selectedKey, onMenuClic
       </Drawer>
       {/* Sider for desktop */}
       <Sider
+        trigger={null}
         collapsible
         collapsed={collapsed}
         onCollapse={onCollapse}
