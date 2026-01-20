@@ -30,11 +30,10 @@ export default function Sidebar({ collapsed, onCollapse, selectedKey, onMenuClic
     <>
       {/* Hamburger for mobile */}
       <Button
-        className="sidebar-hamburger"
+        className="sidebar-hamburger fixed top-4 left-4 z-[1001] hidden md:block bg-wice-primary text-white border-none shadow-lg"
         type="text"
         icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
         onClick={() => setDrawerVisible(true)}
-        style={{ position: 'fixed', top: 16, left: 16, zIndex: 1001, display: 'none' }}
       />
       {/* Responsive Drawer for mobile */}
       <Drawer
@@ -72,19 +71,8 @@ export default function Sidebar({ collapsed, onCollapse, selectedKey, onMenuClic
         }}
         className="sidebar-sider"
       >
-        <div style={{
-          height: 64,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontWeight: 700,
-          fontSize: 22,
-          color: 'var(--wice-accent)',
-          letterSpacing: 2,
-          background: 'rgba(255,255,255,0.04)',
-          borderBottom: '1px solid #223',
-        }}>
-          <span style={{ fontWeight: 900, marginRight: 6 }}>WICE</span> LOGISTICS
+        <div className="flex items-center justify-center h-16 font-extrabold text-2xl tracking-wide bg-white/5 border-b border-[#223] text-white">
+          <span className="font-black mr-2">WICE</span> LOGISTICS
         </div>
         <Menu
           mode="inline"
