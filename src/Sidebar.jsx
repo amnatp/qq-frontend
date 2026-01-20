@@ -28,32 +28,46 @@ export default function Sidebar({ collapsed, onCollapse, selectedKey, onMenuClic
 
   return (
     <>
-      {/* Hamburger for mobile */}
+      {/* Hamburger for mobile only */}
       <Button
         className="sidebar-hamburger fixed top-4 left-4 z-[1001] block md:hidden bg-wice-primary text-white border-none shadow-lg rounded-full w-12 h-12 flex items-center justify-center"
         type="text"
-        icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+        icon={<MenuUnfoldOutlined style={{ fontSize: 24 }} />}
         onClick={() => setDrawerVisible(true)}
         style={{ fontSize: 24, padding: 0 }}
       />
-      {/* Responsive Drawer for mobile */}
+      {/* Drawer for mobile menu */}
       <Drawer
         placement="left"
         closable={false}
         onClose={() => setDrawerVisible(false)}
-        visible={drawerVisible}
-        style={{ bodyStyle: { padding: 0 } }}
-        size={220}
+        open={drawerVisible}
+        bodyStyle={{ padding: 0, background: 'var(--wice-primary)' }}
+        width={220}
+        className="md:hidden"
+        headerStyle={{ display: 'none' }}
+        maskStyle={{ background: 'rgba(0,0,0,0.3)' }}
       >
+        <div className="flex items-center justify-center h-16 font-extrabold text-2xl tracking-wide bg-white/5 border-b border-[#223] text-white">
+          <span className="font-black mr-2">WICE</span> LOGISTICS
+        </div>
         <Menu
           mode="inline"
           selectedKeys={[selectedKey]}
           onClick={handleMenuClick}
           items={menuItems}
-          style={{ height: '100%', borderRight: 0 }}
+          style={{
+            height: '100%',
+            borderRight: 0,
+            background: 'var(--wice-primary)',
+            color: '#fff',
+            fontWeight: 500,
+            fontSize: 16,
+          }}
+          theme="dark"
         />
       </Drawer>
-      {/* Sider for desktop */}
+      {/* Sider for desktop only */}
       <Sider
         trigger={null}
         collapsible
@@ -71,7 +85,7 @@ export default function Sidebar({ collapsed, onCollapse, selectedKey, onMenuClic
           background: 'var(--wice-primary)',
           boxShadow: '2px 0 8px 0 rgba(26,35,126,0.08)'
         }}
-        className="sidebar-sider"
+        className="sidebar-sider hidden md:block"
       >
         <div className="flex items-center justify-center h-16 font-extrabold text-2xl tracking-wide bg-white/5 border-b border-[#223] text-white">
           <span className="font-black mr-2">WICE</span> LOGISTICS
@@ -93,11 +107,6 @@ export default function Sidebar({ collapsed, onCollapse, selectedKey, onMenuClic
         />
       </Sider>
       <style>{`
-        @media (max-width: 768px) {
-          .sidebar-sider {
-            display: none !important;
-          }
-        }
         .sidebar-sider .ant-menu-dark.ant-menu-inline .ant-menu-item-selected {
           background: var(--wice-accent) !important;
           color: #fff !important;
