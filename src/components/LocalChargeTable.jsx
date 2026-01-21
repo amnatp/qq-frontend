@@ -56,7 +56,7 @@ export default function LocalChargeTable({ rows, setRows }) {
     <div className="overflow-x-auto">
       <div className="flex justify-between items-center mb-2">
         <h3 className="font-semibold text-lg">Local Charge</h3>
-        <button type="button" onClick={addRow} className="px-3 py-1 bg-wice-primary text-white rounded hover:bg-wice-accent">+ Add Row</button>
+        <button type="button" onClick={addRow} className="px-3 py-1 bg-[#1a237e] text-white rounded hover:bg-wice-accent">+ Add Row</button>
       </div>
       <table className="w-full border border-gray-300 text-sm" style={{ tableLayout: "fixed", borderCollapse: "collapse", minWidth: 900 }}>
         <thead className="bg-blue-100 sticky top-0 z-10">
