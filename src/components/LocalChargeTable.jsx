@@ -11,7 +11,7 @@ function RatesCells({ rates, onChange }) {
         min="0"
         value={rates[type] ?? ""}
         onChange={e => onChange(type, e.target.value)}
-        className="w-full px-2 py-1 text-right border-none focus:ring-2 focus:ring-wice-accent"
+        className="w-full px-2 py-1 text-right border border-blue-400 focus:border-blue-600 focus:ring-2 focus:ring-wice-accent"
         style={{ textAlign: "right" }}
       />
     </td>
@@ -21,18 +21,18 @@ function RatesCells({ rates, onChange }) {
 function LocalChargeRow({ row, onChange, onRemove, canRemove }) {
   return (
     <tr>
-      <td><input value={row.code} onChange={e => onChange("code", e.target.value)} className="w-full px-2 py-1" /></td>
-      <td><input value={row.name} onChange={e => onChange("name", e.target.value)} className="w-full px-2 py-1" /></td>
-      <td><input value={row.currency} onChange={e => onChange("currency", e.target.value)} className="w-full px-2 py-1" /></td>
+      <td><input value={row.code} onChange={e => onChange("code", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+      <td><input value={row.name} onChange={e => onChange("name", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+      <td><input value={row.currency} onChange={e => onChange("currency", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
       <RatesCells rates={row.rates} onChange={(type, value) => onChange("rates", { ...row.rates, [type]: value })} />
-      <td><input value={row.containerType} onChange={e => onChange("containerType", e.target.value)} className="w-full px-2 py-1" /></td>
+      <td><input value={row.containerType} onChange={e => onChange("containerType", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
       <td>
-        <select value={row.unit} onChange={e => onChange("unit", e.target.value)} className="w-full px-2 py-1">
+        <select value={row.unit} onChange={e => onChange("unit", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600">
           <option value=""></option>
           {unitOptions.map(opt => <option key={opt} value={opt}>{opt}</option>)}
         </select>
       </td>
-      <td><input value={row.remarks} onChange={e => onChange("remarks", e.target.value)} className="w-full px-2 py-1" /></td>
+      <td><input value={row.remarks} onChange={e => onChange("remarks", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
       <td>
         <button type="button" onClick={onRemove} disabled={!canRemove} className="px-2 py-1 bg-red-100 text-red-600 rounded hover:bg-red-200 disabled:opacity-50">🗑</button>
       </td>
