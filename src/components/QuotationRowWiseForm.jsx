@@ -113,6 +113,12 @@ function ChargeTable({ title, rows, setRows }) {
 }
 
 export default function QuotationRowWiseForm() {
+    function updateOceanRow(idx, field, value) {
+      setOceanRows(rows => rows.map((row, i) => i === idx ? { ...row, [field]: value } : row));
+    }
+    function removeOceanRow(idx) {
+      setOceanRows(rows => rows.length > 1 ? rows.filter((_, i) => i !== idx) : rows);
+    }
   const [header, setHeader] = useState({});
   const [oceanRows, setOceanRows] = useState([{ ...emptyOceanRow }]);
   const [localRows, setLocalRows] = useState([{ ...emptyChargeRow }]);
