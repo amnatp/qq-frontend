@@ -19,7 +19,7 @@ function RatesCells({ rates, onChange }) {
         min="0"
         value={rates[type] ?? ""}
         onChange={e => onChange(type, e.target.value)}
-        className="w-full px-2 py-1 text-right border-none focus:ring-2 focus:ring-wice-accent"
+        className="w-full px-2 py-1 text-right border border-blue-400 focus:border-blue-600 focus:ring-2 focus:ring-wice-accent"
         style={{ textAlign: "right" }}
       />
     </td>
@@ -29,21 +29,21 @@ function RatesCells({ rates, onChange }) {
 function OceanFreightRow({ row, onChange, onRemove, canRemove }) {
   return (
     <tr>
-      <td><input value={row.originPortCode} onChange={e => onChange("originPortCode", e.target.value)} className="w-full px-2 py-1" /></td>
-      <td><input value={row.originPortName} onChange={e => onChange("originPortName", e.target.value)} className="w-full px-2 py-1" /></td>
-      <td><input value={row.destinationPortCode} onChange={e => onChange("destinationPortCode", e.target.value)} className="w-full px-2 py-1" /></td>
-      <td><input value={row.destinationPortName} onChange={e => onChange("destinationPortName", e.target.value)} className="w-full px-2 py-1" /></td>
-      <td><input value={row.via} onChange={e => onChange("via", e.target.value)} className="w-full px-2 py-1" /></td>
-      <td><input value={row.currency} onChange={e => onChange("currency", e.target.value)} className="w-full px-2 py-1" /></td>
+      <td><input value={row.originPortCode} onChange={e => onChange("originPortCode", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+      <td><input value={row.originPortName} onChange={e => onChange("originPortName", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+      <td><input value={row.destinationPortCode} onChange={e => onChange("destinationPortCode", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+      <td><input value={row.destinationPortName} onChange={e => onChange("destinationPortName", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+      <td><input value={row.via} onChange={e => onChange("via", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+      <td><input value={row.currency} onChange={e => onChange("currency", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
       <RatesCells rates={row.rates} onChange={(type, value) => onChange("rates", { ...row.rates, [type]: value })} />
-      <td><input value={row.containerType} onChange={e => onChange("containerType", e.target.value)} className="w-full px-2 py-1" /></td>
-      <td><input value={row.shippingLine} onChange={e => onChange("shippingLine", e.target.value)} className="w-full px-2 py-1" /></td>
-      <td><input value={row.transitTime} onChange={e => onChange("transitTime", e.target.value)} className="w-full px-2 py-1" /></td>
-      <td><input type="number" min="0" value={row.freetime.dem ?? ""} onChange={e => onChange("freetime", { ...row.freetime, dem: e.target.value })} className="w-full px-2 py-1" /></td>
-      <td><input type="number" min="0" value={row.freetime.det ?? ""} onChange={e => onChange("freetime", { ...row.freetime, det: e.target.value })} className="w-full px-2 py-1" /></td>
-      <td><input type="date" value={row.effectiveRateDate ?? ""} onChange={e => onChange("effectiveRateDate", e.target.value)} className="w-full px-2 py-1" /></td>
-      <td><input type="date" value={row.validityRateDate ?? ""} onChange={e => onChange("validityRateDate", e.target.value)} className="w-full px-2 py-1" /></td>
-      <td><input value={row.inquiryNo} onChange={e => onChange("inquiryNo", e.target.value)} className="w-full px-2 py-1" /></td>
+      <td><input value={row.containerType} onChange={e => onChange("containerType", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+      <td><input value={row.shippingLine} onChange={e => onChange("shippingLine", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+      <td><input value={row.transitTime} onChange={e => onChange("transitTime", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+      <td><input type="number" min="0" value={row.freetime.dem ?? ""} onChange={e => onChange("freetime", { ...row.freetime, dem: e.target.value })} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+      <td><input type="number" min="0" value={row.freetime.det ?? ""} onChange={e => onChange("freetime", { ...row.freetime, det: e.target.value })} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+      <td><input type="date" value={row.effectiveRateDate ?? ""} onChange={e => onChange("effectiveRateDate", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+      <td><input type="date" value={row.validityRateDate ?? ""} onChange={e => onChange("validityRateDate", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+      <td><input value={row.inquiryNo} onChange={e => onChange("inquiryNo", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
       <td>
         <button type="button" onClick={onRemove} disabled={!canRemove} className="px-2 py-1 bg-red-100 text-red-600 rounded hover:bg-red-200 disabled:opacity-50">🗑</button>
       </td>
@@ -86,13 +86,13 @@ function ChargeTable({ title, rows, setRows }) {
         <tbody>
           {rows.map((row, i) => (
             <tr key={i}>
-              <td><input value={row.code} onChange={e => updateRow(i, "code", e.target.value)} className="w-full px-2 py-1" /></td>
-              <td><input value={row.name} onChange={e => updateRow(i, "name", e.target.value)} className="w-full px-2 py-1" /></td>
-              <td><input value={row.currency} onChange={e => updateRow(i, "currency", e.target.value)} className="w-full px-2 py-1" /></td>
+              <td><input value={row.code} onChange={e => updateRow(i, "code", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+              <td><input value={row.name} onChange={e => updateRow(i, "name", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+              <td><input value={row.currency} onChange={e => updateRow(i, "currency", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
               <RatesCells rates={row.rates} onChange={(type, value) => updateRow(i, "rates", { ...row.rates, [type]: value })} />
-              <td><input value={row.containerType} onChange={e => updateRow(i, "containerType", e.target.value)} className="w-full px-2 py-1" /></td>
+              <td><input value={row.containerType} onChange={e => updateRow(i, "containerType", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
               <td>
-                <select value={row.unit} onChange={e => updateRow(i, "unit", e.target.value)} className="w-full px-2 py-1">
+                <select value={row.unit} onChange={e => updateRow(i, "unit", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600">
                   <option value=""></option>
                   <option value="Per Container">Per Container</option>
                   <option value="Per Set">Per Set</option>
@@ -100,7 +100,7 @@ function ChargeTable({ title, rows, setRows }) {
                   <option value="Per CBM">Per CBM</option>
                 </select>
               </td>
-              <td><input value={row.remarks} onChange={e => updateRow(i, "remarks", e.target.value)} className="w-full px-2 py-1" /></td>
+              <td><input value={row.remarks} onChange={e => updateRow(i, "remarks", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
               <td>
                 <button type="button" onClick={() => removeRow(i)} disabled={rows.length === 1} className="px-2 py-1 bg-red-100 text-red-600 rounded hover:bg-red-200 disabled:opacity-50">🗑</button>
               </td>
