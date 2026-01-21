@@ -1,0 +1,89 @@
+import React from "react";
+
+export default function QuotationHeader({ header, setHeader }) {
+  function handleChange(e) {
+    const { name, value } = e.target;
+    setHeader(prev => ({ ...prev, [name]: value }));
+  }
+  // Auto-fill date/time/readonly fields
+  React.useEffect(() => {
+    if (!header.dateOfIssue) {
+      const now = new Date();
+      setHeader(prev => ({
+        ...prev,
+        dateOfIssue: now.toISOString().slice(0, 10),
+        timeOfIssue: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        quotationNo: prev.quotationNo || 'Q-' + now.getTime(),
+        subQuotationNo: prev.subQuotationNo || '',
+        quotationStatus: prev.quotationStatus || 'Draft',
+      }));
+    }
+  }, [header.dateOfIssue, setHeader]);
+
+  return (
+    <section className="w-full bg-blue-50 border border-blue-200 rounded-xl p-6 mb-8 shadow">
+      <h2 className="text-xl font-bold text-wice-primary mb-4">Quotation Header</h2>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* LEFT COLUMN */}
+        <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+          <label className="font-semibold">Date of Issue</label>
+          <input name="dateOfIssue" value={header.dateOfIssue || ""} readOnly className="input bg-gray-100" />
+          <label className="font-semibold">Time of Issue</label>
+          <input name="timeOfIssue" value={header.timeOfIssue || ""} readOnly className="input bg-gray-100" />
+          <label className="font-semibold">Quotation No.</label>
+          <input name="quotationNo" value={header.quotationNo || ""} readOnly className="input bg-gray-100" />
+          <label className="font-semibold">Sub-quotation No.</label>
+          <input name="subQuotationNo" value={header.subQuotationNo || ""} readOnly className="input bg-gray-100" />
+          <label className="font-semibold">Quotation Status</label>
+          <input name="quotationStatus" value={header.quotationStatus || ""} readOnly className="input bg-gray-100" />
+          <label className="font-semibold">Quotation Effective</label>
+          <input name="quotationEffective" type="date" value={header.quotationEffective || ""} onChange={handleChange} className="input" />
+          <label className="font-semibold">Quotation Valid</label>
+          <input name="quotationValid" type="date" value={header.quotationValid || ""} onChange={handleChange} className="input" />
+          <label className="font-semibold">Shipment Type</label>
+          <select name="shipmentType" value={header.shipmentType || ""} onChange={handleChange} className="input">
+            <option value="">Select</option>
+            <option value="FCL">FCL</option>
+            <option value="LCL">LCL</option>
+            <option value="HA">HA</option>
+          </select>
+        </div>
+        {/* RIGHT COLUMN */}
+        <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+          <label className="font-semibold">Customer Name</label>
+          <input name="customerName" value={header.customerName || ""} onChange={handleChange} className="input" />
+          <label className="font-semibold">Consigned Shipment By</label>
+          <input name="consignedShipmentBy" value={header.consignedShipmentBy || ""} onChange={handleChange} className="input" />
+          <label className="font-semibold">Actual Customer</label>
+          <input name="actualCustomer" value={header.actualCustomer || ""} onChange={handleChange} className="input" />
+          <label className="font-semibold">Vertical</label>
+          <input name="vertical" value={header.vertical || ""} onChange={handleChange} className="input" />
+          {/* ATTENTION TO */}
+          <label className="font-semibold">Title</label>
+          <select name="attentionTitle" value={header.attentionTitle || ""} onChange={handleChange} className="input">
+            <option value="">Select</option>
+            <option value="Miss">Miss</option>
+            <option value="Mr">Mr</option>
+            <option value="Mrs">Mrs</option>
+          </select>
+          <label className="font-semibold">Name</label>
+          <input name="attentionName" value={header.attentionName || ""} onChange={handleChange} className="input" />
+          <label className="font-semibold">Surname</label>
+          <input name="attentionSurname" value={header.attentionSurname || ""} onChange={handleChange} className="input" />
+          <label className="font-semibold">Nickname</label>
+          <input name="attentionNickname" value={header.attentionNickname || ""} onChange={handleChange} className="input" />
+          {/* CONTACT INFO */}
+          <label className="font-semibold">Phone Number</label>
+          <input name="phoneNumber" value={header.phoneNumber || ""} onChange={handleChange} className="input" />
+          <label className="font-semibold">Office Number</label>
+          <input name="officeNumber" value={header.officeNumber || ""} onChange={handleChange} className="input" />
+          <label className="font-semibold">Extension (Ext.)</label>
+          <input name="extension" value={header.extension || ""} onChange={handleChange} className="input" />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// CSS (add to global or Tailwind config):
+// .input { border: 1px solid #e5e7eb; border-radius: 4px; padding: 2px 8px; }
