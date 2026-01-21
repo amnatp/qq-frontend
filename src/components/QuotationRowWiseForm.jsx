@@ -148,7 +148,7 @@ export default function QuotationRowWiseForm() {
 
   return (
     <form className="max-w-full p-4" onSubmit={handleSubmit}>
-      <h2 className="text-2xl font-bold mb-4 text-wice-primary">Export Sea Freight Quotation (Row-wise)</h2>
+      {/* <h2 className="text-2xl font-bold mb-4 text-wice-primary">Export Sea Freight Quotation (Row-wise)</h2> */}
       <QuotationHeader header={header} setHeader={setHeader} />
       {/* Ocean Freight Table */}
       <div className="overflow-x-auto mb-8">
