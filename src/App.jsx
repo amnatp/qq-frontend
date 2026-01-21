@@ -98,6 +98,10 @@ const App = () => {
     profile: [{ title: "Profile" }],
     dashboard: [{ title: "Dashboard" }],
     documents: [{ title: "Documents" }],
+    "sea-export": [
+      { title: "Home" },
+      { title: "Sea Export Quotation Form" }
+    ],
   };
 
   return (

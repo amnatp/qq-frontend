@@ -150,10 +150,35 @@ export default function SeaExportQuotationForm() {
   }
 
   return (
+    <>
+    <style>
+    {`
+    .wice-btn {
+      @apply px-4 py-2 rounded-lg font-semibold transition-all duration-150 shadow-sm focus:outline-none focus:ring-2 focus:ring-wice-accent;
+    }
+    .wice-btn-primary {
+      @apply bg-wice-primary text-white hover:bg-wice-accent;
+    }
+    .wice-btn-danger {
+      @apply bg-red-100 text-red-600 hover:bg-red-200 disabled:opacity-50;
+    }
+    .wice-btn-submit {
+      @apply w-full py-3 bg-wice-primary text-white font-bold rounded-xl hover:bg-wice-accent text-lg shadow-lg;
+    }
+    `}
+    </style>
     <form
       onSubmit={handleSubmit}
       className="max-w-2xl mx-auto my-8 bg-white p-8 rounded-2xl shadow-xl border border-blue-200 font-sans"
     >
+      {/* Breadcrumb */}
+      {/* <nav className="mb-6 flex items-center text-base font-semibold text-wice-primary bg-gradient-to-r from-blue-400 to-blue-700 px-4 py-2 rounded-lg shadow border border-blue-300">
+        <span className="text-white">Home</span>
+        <span className="mx-2 text-white">{">"}</span>
+        <span className="text-white">Sea Export</span>
+        <span className="mx-2 text-white">{">"}</span>
+        <span className="text-white">Quotation Form</span>
+      </nav> */}
       <h2 className="text-3xl font-bold text-wice-primary mb-6 tracking-wide text-center">Sea Export Quotation</h2>
       {success && <div className="mb-4 text-green-600 font-semibold text-center">{success}</div>}
       {fail && <div className="mb-4 text-red-600 font-semibold text-center">{fail}</div>}
@@ -209,10 +234,10 @@ export default function SeaExportQuotationForm() {
           {form.containerTypes.map((ct, i) => (
             <div key={i} className="flex gap-2 items-center mb-2">
               <input value={ct} onChange={e => handleContainerTypeChange(i, e.target.value)} className="px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-wice-accent" />
-              <button type="button" onClick={() => removeContainerType(i)} disabled={form.containerTypes.length === 1} className="px-2 py-1 bg-red-100 text-red-600 rounded hover:bg-red-200 disabled:opacity-50">Remove</button>
+              <button type="button" onClick={() => removeContainerType(i)} disabled={form.containerTypes.length === 1} className="wice-btn wice-btn-danger">Remove</button>
             </div>
           ))}
-          <button type="button" onClick={addContainerType} className="px-3 py-1 bg-wice-primary text-white rounded hover:bg-wice-accent mt-2">Add Container Type</button>
+          <button type="button" onClick={addContainerType} className="wice-btn wice-btn-primary mt-2">Add Container Type</button>
           {errors.containerTypes && <span className="text-red-500 text-sm">{errors.containerTypes}</span>}
         </div>
       )}
@@ -278,11 +303,11 @@ export default function SeaExportQuotationForm() {
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={c.isInternal} onChange={e => handleChargeChange(i, 'isInternal', e.target.checked)} className="accent-wice-accent" /> Internal
               </label>
-              <button type="button" onClick={() => removeCharge(i)} disabled={form.charges.length === 1} className="px-2 py-1 bg-red-100 text-red-600 rounded hover:bg-red-200 disabled:opacity-50">Remove</button>
+              <button type="button" onClick={() => removeCharge(i)} disabled={form.charges.length === 1} className="wice-btn wice-btn-danger">Remove</button>
             </div>
           </div>
         ))}
-        <button type="button" onClick={addCharge} className="px-4 py-2 bg-wice-primary text-white rounded hover:bg-wice-accent">Add Charge</button>
+        <button type="button" onClick={addCharge} className="wice-btn wice-btn-primary">Add Charge</button>
         {errors.charges && <span className="text-red-500 text-sm">{errors.charges}</span>}
       </div>
 
@@ -295,10 +320,10 @@ export default function SeaExportQuotationForm() {
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={n.visibleToCustomer} onChange={e => handleNoteChange(i, 'visibleToCustomer', e.target.checked)} className="accent-wice-accent" /> Visible to Customer
             </label>
-            <button type="button" onClick={() => removeNote(i)} className="px-2 py-1 bg-red-100 text-red-600 rounded hover:bg-red-200">Remove</button>
+            <button type="button" onClick={() => removeNote(i)} className="wice-btn wice-btn-danger">Remove</button>
           </div>
         ))}
-        <button type="button" onClick={addNote} className="px-4 py-2 bg-wice-primary text-white rounded hover:bg-wice-accent">Add Note</button>
+        <button type="button" onClick={addNote} className="wice-btn wice-btn-primary">Add Note</button>
       </div>
 
       {/* Internal Remarks Section */}
@@ -307,7 +332,8 @@ export default function SeaExportQuotationForm() {
         <textarea name="internalRemarks" value={form.internalRemarks} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-wice-accent min-h-[60px]" />
       </div>
 
-      <button type="submit" className="w-full py-3 bg-wice-primary text-white font-bold rounded-xl hover:bg-wice-accent transition-all text-lg">Submit</button>
+      <button type="submit" className="wice-btn wice-btn-submit">Submit</button>
     </form>
+    </>
   );
 }
