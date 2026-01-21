@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { getToken } from "../auth";
 import QuotationHeader from "./QuotationHeader";
 import LocalChargeTable from "./LocalChargeTable";
 
@@ -131,25 +132,51 @@ export default function QuotationRowWiseForm() {
   const [success, setSuccess] = useState("");
   const [fail, setFail] = useState("");
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setSuccess("");
     setFail("");
+    // Compose payload to match backend expectations
     const payload = {
-      headerData: header,
-      oceanFreightRows: oceanRows,
-      localChargeRows: localRows,
-      customsTransportRows: customsRows,
-      otherChargeRows: otherRows
+      quotationNo: header.quotationNo,
+      customerName: header.customerName,
+      originPort: oceanRows[0]?.originPortName || "",
+      destinationPort: oceanRows[0]?.destinationPortName || "",
+      serviceType: header.shipmentType,
+      containerTypes: ["20", "40", "45", "LCL"],
+      effectiveFrom: header.quotationEffective,
+      validityTo: header.quotationValid,
+      charges: [
+        ...oceanRows,
+        ...localRows,
+        ...customsRows,
+        ...otherRows
+      ],
+      notes: [],
+      internalRemarks: "",
+      customerVisibleRemarks: ""
     };
-    fetch("/api/quotations", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    })
-      .then(res => res.ok ? res.json() : res.json().then(data => { throw new Error(data.errors?.join(", ") || "Failed to save"); }))
-      .then(() => setSuccess("Quotation created successfully!"))
-      .catch(err => setFail(err.message));
+    try {
+      const token = getToken();
+      const res = await fetch("http://localhost:4000/api/quotations", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        credentials: "include",
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        let msg = "Failed to save";
+        try { const data = await res.json(); msg = data.error || data.errors?.join(", ") || msg; } catch {}
+        throw new Error(msg);
+      }
+      await res.json();
+      setSuccess("Quotation created successfully!");
+    } catch (err) {
+      setFail(err.message);
+    }
   }
 
   return (
