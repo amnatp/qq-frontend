@@ -194,7 +194,9 @@ export default function QuotationRowWiseForm() {
         </table>
       </div>
       {/* Local Charge Table */}
-      <LocalChargeTable rows={localRows} setRows={setLocalRows} />
+      <div className="mb-8">
+        <LocalChargeTable rows={localRows} setRows={setLocalRows} />
+      </div>
       {/* Customs Broker & Transport Charge Table */}
       <ChargeTable title="Customs Broker & Transport Charge" rows={customsRows} setRows={setCustomsRows} />
       {/* Others Charge Table */}
