@@ -138,23 +138,12 @@ export default function QuotationRowWiseForm() {
     setFail("");
     // Compose payload to match backend expectations
     const payload = {
-      quotationNo: header.quotationNo,
-      customerName: header.customerName,
-      originPort: oceanRows[0]?.originPortName || "",
-      destinationPort: oceanRows[0]?.destinationPortName || "",
-      serviceType: header.shipmentType,
-      containerTypes: ["20", "40", "45", "LCL"],
-      effectiveFrom: header.quotationEffective,
-      validityTo: header.quotationValid,
-      charges: [
-        ...oceanRows,
-        ...localRows,
-        ...customsRows,
-        ...otherRows
-      ],
-      notes: [],
-      internalRemarks: "",
-      customerVisibleRemarks: ""
+      // All header fields at root
+      ...header,
+      oceanFreight: { rows: oceanRows },
+      localCharge: { rows: localRows },
+      customsBrokerTransport: { rows: customsRows },
+      othersCharge: { rows: otherRows }
     };
     try {
       const token = getToken();
