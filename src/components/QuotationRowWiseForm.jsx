@@ -137,9 +137,15 @@ export default function QuotationRowWiseForm() {
     setSuccess("");
     setFail("");
     // Compose payload to match backend expectations
+    // Ensure required fields are present and valid
+    const validServiceTypes = ['FCL', 'LCL', 'HA'];
+    let serviceType = header.serviceType || header.shipmentType || 'FCL';
+    if (!validServiceTypes.includes(serviceType)) serviceType = 'FCL';
     const payload = {
-      // All header fields at root
       ...header,
+      serviceType,
+      quotationNo: header.quotationNo || '',
+      customerName: header.customerName || '',
       oceanFreight: { rows: oceanRows },
       localCharge: { rows: localRows },
       customsBrokerTransport: { rows: customsRows },
