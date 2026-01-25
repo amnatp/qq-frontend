@@ -59,7 +59,29 @@ function ChargeRow({ row, onChange, onRemove, canRemove }) {
 }
 
 export default function SeaImportQuotationForm() {
-  const [header, setHeader] = useState({});
+  const [importHeader, setImportHeader] = useState({
+    timeOfIssue: "",
+    quotationNo: "",
+    subQuotationNo: "",
+    quotationStatus: "Pending",
+    quotationEffective: "",
+    quotationValid: "",
+    shipmentType: "",
+    customerName: "",
+    consignedShipmentBy: "",
+    actualCustomer: "",
+    verticalCustomer: "",
+    verticalConsigned: "",
+    verticalActual: "",
+    attentionTitle: "",
+    attentionName: "",
+    attentionSurname: "",
+    attentionNickname: "",
+    phoneNumber: "",
+    officeNumber: "",
+    ext: ""
+  });
+  const [errors, setErrors] = useState({});
   const [oceanRows, setOceanRows] = useState([{ ...emptyOceanRow }]);
   const [localRows, setLocalRows] = useState([{ ...emptyChargeRow }]);
   const [customsRows, setCustomsRows] = useState([{ ...emptyChargeRow }]);
@@ -85,14 +107,36 @@ export default function SeaImportQuotationForm() {
     setter(rows => rows.map((row, i) => i === idx ? { ...row, rates: { ...row.rates, [key]: value } } : row));
   }
 
+  function validateHeader(header) {
+    const required = [
+      "timeOfIssue",
+      "quotationNo",
+      "subQuotationNo",
+      "quotationStatus",
+      "quotationEffective",
+      "quotationValid",
+      "shipmentType",
+      "customerName"
+    ];
+    const errs = {};
+    required.forEach(f => {
+      if (!header[f] || (typeof header[f] === "string" && header[f].trim() === "")) {
+        errs[f] = "Required";
+      }
+    });
+    return errs;
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     setSuccess("");
     setFail("");
+    const headerErrs = validateHeader(importHeader);
+    setErrors(headerErrs);
+    if (Object.keys(headerErrs).length > 0) return;
     // Compose payload for backend
     const payload = {
-      mode: "IMPORT",
-      header,
+      importHeader,
       oceanFreightRows: oceanRows,
       localChargeRows: localRows,
       customsTransportRows: customsRows,
@@ -104,7 +148,6 @@ export default function SeaImportQuotationForm() {
       footer
     };
     try {
-      // Dynamically import getToken to avoid circular dependency
       const { getToken } = await import("../auth");
       const token = getToken();
       const res = await fetch("http://localhost:4000/api/quotations/import", {
@@ -130,10 +173,119 @@ export default function SeaImportQuotationForm() {
 
   return (
     <form className="max-w-full p-4" onSubmit={handleSubmit}>
-      {/* Header block (simplified for brevity) */}
-      <div className="mb-6 grid grid-cols-2 gap-4">
-        <input name="customerName" value={header.customerName || ""} onChange={e => setHeader({ ...header, customerName: e.target.value })} placeholder="Customer Name (required)" className="border px-2 py-1" />
-        {/* ...other header fields... */}
+      {/* SEA IMPORT HEADER SECTION */}
+      <div className="mb-6 grid grid-cols-2 md:grid-cols-4 gap-4 bg-blue-50 border border-blue-200 rounded-xl p-4">
+        {/* 1. Quotation Basic Info */}
+        <div className="col-span-4 font-semibold text-blue-900 mb-2">Quotation Basic Info</div>
+        <div>
+          <label className="block text-xs font-semibold">Time of Issue *</label>
+          <input name="timeOfIssue" value={importHeader.timeOfIssue} onChange={e => setImportHeader(h => ({ ...h, timeOfIssue: e.target.value }))} className="border px-2 py-1 w-full" placeholder="e.g. 08.30 am" />
+          {errors.timeOfIssue && <span className="text-red-500 text-xs">{errors.timeOfIssue}</span>}
+        </div>
+        <div>
+          <label className="block text-xs font-semibold">Quotation No *</label>
+          <input name="quotationNo" value={importHeader.quotationNo} onChange={e => setImportHeader(h => ({ ...h, quotationNo: e.target.value }))} className="border px-2 py-1 w-full" />
+          {errors.quotationNo && <span className="text-red-500 text-xs">{errors.quotationNo}</span>}
+        </div>
+        <div>
+          <label className="block text-xs font-semibold">Sub Quotation No *</label>
+          <input name="subQuotationNo" value={importHeader.subQuotationNo} onChange={e => setImportHeader(h => ({ ...h, subQuotationNo: e.target.value }))} className="border px-2 py-1 w-full" />
+          {errors.subQuotationNo && <span className="text-red-500 text-xs">{errors.subQuotationNo}</span>}
+        </div>
+        <div>
+          <label className="block text-xs font-semibold">Quotation Status *</label>
+          <select name="quotationStatus" value={importHeader.quotationStatus} onChange={e => setImportHeader(h => ({ ...h, quotationStatus: e.target.value }))} className="border px-2 py-1 w-full">
+            <option value="Pending">Pending</option>
+            <option value="Confirmed">Confirmed</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+          {errors.quotationStatus && <span className="text-red-500 text-xs">{errors.quotationStatus}</span>}
+        </div>
+        <div>
+          <label className="block text-xs font-semibold">Quotation Effective *</label>
+          <input type="date" name="quotationEffective" value={importHeader.quotationEffective} onChange={e => setImportHeader(h => ({ ...h, quotationEffective: e.target.value }))} className="border px-2 py-1 w-full" />
+          {errors.quotationEffective && <span className="text-red-500 text-xs">{errors.quotationEffective}</span>}
+        </div>
+        <div>
+          <label className="block text-xs font-semibold">Quotation Valid *</label>
+          <input type="date" name="quotationValid" value={importHeader.quotationValid} onChange={e => setImportHeader(h => ({ ...h, quotationValid: e.target.value }))} className="border px-2 py-1 w-full" />
+          {errors.quotationValid && <span className="text-red-500 text-xs">{errors.quotationValid}</span>}
+        </div>
+        <div>
+          <label className="block text-xs font-semibold">Shipment Type *</label>
+          <select name="shipmentType" value={importHeader.shipmentType} onChange={e => setImportHeader(h => ({ ...h, shipmentType: e.target.value }))} className="border px-2 py-1 w-full">
+            <option value="">Select</option>
+            <option value="HA">HA</option>
+            <option value="HB">HB</option>
+            <option value="HC">HC</option>
+          </select>
+          {errors.shipmentType && <span className="text-red-500 text-xs">{errors.shipmentType}</span>}
+        </div>
+        {/* 2. Customer section */}
+        <div className="col-span-4 font-semibold text-blue-900 mt-4 mb-2">Customer</div>
+        <div>
+          <label className="block text-xs font-semibold">Customer Name *</label>
+          <input name="customerName" value={importHeader.customerName} onChange={e => setImportHeader(h => ({ ...h, customerName: e.target.value }))} className="border px-2 py-1 w-full" />
+          {errors.customerName && <span className="text-red-500 text-xs">{errors.customerName}</span>}
+        </div>
+        <div>
+          <label className="block text-xs font-semibold">Consigned Shipment By</label>
+          <input name="consignedShipmentBy" value={importHeader.consignedShipmentBy} onChange={e => setImportHeader(h => ({ ...h, consignedShipmentBy: e.target.value }))} className="border px-2 py-1 w-full" />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold">Actual Customer</label>
+          <input name="actualCustomer" value={importHeader.actualCustomer} onChange={e => setImportHeader(h => ({ ...h, actualCustomer: e.target.value }))} className="border px-2 py-1 w-full" />
+        </div>
+        {/* Vertical fields */}
+        <div>
+          <label className="block text-xs font-semibold">Vertical Customer</label>
+          <input name="verticalCustomer" value={importHeader.verticalCustomer} onChange={e => setImportHeader(h => ({ ...h, verticalCustomer: e.target.value }))} className="border px-2 py-1 w-full" />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold">Vertical Consigned</label>
+          <input name="verticalConsigned" value={importHeader.verticalConsigned} onChange={e => setImportHeader(h => ({ ...h, verticalConsigned: e.target.value }))} className="border px-2 py-1 w-full" />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold">Vertical Actual</label>
+          <input name="verticalActual" value={importHeader.verticalActual} onChange={e => setImportHeader(h => ({ ...h, verticalActual: e.target.value }))} className="border px-2 py-1 w-full" />
+        </div>
+        {/* 3. Attention To */}
+        <div className="col-span-4 font-semibold text-blue-900 mt-4 mb-2">Attention To</div>
+        <div>
+          <label className="block text-xs font-semibold">Title</label>
+          <select name="attentionTitle" value={importHeader.attentionTitle} onChange={e => setImportHeader(h => ({ ...h, attentionTitle: e.target.value }))} className="border px-2 py-1 w-full">
+            <option value="">Select</option>
+            <option value="Miss">Miss</option>
+            <option value="Mr">Mr</option>
+            <option value="Mrs">Mrs</option>
+          </select>
+        </div>
+        <div>
+          <label className="block text-xs font-semibold">Name</label>
+          <input name="attentionName" value={importHeader.attentionName} onChange={e => setImportHeader(h => ({ ...h, attentionName: e.target.value }))} className="border px-2 py-1 w-full" />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold">Surname</label>
+          <input name="attentionSurname" value={importHeader.attentionSurname} onChange={e => setImportHeader(h => ({ ...h, attentionSurname: e.target.value }))} className="border px-2 py-1 w-full" />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold">Nickname</label>
+          <input name="attentionNickname" value={importHeader.attentionNickname} onChange={e => setImportHeader(h => ({ ...h, attentionNickname: e.target.value }))} className="border px-2 py-1 w-full" />
+        </div>
+        {/* 4. Contact Information */}
+        <div className="col-span-4 font-semibold text-blue-900 mt-4 mb-2">Contact Information</div>
+        <div>
+          <label className="block text-xs font-semibold">Phone Number</label>
+          <input name="phoneNumber" value={importHeader.phoneNumber} onChange={e => setImportHeader(h => ({ ...h, phoneNumber: e.target.value }))} className="border px-2 py-1 w-full" />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold">Office Number</label>
+          <input name="officeNumber" value={importHeader.officeNumber} onChange={e => setImportHeader(h => ({ ...h, officeNumber: e.target.value }))} className="border px-2 py-1 w-full" />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold">Ext</label>
+          <input name="ext" value={importHeader.ext} onChange={e => setImportHeader(h => ({ ...h, ext: e.target.value }))} className="border px-2 py-1 w-full" />
+        </div>
       </div>
       {/* Ocean Freight Table */}
       <section className="mb-6">
