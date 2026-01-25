@@ -59,8 +59,17 @@ function ChargeRow({ row, onChange, onRemove, canRemove }) {
 }
 
 export default function SeaImportQuotationForm() {
+  function getCurrentTimeString() {
+    const now = new Date();
+    let hours = now.getHours();
+    const minutes = now.getMinutes().toString().padStart(2, '0');
+    const ampm = hours >= 12 ? 'pm' : 'am';
+    hours = hours % 12;
+    hours = hours ? hours : 12;
+    return `${hours.toString().padStart(2, '0')}.${minutes} ${ampm}`;
+  }
   const [importHeader, setImportHeader] = useState({
-    timeOfIssue: "",
+    timeOfIssue: getCurrentTimeString(),
     quotationNo: "",
     subQuotationNo: "",
     quotationStatus: "Pending",
@@ -179,7 +188,7 @@ export default function SeaImportQuotationForm() {
         <div className="col-span-4 font-semibold text-blue-900 mb-2">Quotation Basic Info</div>
         <div>
           <label className="block text-xs font-semibold">Time of Issue *</label>
-          <input name="timeOfIssue" value={importHeader.timeOfIssue} onChange={e => setImportHeader(h => ({ ...h, timeOfIssue: e.target.value }))} className="border px-2 py-1 w-full" placeholder="e.g. 08.30 am" />
+          <input name="timeOfIssue" value={importHeader.timeOfIssue} readOnly className="border px-2 py-1 w-full bg-gray-100 cursor-not-allowed" placeholder="e.g. 08.30 am" />
           {errors.timeOfIssue && <span className="text-red-500 text-xs">{errors.timeOfIssue}</span>}
         </div>
         <div>
