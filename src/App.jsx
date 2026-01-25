@@ -18,6 +18,7 @@ import {
 } from "@ant-design/icons";
 import { Breadcrumb, Layout, Menu, theme } from "antd";
 import SeaExportQuotationForm from "./components/SeaExportQuotationForm";
+import SeaImportQuotationForm from "./components/SeaImportQuotationForm";
 
 const { Header, Content, Footer, Sider } = Layout;
 
@@ -173,6 +174,7 @@ const App = () => {
               <div>Documents page coming soon.</div>
             )}
             {selectedKey === "sea-export" && <SeaExportQuotationForm />}
+            {selectedKey === "sea-import" && <SeaImportQuotationForm />}
           </div>
         </Content>
         <Footer style={{ textAlign: "center" }}>

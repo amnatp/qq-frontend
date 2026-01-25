@@ -108,7 +108,7 @@ export default function QuotationForm() {
       remarksOceanFreight, remarksLocalCharge, remarksCustomsTransport, remarksOtherCharge
     };
     try {
-      const res = await fetch("/api/quotations", {
+      const res = await fetch("http://localhost:4000/api/quotations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
