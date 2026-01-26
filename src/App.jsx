@@ -19,6 +19,7 @@ import {
 import { Breadcrumb, Layout, Menu, theme } from "antd";
 import SeaExportQuotationForm from "./components/SeaExportQuotationForm";
 import SeaImportQuotationForm from "./components/SeaImportQuotationForm";
+import SeaTriangleQuotationPage from "./pages/SeaTriangleQuotationPage";
 
 const { Header, Content, Footer, Sider } = Layout;
 
@@ -175,6 +176,7 @@ const App = () => {
             )}
             {selectedKey === "sea-export" && <SeaExportQuotationForm />}
             {selectedKey === "sea-import" && <SeaImportQuotationForm />}
+            {selectedKey === "sea-triangle" && <SeaTriangleQuotationPage />}
           </div>
         </Content>
         <Footer style={{ textAlign: "center" }}>
