@@ -20,6 +20,8 @@ import { Breadcrumb, Layout, Menu, theme } from "antd";
 import SeaExportQuotationForm from "./components/SeaExportQuotationForm";
 import SeaImportQuotationForm from "./components/SeaImportQuotationForm";
 import SeaTriangleQuotationPage from "./pages/SeaTriangleQuotationPage";
+import Quotations from "./pages/Quotations";
+import QuotationPreviewPage from "./components/QuotationPreviewPage";
 
 const { Header, Content, Footer, Sider } = Layout;
 
@@ -61,6 +63,7 @@ const App = () => {
 
   // Track selected menu key for navigation
   const [selectedKey, setSelectedKey] = useState("home");
+  const [previewRoute, setPreviewRoute] = useState(null);
   const [user, setUser] = useState(null);
 
   // Auth check
@@ -84,8 +87,24 @@ const App = () => {
       window.location.reload();
       return;
     }
+    setPreviewRoute(null);
     setSelectedKey(key);
   };
+
+  // Listen for preview route (simple hash-based routing for preview)
+  useEffect(() => {
+    const onHashChange = () => {
+      const match = window.location.hash.match(/^#\/quotations\/(export|import|triangle)\/([\w\d]+)/);
+      if (match) {
+        setPreviewRoute({ type: match[1], id: match[2] });
+      } else {
+        setPreviewRoute(null);
+      }
+    };
+    window.addEventListener("hashchange", onHashChange);
+    onHashChange();
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
 
   // If not authenticated and on /login, show Login page
   if (!authenticated && window.location.pathname === "/login") {
@@ -164,19 +183,26 @@ const App = () => {
               borderRadius: borderRadiusLG,
             }}
           >
-            {selectedKey === "home" && <Home name={user?.name || "User"} />}
-            {selectedKey === "profile" && (
-              <Profile onLogout={handleMenuClick} />
+            {previewRoute ? (
+              <QuotationPreviewPage type={previewRoute.type} id={previewRoute.id} />
+            ) : (
+              <>
+                {selectedKey === "home" && <Home name={user?.name || "User"} />}
+                {selectedKey === "profile" && (
+                  <Profile onLogout={handleMenuClick} />
+                )}
+                {selectedKey === "dashboard" && (
+                  <div>Dashboard content coming soon.</div>
+                )}
+                {selectedKey === "documents" && (
+                  <div>Documents page coming soon.</div>
+                )}
+                {selectedKey === "sea-export" && <SeaExportQuotationForm />}
+                {selectedKey === "sea-import" && <SeaImportQuotationForm />}
+                {selectedKey === "sea-triangle" && <SeaTriangleQuotationPage />}
+                {selectedKey === "quotations" && <Quotations />}
+              </>
             )}
-            {selectedKey === "dashboard" && (
-              <div>Dashboard content coming soon.</div>
-            )}
-            {selectedKey === "documents" && (
-              <div>Documents page coming soon.</div>
-            )}
-            {selectedKey === "sea-export" && <SeaExportQuotationForm />}
-            {selectedKey === "sea-import" && <SeaImportQuotationForm />}
-            {selectedKey === "sea-triangle" && <SeaTriangleQuotationPage />}
           </div>
         </Content>
         <Footer style={{ textAlign: "center" }}>
