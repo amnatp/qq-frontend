@@ -18,6 +18,7 @@ import {
 } from "@ant-design/icons";
 import { Breadcrumb, Layout, Menu, theme } from "antd";
 import SeaExportQuotationForm from "./components/SeaExportQuotationForm";
+import SeaExportQuotationsList from "./components/SeaExportQuotationsList";
 import SeaImportQuotationForm from "./components/SeaImportQuotationForm";
 import SeaTriangleQuotationPage from "./pages/SeaTriangleQuotationPage";
 import Quotations from "./pages/Quotations";
@@ -48,7 +49,13 @@ const items = [
     getItem("Export", "sea-export", <ExportOutlined />),
     getItem("Triangle", "sea-triangle", <SwapOutlined />),
   ]),
-  getItem("Quotations", "quotations", <FileTextOutlined  />),
+  // getItem("Quotations", "quotations", <FileTextOutlined  />),
+
+  getItem("Quotations", "quotations", <GlobalOutlined />, [
+    getItem("Sea Import", "sea-import", <ImportOutlined />),
+    getItem("Sea Export", "sea-export-list", <ExportOutlined />),
+    getItem("Sea Triangle", "sea-triangle", <SwapOutlined />),
+  ]),
 
   getItem("Profile", "profile", <UserOutlined />),
 
@@ -198,6 +205,7 @@ const App = () => {
                   <div>Documents page coming soon.</div>
                 )}
                 {selectedKey === "sea-export" && <SeaExportQuotationForm />}
+                {selectedKey === "sea-export-list" && <SeaExportQuotationsList />}
                 {selectedKey === "sea-import" && <SeaImportQuotationForm />}
                 {selectedKey === "sea-triangle" && <SeaTriangleQuotationPage />}
                 {selectedKey === "quotations" && <Quotations />}
