@@ -50,13 +50,13 @@ export default function SeaExportQuotationsList() {
           <div className="flex gap-4 mt-4">
             <button
               className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-              onClick={() => console.log("view", q._id)}
+              onClick={() => window.location.href = `/sea-export-quotations/${q._id}`}
             >
               View
             </button>
             <button
               className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
-              onClick={() => console.log("download", q._id)}
+              onClick={() => window.open(`/api/sea-export-quotations/${q._id}/download`, "_blank")}
             >
               Download
             </button>

@@ -1,0 +1,90 @@
+/* Excel-like preview for Sea Export Quotation */
+.sea-export-preview {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: #fff;
+  color: #222;
+  padding: 24px;
+}
+.sea-export-preview .title-bar {
+  background: #222b45;
+  color: #fff;
+  font-weight: bold;
+  font-size: 1.5rem;
+  text-align: center;
+  padding: 12px 0;
+  margin-bottom: 18px;
+  border-radius: 4px 4px 0 0;
+}
+.sea-export-preview .header-grid {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 4px 12px;
+  margin-bottom: 18px;
+}
+.sea-export-preview .header-label {
+  font-weight: 500;
+  color: #555;
+}
+.sea-export-preview .header-value {
+  font-weight: 400;
+}
+.sea-export-preview table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin-bottom: 18px;
+  background: #fff;
+}
+.sea-export-preview th, .sea-export-preview td {
+  border: 1px solid #b7dee8;
+  padding: 6px 8px;
+  font-size: 0.98rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sea-export-preview th {
+  background: #b7dee8;
+  font-weight: bold;
+  text-align: center;
+}
+.sea-export-preview .section-title {
+  background: #b7dee8;
+  font-weight: bold;
+  padding: 8px 0 8px 8px;
+  border-radius: 2px;
+  margin-bottom: 2px;
+}
+.sea-export-preview .remarks {
+  font-style: italic;
+  color: #666;
+  margin-bottom: 12px;
+}
+.sea-export-preview .footer-block {
+  margin-top: 24px;
+  border-top: 2px solid #b7dee8;
+  padding-top: 12px;
+}
+.sea-export-preview .footer-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.sea-export-preview .signature-blocks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 18px;
+}
+.sea-export-preview .signature {
+  width: 45%;
+  border-top: 1px solid #aaa;
+  text-align: center;
+  padding-top: 6px;
+  font-size: 0.95rem;
+}
+.sea-export-preview .numeric {
+  text-align: right;
+}
+.sea-export-preview .scroll-x {
+  overflow-x: auto;
+}

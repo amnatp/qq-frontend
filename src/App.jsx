@@ -23,6 +23,8 @@ import SeaImportQuotationForm from "./components/SeaImportQuotationForm";
 import SeaTriangleQuotationPage from "./pages/SeaTriangleQuotationPage";
 import Quotations from "./pages/Quotations";
 import QuotationPreviewPage from "./components/QuotationPreviewPage";
+import SeaExportQuotationPreview from "./pages/SeaExportQuotationPreview";
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 
 const { Header, Content, Footer, Sider } = Layout;
 
@@ -133,91 +135,97 @@ const App = () => {
   };
 
   return (
-    <Layout style={{ minHeight: "100vh" }}>
-      <Sider collapsible collapsed={collapsed} onCollapse={setCollapsed}>
-        <div className="demo-logo-vertical" />
-        <Menu
-          theme="dark"
-          selectedKeys={[selectedKey]}
-          mode="inline"
-          items={items}
-          onClick={handleMenuClick}
-        />
-      </Sider>
-      <Layout>
-        {/* <Header style={{ padding: 0, background: colorBgContainer }} /> */}
-        <Content style={{ margin: "0 16px" }}>
-          <Breadcrumb
-            separator={
-              <span
-                style={{
-                  color: "#fff",
-                  fontWeight: 700,
-                  fontSize: 18,
-                  margin: "0 8px",
-                }}
-              >
-                {">"}
-              </span>
-            }
-            style={{
-              margin: "16px 0",
-              color: "white",
-              background: "linear-gradient(90deg, #0ea5e9 0%, #2563eb 100%)",
-              padding: "12px 18px",
-              borderRadius: "14px",
-              fontSize: "18px",
-              fontWeight: 600,
-              boxShadow: "0 2px 12px 0 rgba(14,165,233,0.10)",
-              letterSpacing: "0.5px",
-              width: "100%",
-              border: "1px solid #2563eb",
-            }}
-            itemRender={(route, params, routes, paths) => (
-              <span
-                style={{ color: "#fff", textShadow: "0 1px 4px #2563eb22" }}
-              >
-                {route.title}
-              </span>
-            )}
-            items={breadcrumbMap[selectedKey] || []}
+    <Router>
+      <Layout style={{ minHeight: "100vh" }}>
+        <Sider collapsible collapsed={collapsed} onCollapse={setCollapsed}>
+          <div className="demo-logo-vertical" />
+          <Menu
+            theme="dark"
+            selectedKeys={[selectedKey]}
+            mode="inline"
+            items={items}
+            onClick={handleMenuClick}
           />
-          <div
-            style={{
-              // padding: 24,
-              minHeight: 360,
-              background: colorBgContainer,
-              borderRadius: borderRadiusLG,
-            }}
-          >
-            {previewRoute ? (
-              <QuotationPreviewPage type={previewRoute.type} id={previewRoute.id} />
-            ) : (
-              <>
-                {selectedKey === "home" && <Home name={user?.name || "User"} />}
-                {selectedKey === "profile" && (
-                  <Profile onLogout={handleMenuClick} />
-                )}
-                {selectedKey === "dashboard" && (
-                  <div>Dashboard content coming soon.</div>
-                )}
-                {selectedKey === "documents" && (
-                  <div>Documents page coming soon.</div>
-                )}
-                {selectedKey === "sea-export" && <SeaExportQuotationForm />}
-                {selectedKey === "sea-export-list" && <SeaExportQuotationsList />}
-                {selectedKey === "sea-import" && <SeaImportQuotationForm />}
-                {selectedKey === "sea-triangle" && <SeaTriangleQuotationPage />}
-                {selectedKey === "quotations" && <Quotations />}
-              </>
-            )}
-          </div>
-        </Content>
-        <Footer style={{ textAlign: "center" }}>
-          Wice Logistics ©{new Date().getFullYear()}
-        </Footer>
+        </Sider>
+        <Layout>
+          <Content style={{ margin: "0 16px" }}>
+            <Breadcrumb
+              separator={
+                <span
+                  style={{
+                    color: "#fff",
+                    fontWeight: 700,
+                    fontSize: 18,
+                    margin: "0 8px",
+                  }}
+                >
+                  {">"}
+                </span>
+              }
+              style={{
+                margin: "16px 0",
+                color: "white",
+                background: "linear-gradient(90deg, #0ea5e9 0%, #2563eb 100%)",
+                padding: "12px 18px",
+                borderRadius: "14px",
+                fontSize: "18px",
+                fontWeight: 600,
+                boxShadow: "0 2px 12px 0 rgba(14,165,233,0.10)",
+                letterSpacing: "0.5px",
+                width: "100%",
+                border: "1px solid #2563eb",
+              }}
+              itemRender={(route, params, routes, paths) => (
+                <span
+                  style={{ color: "#fff", textShadow: "0 1px 4px #2563eb22" }}
+                >
+                  {route.title}
+                </span>
+              )}
+              items={breadcrumbMap[selectedKey] || []}
+            />
+            <div
+              style={{
+                minHeight: 360,
+                background: colorBgContainer,
+                borderRadius: borderRadiusLG,
+              }}
+            >
+              <Routes>
+                <Route path="/sea-export-quotations/:id" element={<SeaExportQuotationPreview />} />
+              </Routes>
+              {/* Conditional rendering OUTSIDE <Routes> */}
+              {!window.location.pathname.startsWith("/sea-export-quotations/") && (
+                previewRoute ? (
+                  <QuotationPreviewPage type={previewRoute.type} id={previewRoute.id} />
+                ) : (
+                  <>
+                    {selectedKey === "home" && <Home name={user?.name || "User"} />}
+                    {selectedKey === "profile" && (
+                      <Profile onLogout={handleMenuClick} />
+                    )}
+                    {selectedKey === "dashboard" && (
+                      <div>Dashboard content coming soon.</div>
+                    )}
+                    {selectedKey === "documents" && (
+                      <div>Documents page coming soon.</div>
+                    )}
+                    {selectedKey === "sea-export" && <SeaExportQuotationForm />}
+                    {selectedKey === "sea-export-list" && <SeaExportQuotationsList />}
+                    {selectedKey === "sea-import" && <SeaImportQuotationForm />}
+                    {selectedKey === "sea-triangle" && <SeaTriangleQuotationPage />}
+                    {selectedKey === "quotations" && <Quotations />}
+                  </>
+                )
+              )}
+            </div>
+          </Content>
+          <Footer style={{ textAlign: "center" }}>
+            Wice Logistics ©{new Date().getFullYear()}
+          </Footer>
+        </Layout>
       </Layout>
-    </Layout>
+    </Router>
   );
 };
 
