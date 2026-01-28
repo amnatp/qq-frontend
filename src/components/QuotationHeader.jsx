@@ -44,6 +44,21 @@ export default function QuotationHeader({ header, setHeader }) {
             <input name="quotationEffective" type="date" value={header.quotationEffective || ""} onChange={handleChange} className="w-full px-2 py-1 border border-blue-300 rounded" />
             <label className="font-semibold">Quotation Valid</label>
             <input name="quotationValid" type="date" value={header.quotationValid || ""} onChange={handleChange} className="w-full px-2 py-1 border border-blue-300 rounded" />
+            <label className="font-semibold">Incoterm</label>
+            <select name="incoterm" value={header.incoterm || ""} onChange={handleChange} className="w-full px-2 py-1 border border-blue-300 rounded">
+              <option value="">Select</option>
+              <option value="EXW">EXW</option>
+              <option value="FCA">FCA</option>
+              <option value="FAS">FAS</option>
+              <option value="FOB">FOB</option>
+              <option value="CFR">CFR</option>
+              <option value="CIF">CIF</option>
+              <option value="CPT">CPT</option>
+              <option value="CIP">CIP</option>
+              <option value="DAP">DAP</option>
+              <option value="DPU">DPU</option>
+              <option value="DDP">DDP</option>
+            </select>
             <label className="font-semibold">Shipment Type</label>
             <select name="shipmentType" value={header.shipmentType || ""} onChange={handleChange} className="w-full px-2 py-1 border border-blue-300 rounded">
               <option value="">Select</option>
