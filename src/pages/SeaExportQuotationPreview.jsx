@@ -388,7 +388,7 @@ export default function SeaExportQuotationPreview() {
 
       <div style={{ marginTop: "24px", textAlign: "center" }}>
         <button
-          onClick={() => window.open(`/api/sea-export-quotations/${id}/download`, "_blank")}
+          onClick={() => window.open(`http://localhost:4000/api/sea-export-quotations/${id}/download`, "_blank")}
           style={{
             padding: "12px 24px",
             backgroundColor: "#4CAF50",

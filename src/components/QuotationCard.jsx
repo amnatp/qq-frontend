@@ -14,7 +14,7 @@ export default function QuotationCard({ quotation }) {
   };
 
   const handleDownload = () => {
-    window.open(`/api/quotations/${type.toLowerCase().replace("sea_","")}/${id}/download`, "_blank");
+    window.open(`http://localhost:4000/api/quotations/${type.toLowerCase().replace("sea_","")}/${id}/download`, "_blank");
   };
 
   return (
