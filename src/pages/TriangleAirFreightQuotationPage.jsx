@@ -52,18 +52,18 @@ const emptyCustomsRow = { code: "", name: "", currency: "", chargeRate: "", unit
 const emptyTransportRow = { code: "", name: "", currency: "", wheels4: "", wheels6: "", wheels10: "", trailer20: "", trailer40: "", containerType: "", unit: "", remarks: "" };
 const emptyOthersRow = { code: "", name: "", currency: "", chargeRate: "", unit: "", remarks: "" };
 
-// Wice Logistics color palette and font
-const COLORS = {
-  primary: '#1A237E', // Navy blue
-  secondary: '#00B8D9', // Teal
-  background: '#F4F6F8', // Light gray
-  border: '#E0E3E7',
-  text: '#222B45',
-  accent: '#FFB300', // Amber
-  white: '#FFFFFF',
-  error: '#D32F2F',
+// Wice Logistics color palette and font (match Air Export)
+const WICE_COLORS = {
+  primary: "#005BAC",
+  secondary: "#00ADEF",
+  accent: "#F9B233",
+  background: "#F4F8FB",
+  border: "#E0E6ED",
+  text: "#222B45",
+  error: "#E53935",
+  success: "#4CAF50"
 };
-const FONT_FAMILY = 'Inter, Segoe UI, Arial, sans-serif';
+const FONT_FAMILY = 'Inter, "Segoe UI", Arial, sans-serif';
 
 export default function TriangleAirFreightQuotationPage() {
   const [header, setHeader] = useState(defaultHeader);
@@ -157,7 +157,7 @@ export default function TriangleAirFreightQuotationPage() {
         body: JSON.stringify(payload)
       });
       if (!res.ok) throw new Error("Failed to save");
-      setSuccess("Quotation saved!");
+      setSuccess("Quotation saved successfully!");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -166,283 +166,1160 @@ export default function TriangleAirFreightQuotationPage() {
   }
 
   return (
-    <form className="p-8 max-w-full mx-auto border-4 border-black bg-white" style={{ fontFamily: 'Arial, sans-serif' }} onSubmit={handleSubmit}>
-      {/* Title Bar */}
-      <div className="w-full text-center font-bold text-white text-2xl py-3 mb-4" style={{ background: '#0d1566', borderRadius: '0.5rem' }}>
-        Triangle Air Freight's Quotation
-      </div>
-      {/* Intro sentence */}
-      {/* <div className="mb-4 text-center italic">Please fill in the details as per the quotation template below.</div> */}
-      {/* Header Block */}
-      <div className="border border-black mb-6 p-4 bg-[#f8fbff]">
-        <div className="grid grid-cols-2 gap-4 mb-2">
-          <div>
-            {[
-              ["Date of Issue (Quotation)", "dateOfIssue"],
-              ["Time of Issue (Quotation)", "timeOfIssue"],
-              ["Quotation No.", "quotationNo"],
-              ["Sub-quotation No.", "subQuotationNo"],
-              ["Quotation Status", "quotationStatus"],
-              ["Incoterm", "incoterm"],
-              ["Quotation Effective", "quotationEffective"],
-              ["Quotation Valid", "quotationValid"],
-              ["Shipment Type", "shipmentType"],
-            ].map(([label, key]) => (
-              <div className="flex mb-1" key={key}><span className="font-semibold w-48">{label}:</span><input className="border-b border-black flex-1 px-1" value={header[key]} onChange={e => setHeader({ ...header, [key]: e.target.value })} /></div>
-            ))}
+    <div
+      style={{
+        background: WICE_COLORS.background,
+        minHeight: "100vh",
+        fontFamily: FONT_FAMILY,
+        padding: "32px 0",
+      }}
+    >
+      <div
+        style={{
+          maxWidth: 1200,
+          margin: "0 auto",
+          background: "#fff",
+          borderRadius: 18,
+          boxShadow: "0 4px 24px 0 rgba(0,0,0,0.07)",
+          padding: 40,
+          border: `1px solid ${WICE_COLORS.border}`,
+        }}
+      >
+        <h1
+          style={{
+            color: WICE_COLORS.primary,
+            fontWeight: 700,
+            fontSize: 30,
+            marginBottom: 32,
+            letterSpacing: 0.5,
+            textAlign: "center",
+            fontFamily: FONT_FAMILY,
+          }}
+        >
+          Air Triangle Quotation Form
+        </h1>
+
+        {error && (
+          <div style={{
+            background: `${WICE_COLORS.error}15`,
+            border: `1px solid ${WICE_COLORS.error}`,
+            color: WICE_COLORS.error,
+            padding: "12px 16px",
+            borderRadius: 8,
+            marginBottom: 24,
+            fontWeight: 500,
+            display: "flex",
+            alignItems: "center",
+            gap: "8px"
+          }}>
+            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+            </svg>
+            {error}
           </div>
-          <div>
-            {/* Customer Name + Vertical */}
-            <div className="flex flex-col sm:flex-row mb-1"><span className="font-semibold w-48 min-w-[10rem]">Customer Name:</span><input className="border-b border-black flex-1 px-1" value={header.customerName} onChange={e => setHeader({ ...header, customerName: e.target.value })} /></div>
-            <div className="flex flex-col sm:flex-row mb-1"><span className="font-semibold w-48 min-w-[10rem]">Vertical:</span><input className="border-b border-black flex-1 px-1" value={header.verticalCustomer} onChange={e => setHeader({ ...header, verticalCustomer: e.target.value })} /></div>
-            <div className="flex flex-col sm:flex-row mb-1"><span className="font-semibold w-48 min-w-[10rem]">Consigned Shipment By:</span><input className="border-b border-black flex-1 px-1" value={header.consignedShipmentBy} onChange={e => setHeader({ ...header, consignedShipmentBy: e.target.value })} /></div>
-            <div className="flex flex-col sm:flex-row mb-1"><span className="font-semibold w-48 min-w-[10rem]">Vertical:</span><input className="border-b border-black flex-1 px-1" value={header.verticalConsigned} onChange={e => setHeader({ ...header, verticalConsigned: e.target.value })} /></div>
-            <div className="flex flex-col sm:flex-row mb-1"><span className="font-semibold w-48 min-w-[10rem]">Actual Customer:</span><input className="border-b border-black flex-1 px-1" value={header.actualCustomer} onChange={e => setHeader({ ...header, actualCustomer: e.target.value })} /></div>
-            <div className="flex flex-col sm:flex-row mb-1"><span className="font-semibold w-48 min-w-[10rem]">Vertical:</span><input className="border-b border-black flex-1 px-1" value={header.verticalActual} onChange={e => setHeader({ ...header, verticalActual: e.target.value })} /></div>
-            <div className="flex flex-col sm:flex-row mb-1"><span className="font-semibold w-48 min-w-[10rem]">Attention Title:</span><input className="border-b border-black flex-1 px-1" value={header.attentionTitle} onChange={e => setHeader({ ...header, attentionTitle: e.target.value })} /></div>
-            <div className="flex flex-col sm:flex-row mb-1"><span className="font-semibold w-48 min-w-[10rem]">Attention Name:</span><input className="border-b border-black flex-1 px-1" value={header.attentionName} onChange={e => setHeader({ ...header, attentionName: e.target.value })} /></div>
-            <div className="flex flex-col sm:flex-row mb-1"><span className="font-semibold w-48 min-w-[10rem]">Attention Surname:</span><input className="border-b border-black flex-1 px-1" value={header.attentionSurname} onChange={e => setHeader({ ...header, attentionSurname: e.target.value })} /></div>
-            <div className="flex flex-col sm:flex-row mb-1"><span className="font-semibold w-48 min-w-[10rem]">Attention Nickname:</span><input className="border-b border-black flex-1 px-1" value={header.attentionNickname} onChange={e => setHeader({ ...header, attentionNickname: e.target.value })} /></div>
-            {/* Contact Info */}
-            <div className="flex mb-1 items-center"><span className="font-semibold w-48">Phone Number:</span><input className="border-b border-black flex-1 px-1" value={header.phoneNumber} onChange={e => setHeader({ ...header, phoneNumber: e.target.value })} /></div>
-            <div className="flex mb-1 items-center"><span className="font-semibold w-48">Office Number:</span><input className="border-b border-black flex-1 px-1 mr-2" value={header.officeNumber} onChange={e => setHeader({ ...header, officeNumber: e.target.value })} /><span className="font-semibold mx-2">Ext:</span><input className="border-b border-black w-16 px-1" value={header.ext} onChange={e => setHeader({ ...header, ext: e.target.value })} /></div>
+        )}
+
+        {success && (
+          <div style={{
+            background: `${WICE_COLORS.success}15`,
+            border: `1px solid ${WICE_COLORS.success}`,
+            color: WICE_COLORS.success,
+            padding: "12px 16px",
+            borderRadius: 8,
+            marginBottom: 24,
+            fontWeight: 500,
+            display: "flex",
+            alignItems: "center",
+            gap: "8px"
+          }}>
+            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+            </svg>
+            {success}
           </div>
-        </div>
-      </div>
-      {/* Air Freight Charge Table */}
-      <div className="border-2 border-black mb-6 overflow-x-auto">
-        <div className="flex justify-between items-center bg-blue-900 text-white font-bold text-lg px-4 py-2 border-b-2 border-black min-w-[900px]">
-          <span className="w-full text-center">Air Freight Charge</span>
-          <button type="button" className="ml-4 px-3 py-1 bg-blue-700 text-white rounded" onClick={() => addRow(airFreightRows, setAirFreightRows, emptyAirFreightRow)}>+ Add Row</button>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[1400px] table-fixed border-collapse">
-            <thead>
-              <tr className="bg-blue-100">
-                <th className="border border-black">Origin Airport Code</th>
-                <th className="border border-black">Origin Airport Name</th>
-                <th className="border border-black">Destination Airport Code</th>
-                <th className="border border-black">Destination Airport Name</th>
-                <th className="border border-black">Transfer</th>
-                <th className="border border-black">Final Destination</th>
-                <th className="border border-black">Currency</th>
-                <th className="border border-black">Min</th>
-                <th className="border border-black">-45 Kg</th>
-                <th className="border border-black">+45 Kg</th>
-                <th className="border border-black">+100 Kg</th>
-                <th className="border border-black">+500 Kg</th>
-                <th className="border border-black">+1,000 Kg</th>
-                <th className="border border-black">SSC</th>
-                <th className="border border-black">FSC</th>
-                <th className="border border-black">Airline</th>
-                <th className="border border-black">Effective Rate</th>
-                <th className="border border-black">Validity Rate</th>
-                <th className="border border-black">Inquiry No.</th>
-                <th className="border border-black"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {airFreightRows.map((row, i) => (
-                <tr key={i}>
-                  {Object.keys(emptyAirFreightRow).map((field, idx) => (
-                    <td key={field} className="border border-black p-0">
-                      {field === "effectiveRate" || field === "validityRate" ? (
-                        <input type="date" value={row[field]} onChange={e => updateRow(airFreightRows, setAirFreightRows, i, field, e.target.value)} className="w-full px-1 py-1 border-none bg-transparent" />
-                      ) : (
-                        <input value={row[field]} onChange={e => updateRow(airFreightRows, setAirFreightRows, i, field, e.target.value)} className={`w-full px-1 py-1 border-none bg-transparent ${["min","rateMinus45Kg","ratePlus45Kg","ratePlus100Kg","ratePlus500Kg","ratePlus1000Kg","ssc","fsc"].includes(field)?'text-right':''}`} />
-                      )}
-                    </td>
-                  ))}
-                  <td className="border border-black text-center"><button type="button" onClick={() => removeRow(airFreightRows, setAirFreightRows, i)} className="text-red-600" disabled={airFreightRows.length === 1}>🗑</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {/* Air Freight Remarks */}
-        <div className="border-t-2 border-black p-3 bg-gray-50 text-sm">
-          <div className="mb-1 font-semibold">Remarks: ***Any cancellation/ amend/ no show is subject to additional charges once booking is made***</div>
-          <div>- Above SSC & FSC is subject to change per Airline's announcement.</div>
-          <div className="flex items-center mt-1">- Rate subject to FHL / FWB: <span className="mx-1 font-semibold">THB</span> <input className="border-b border-black w-16 mx-1 bg-yellow-200" value={fhlFwbAmount} onChange={e => setFhlFwbAmount(e.target.value)} /> <span className="ml-1">per HAWB.</span></div>
-        </div>
-      </div>
-      {/* Local Charge Table */}
-      <div className="border-2 border-black mb-6 overflow-x-auto">
-        <div className="flex justify-between items-center bg-blue-900 text-white font-bold text-lg px-4 py-2 border-b-2 border-black min-w-[700px]">
-          <span className="w-full text-center">Local Charge</span>
-          <button type="button" className="ml-4 px-3 py-1 bg-blue-700 text-white rounded" onClick={() => addRow(localChargeRows, setLocalChargeRows, emptyLocalChargeRow)}>+ Add Row</button>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] table-fixed border-collapse">
-            <thead>
-              <tr className="bg-blue-100">
-                <th className="border border-black">Item Charge Code</th>
-                <th className="border border-black">Item Charge Name</th>
-                <th className="border border-black">Currency</th>
-                <th className="border border-black">Minimum</th>
-                <th className="border border-black">Over minimum</th>
-                <th className="border border-black">Unit</th>
-                <th className="border border-black">Remarks</th>
-                <th className="border border-black"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {localChargeRows.map((row, i) => (
-                <tr key={i}>
-                  {Object.keys(emptyLocalChargeRow).map((field) => (
-                    <td key={field} className={`border border-black p-0 ${["minimum","overMinimum"].includes(field)?'text-right':''}`}><input value={row[field]} onChange={e => updateRow(localChargeRows, setLocalChargeRows, i, field, e.target.value)} className="w-full px-1 py-1 border-none bg-transparent" /></td>
-                  ))}
-                  <td className="border border-black text-center"><button type="button" onClick={() => removeRow(localChargeRows, setLocalChargeRows, i)} className="text-red-600" disabled={localChargeRows.length === 1}>🗑</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      {/* Customs Clearance Charge Table */}
-      <div className="border-2 border-black mb-6 overflow-x-auto">
-        <div className="flex justify-between items-center bg-blue-900 text-white font-bold text-lg px-4 py-2 border-b-2 border-black min-w-[700px]">
-          <span className="w-full text-center">Customs Clearance Charge</span>
-          <button type="button" className="ml-4 px-3 py-1 bg-blue-700 text-white rounded" onClick={() => addRow(customsRows, setCustomsRows, emptyCustomsRow)}>+ Add Row</button>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] table-fixed border-collapse">
-            <thead>
-              <tr className="bg-blue-100">
-                <th className="border border-black">Item Charge Code</th>
-                <th className="border border-black">Item Charge Name</th>
-                <th className="border border-black">Currency</th>
-                <th className="border border-black">Charge Rate</th>
-                <th className="border border-black">Unit</th>
-                <th className="border border-black">Remarks</th>
-                <th className="border border-black"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {customsRows.map((row, i) => (
-                <tr key={i}>
-                  {Object.keys(emptyCustomsRow).map((field) => (
-                    <td key={field} className={`border border-black p-0 ${field==="chargeRate"?'text-right':''}`}><input value={row[field]} onChange={e => updateRow(customsRows, setCustomsRows, i, field, e.target.value)} className="w-full px-1 py-1 border-none bg-transparent" /></td>
-                  ))}
-                  <td className="border border-black text-center"><button type="button" onClick={() => removeRow(customsRows, setCustomsRows, i)} className="text-red-600" disabled={customsRows.length === 1}>🗑</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      {/* Transport Charge Table */}
-      <div className="border-2 border-black mb-6 overflow-x-auto">
-        <div className="flex justify-between items-center bg-blue-900 text-white font-bold text-lg px-4 py-2 border-b-2 border-black min-w-[900px]">
-          <span className="w-full text-center">Transport Charge</span>
-          <button type="button" className="ml-4 px-3 py-1 bg-blue-700 text-white rounded" onClick={() => addRow(transportRows, setTransportRows, emptyTransportRow)}>+ Add Row</button>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[1200px] table-fixed border-collapse">
-            <thead>
-              <tr className="bg-blue-100">
-                <th className="border border-black">Item Charge Code</th>
-                <th className="border border-black">Item Charge Name</th>
-                <th className="border border-black">Currency</th>
-                <th className="border border-black">4 Wheels</th>
-                <th className="border border-black">6 Wheels</th>
-                <th className="border border-black">10 Wheels</th>
-                <th className="border border-black">Trailer 20'</th>
-                <th className="border border-black">Trailer 40'</th>
-                <th className="border border-black">Container Type</th>
-                <th className="border border-black">Unit</th>
-                <th className="border border-black">Remarks</th>
-                <th className="border border-black"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {transportRows.map((row, i) => (
-                <tr key={i}>
-                  {Object.keys(emptyTransportRow).map((field) => (
-                    <td key={field} className={`border border-black p-0 ${["wheels4","wheels6","wheels10","trailer20","trailer40"].includes(field)?'text-right':''}`}><input value={row[field]} onChange={e => updateRow(transportRows, setTransportRows, i, field, e.target.value)} className="w-full px-1 py-1 border-none bg-transparent" /></td>
-                  ))}
-                  <td className="border border-black text-center"><button type="button" onClick={() => removeRow(transportRows, setTransportRows, i)} className="text-red-600" disabled={transportRows.length === 1}>🗑</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {/* If Any notes */}
-        <div className="border-t-2 border-black p-3 bg-gray-50 text-sm">
-          <div>If Any:</div>
-          <div>Chassis Detention</div>
-          <div className="mt-1">*** Exclude any customs inspection, inspection for lift on/off and any additional charges if incurred which will be advised case by case or as per official receipt***</div>
-        </div>
-      </div>
-      {/* Others Charge Table */}
-      <div className="border-2 border-black mb-6 overflow-x-auto">
-        <div className="flex justify-between items-center bg-blue-900 text-white font-bold text-lg px-4 py-2 border-b-2 border-black min-w-[700px]">
-          <span className="w-full text-center">Others Charge</span>
-          <button type="button" className="ml-4 px-3 py-1 bg-blue-700 text-white rounded" onClick={() => addRow(othersRows, setOthersRows, emptyOthersRow)}>+ Add Row</button>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] table-fixed border-collapse">
-            <thead>
-              <tr className="bg-blue-100">
-                <th className="border border-black">Item Charge Code</th>
-                <th className="border border-black">Item Charge Name</th>
-                <th className="border border-black">Currency</th>
-                <th className="border border-black">Charge Rate</th>
-                <th className="border border-black">Unit</th>
-                <th className="border border-black">Remarks</th>
-                <th className="border border-black"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {othersRows.map((row, i) => (
-                <tr key={i}>
-                  {Object.keys(emptyOthersRow).map((field) => (
-                    <td key={field} className={`border border-black p-0 ${field==="chargeRate"?'text-right':''}`}><input value={row[field]} onChange={e => updateRow(othersRows, setOthersRows, i, field, e.target.value)} className="w-full px-1 py-1 border-none bg-transparent" /></td>
-                  ))}
-                  <td className="border border-black text-center"><button type="button" onClick={() => removeRow(othersRows, setOthersRows, i)} className="text-red-600" disabled={othersRows.length === 1}>🗑</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      {/* Footer Section */}
-      <div className="border border-black p-4 mb-6 bg-gray-50">
-        <div className="flex items-center mb-2">
-          <span className="font-semibold mr-2">Credit Term:</span>
-          <input type="number" className="border-b border-black w-16 px-1 mr-2 bg-yellow-200" value={creditTermDays} onChange={e => setCreditTermDays(e.target.value)} />
-          <span>Days</span>
-        </div>
-        <div className="mb-2">
-          <div className="font-semibold mb-1">Remarks:</div>
-          <div>- Rate are subject to Customs Fee/ OT, WICE Overtime, Storage Charge and excluding to any irregularity charge which will advise case by case, also subject to other charge as per receipt.</div>
-          <div>- Above rate is excluded to Customs Clearance, Customs inspection are at cost, OT, Labor and other charge as per receipt.</div>
-        </div>
-        <div className="mb-2">Hope the above offer is of interest to you and should you have any inquiry, please feel free to contact us. Look forward to serving you soon.</div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-4">
-          <div>
-            <div className="font-semibold mb-1">Proposed by</div>
-            <input className="mb-1 w-full border border-gray-300 rounded px-2 py-1" placeholder="Name" value={signatureProposed.name} onChange={e => setSignatureProposed({ ...signatureProposed, name: e.target.value })} />
-            <input className="mb-1 w-full border border-gray-300 rounded px-2 py-1" placeholder="Company" value={signatureProposed.company} onChange={e => setSignatureProposed({ ...signatureProposed, company: e.target.value })} />
-            <input className="mb-1 w-full border border-gray-300 rounded px-2 py-1" placeholder="Phone No." value={signatureProposed.phoneNo} onChange={e => setSignatureProposed({ ...signatureProposed, phoneNo: e.target.value })} />
-            <input className="mb-1 w-full border border-gray-300 rounded px-2 py-1" placeholder="Office No." value={signatureProposed.officeNo} onChange={e => setSignatureProposed({ ...signatureProposed, officeNo: e.target.value })} />
-            <input className="w-full border border-gray-300 rounded px-2 py-1" placeholder="Ext" value={signatureProposed.ext} onChange={e => setSignatureProposed({ ...signatureProposed, ext: e.target.value })} />
+        )}
+
+        <form onSubmit={handleSubmit}>
+          {/* Header Block */}
+          <div style={{
+            background: "linear-gradient(135deg, #F4F8FB 0%, #E8F0F8 100%)",
+            border: `1px solid ${WICE_COLORS.border}`,
+            borderRadius: 12,
+            padding: 24,
+            marginBottom: 32
+          }}>
+            <h3 style={{
+              color: WICE_COLORS.primary,
+              fontWeight: 600,
+              fontSize: 18,
+              marginBottom: 16,
+              borderBottom: `2px solid ${WICE_COLORS.secondary}`,
+              paddingBottom: 8
+            }}>
+              Quotation Details
+            </h3>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
+              <div>
+                {[
+                  ["Date of Issue (Quotation)", "dateOfIssue", "date"],
+                  ["Time of Issue (Quotation)", "timeOfIssue", "time"],
+                  ["Quotation No.", "quotationNo"],
+                  ["Sub-quotation No.", "subQuotationNo"],
+                  ["Quotation Status", "quotationStatus"],
+                  ["Incoterm", "incoterm"],
+                  ["Quotation Effective", "quotationEffective", "date"],
+                  ["Quotation Valid", "quotationValid", "date"],
+                  ["Shipment Type", "shipmentType"],
+                ].map(([label, key, type]) => (
+                  <div key={key} style={{ marginBottom: 12 }}>
+                    <label style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4
+                    }}>
+                      {label}
+                    </label>
+                    <input
+                      type={type || "text"}
+                      value={header[key]}
+                      onChange={e => setHeader({ ...header, [key]: e.target.value })}
+                      style={{
+                        width: "100%",
+                        padding: "8px 12px",
+                        border: `1px solid ${WICE_COLORS.border}`,
+                        borderRadius: 6,
+                        fontSize: 14,
+                        transition: "all 0.2s",
+                        background: "#fff"
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
+              <div>
+                {[
+                  ["Customer Name", "customerName"],
+                  ["Vertical", "verticalCustomer"],
+                  ["Consigned Shipment By", "consignedShipmentBy"],
+                  ["Vertical", "verticalConsigned"],
+                  ["Actual Customer", "actualCustomer"],
+                  ["Vertical", "verticalActual"],
+                  ["Attention Title", "attentionTitle"],
+                  ["Attention Name", "attentionName"],
+                  ["Attention Surname", "attentionSurname"],
+                  ["Attention Nickname", "attentionNickname"],
+                ].map(([label, key]) => (
+                  <div key={key} style={{ marginBottom: 12 }}>
+                    <label style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4
+                    }}>
+                      {label}
+                    </label>
+                    <input
+                      value={header[key]}
+                      onChange={e => setHeader({ ...header, [key]: e.target.value })}
+                      style={{
+                        width: "100%",
+                        padding: "8px 12px",
+                        border: `1px solid ${WICE_COLORS.border}`,
+                        borderRadius: 6,
+                        fontSize: 14,
+                        transition: "all 0.2s",
+                        background: "#fff"
+                      }}
+                    />
+                  </div>
+                ))}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                  <div>
+                    <label style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4
+                    }}>
+                      Phone Number
+                    </label>
+                    <input
+                      value={header.phoneNumber}
+                      onChange={e => setHeader({ ...header, phoneNumber: e.target.value })}
+                      style={{
+                        width: "100%",
+                        padding: "8px 12px",
+                        border: `1px solid ${WICE_COLORS.border}`,
+                        borderRadius: 6,
+                        fontSize: 14,
+                        background: "#fff"
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4
+                    }}>
+                      Office Number
+                    </label>
+                    <input
+                      value={header.officeNumber}
+                      onChange={e => setHeader({ ...header, officeNumber: e.target.value })}
+                      style={{
+                        width: "100%",
+                        padding: "8px 12px",
+                        border: `1px solid ${WICE_COLORS.border}`,
+                        borderRadius: 6,
+                        fontSize: 14,
+                        background: "#fff"
+                      }}
+                    />
+                  </div>
+                </div>
+                <div style={{ marginTop: 12 }}>
+                  <label style={{
+                    display: "block",
+                    color: WICE_COLORS.text,
+                    fontSize: 14,
+                    fontWeight: 500,
+                    marginBottom: 4
+                  }}>
+                    Extension
+                  </label>
+                  <input
+                    value={header.ext}
+                    onChange={e => setHeader({ ...header, ext: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      border: `1px solid ${WICE_COLORS.border}`,
+                      borderRadius: 6,
+                      fontSize: 14,
+                      background: "#fff"
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
           </div>
-          <div>
-            <div className="font-semibold mb-1">Approved by</div>
-            <input className="mb-1 w-full border border-gray-300 rounded px-2 py-1" placeholder="Name" value={signatureApproved.name} onChange={e => setSignatureApproved({ ...signatureApproved, name: e.target.value })} />
-            <input className="mb-1 w-full border border-gray-300 rounded px-2 py-1" placeholder="Company" value={signatureApproved.company} onChange={e => setSignatureApproved({ ...signatureApproved, company: e.target.value })} />
-            <input className="mb-1 w-full border border-gray-300 rounded px-2 py-1" placeholder="Phone No." value={signatureApproved.phoneNo} onChange={e => setSignatureApproved({ ...signatureApproved, phoneNo: e.target.value })} />
-            <input className="mb-1 w-full border border-gray-300 rounded px-2 py-1" placeholder="Office No." value={signatureApproved.officeNo} onChange={e => setSignatureApproved({ ...signatureApproved, officeNo: e.target.value })} />
-            <input className="w-full border border-gray-300 rounded px-2 py-1" placeholder="Ext" value={signatureApproved.ext} onChange={e => setSignatureApproved({ ...signatureApproved, ext: e.target.value })} />
+
+          {/* Air Freight Charge Table */}
+          <div style={{ marginBottom: 32 }}>
+            <div style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginBottom: 16
+            }}>
+              <h3 style={{
+                color: WICE_COLORS.primary,
+                fontWeight: 600,
+                fontSize: 20,
+                margin: 0
+              }}>
+                1) Air Freight Charge
+              </h3>
+              <button
+                type="button"
+                onClick={() => addRow(airFreightRows, setAirFreightRows, emptyAirFreightRow)}
+                style={{
+                  background: WICE_COLORS.primary,
+                  color: "#fff",
+                  border: "none",
+                  padding: "8px 20px",
+                  borderRadius: 6,
+                  fontWeight: 500,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  fontSize: 14,
+                  transition: "all 0.2s"
+                }}
+                onMouseOver={(e) => e.target.style.background = WICE_COLORS.secondary}
+                onMouseOut={(e) => e.target.style.background = WICE_COLORS.primary}
+              >
+                <svg style={{ width: 16, height: 16 }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Add Row
+              </button>
+            </div>
+            <div style={{ overflowX: "auto", border: `1px solid ${WICE_COLORS.border}`, borderRadius: 8 }}>
+              <table style={{ minWidth: 1400, width: "100%", borderCollapse: "collapse" }}>
+                <thead>
+                  <tr style={{
+                    background: "linear-gradient(135deg, #005BAC 0%, #00ADEF 100%)",
+                    color: "#fff",
+                    fontSize: 12,
+                    fontWeight: 600,
+                    textTransform: "uppercase",
+                    letterSpacing: 0.5
+                  }}>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Origin Airport Code</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Origin Airport Name</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Destination Airport Code</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Destination Airport Name</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Transfer</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Final Destination</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Currency</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Min</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>-45 Kg</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>+45 Kg</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>+100 Kg</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>+500 Kg</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>+1,000 Kg</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>SSC</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>FSC</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Airline</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Effective Rate</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Validity Rate</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Inquiry No.</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {airFreightRows.map((row, i) => (
+                    <tr key={i} style={{
+                      borderBottom: `1px solid ${WICE_COLORS.border}`,
+                      background: i % 2 === 0 ? "#fff" : "#F9FAFC"
+                    }}>
+                      {Object.keys(emptyAirFreightRow).map((field, idx) => (
+                        <td key={field} style={{ padding: "8px" }}>
+                          {field === "effectiveRate" || field === "validityRate" ? (
+                            <input
+                              type="date"
+                              value={row[field]}
+                              onChange={e => updateRow(airFreightRows, setAirFreightRows, i, field, e.target.value)}
+                              style={{
+                                width: "100%",
+                                padding: "6px 8px",
+                                border: `1px solid ${WICE_COLORS.border}`,
+                                borderRadius: 4,
+                                fontSize: 13,
+                                background: "#fff"
+                              }}
+                            />
+                          ) : (
+                            <input
+                              value={row[field]}
+                              onChange={e => updateRow(airFreightRows, setAirFreightRows, i, field, e.target.value)}
+                              style={{
+                                width: "100%",
+                                padding: "6px 8px",
+                                border: `1px solid ${WICE_COLORS.border}`,
+                                borderRadius: 4,
+                                fontSize: 13,
+                                textAlign: ["min","rateMinus45Kg","ratePlus45Kg","ratePlus100Kg","ratePlus500Kg","ratePlus1000Kg","ssc","fsc"].includes(field) ? "right" : "left",
+                                background: "#fff"
+                              }}
+                            />
+                          )}
+                        </td>
+                      ))}
+                      <td style={{ padding: "8px", textAlign: "center" }}>
+                        <button
+                          type="button"
+                          onClick={() => removeRow(airFreightRows, setAirFreightRows, i)}
+                          disabled={airFreightRows.length === 1}
+                          style={{
+                            background: airFreightRows.length === 1 ? "#f5f5f5" : "#fff",
+                            color: airFreightRows.length === 1 ? "#999" : WICE_COLORS.error,
+                            border: `1px solid ${airFreightRows.length === 1 ? "#ddd" : WICE_COLORS.error}`,
+                            padding: "4px 12px",
+                            borderRadius: 4,
+                            cursor: airFreightRows.length === 1 ? "not-allowed" : "pointer",
+                            fontSize: 13
+                          }}
+                        >
+                          Remove
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Air Freight Remarks */}
+            <div style={{
+              marginTop: 16,
+              padding: 16,
+              background: "#F8FBFF",
+              border: `1px solid ${WICE_COLORS.border}`,
+              borderRadius: 8,
+              fontSize: 14
+            }}>
+              <div style={{ fontWeight: 600, marginBottom: 8, color: WICE_COLORS.primary }}>
+                Remarks:
+              </div>
+              <div style={{ marginBottom: 4 }}>
+                ***Any cancellation/ amend/ no show is subject to additional charges once booking is made***
+              </div>
+              <div style={{ marginBottom: 8 }}>
+                - Above SSC & FSC is subject to change per Airline's announcement.
+              </div>
+              <div style={{ display: "flex", alignItems: "center" }}>
+                <span>- Rate subject to FHL / FWB:</span>
+                <span style={{ fontWeight: 600, margin: "0 4px 0 8px" }}>THB</span>
+                <input
+                  value={fhlFwbAmount}
+                  onChange={e => setFhlFwbAmount(e.target.value)}
+                  style={{
+                    width: 80,
+                    padding: "4px 8px",
+                    border: `1px solid ${WICE_COLORS.border}`,
+                    borderRadius: 4,
+                    margin: "0 4px",
+                    fontSize: 14,
+                    background: "#FFF8E1"
+                  }}
+                />
+                <span>per HAWB.</span>
+              </div>
+            </div>
           </div>
-        </div>
+
+          {/* Local Charge Table */}
+          <div style={{ marginBottom: 32 }}>
+            <div style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginBottom: 16
+            }}>
+              <h3 style={{
+                color: WICE_COLORS.primary,
+                fontWeight: 600,
+                fontSize: 20,
+                margin: 0
+              }}>
+                2) Local Charge
+              </h3>
+              <button
+                type="button"
+                onClick={() => addRow(localChargeRows, setLocalChargeRows, emptyLocalChargeRow)}
+                style={{
+                  background: WICE_COLORS.primary,
+                  color: "#fff",
+                  border: "none",
+                  padding: "8px 20px",
+                  borderRadius: 6,
+                  fontWeight: 500,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  fontSize: 14
+                }}
+                onMouseOver={(e) => e.target.style.background = WICE_COLORS.secondary}
+                onMouseOut={(e) => e.target.style.background = WICE_COLORS.primary}
+              >
+                <svg style={{ width: 16, height: 16 }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Add Row
+              </button>
+            </div>
+            <div style={{ overflowX: "auto", border: `1px solid ${WICE_COLORS.border}`, borderRadius: 8 }}>
+              <table style={{ minWidth: 900, width: "100%", borderCollapse: "collapse" }}>
+                <thead>
+                  <tr style={{
+                    background: "linear-gradient(135deg, #005BAC 0%, #00ADEF 100%)",
+                    color: "#fff",
+                    fontSize: 12,
+                    fontWeight: 600,
+                    textTransform: "uppercase",
+                    letterSpacing: 0.5
+                  }}>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Code</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Name</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Currency</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Minimum</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Over minimum</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Unit</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Remarks</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {localChargeRows.map((row, i) => (
+                    <tr key={i} style={{
+                      borderBottom: `1px solid ${WICE_COLORS.border}`,
+                      background: i % 2 === 0 ? "#fff" : "#F9FAFC"
+                    }}>
+                      {Object.keys(emptyLocalChargeRow).map((field) => (
+                        <td key={field} style={{ padding: "8px" }}>
+                          <input
+                            value={row[field]}
+                            onChange={e => updateRow(localChargeRows, setLocalChargeRows, i, field, e.target.value)}
+                            style={{
+                              width: "100%",
+                              padding: "6px 8px",
+                              border: `1px solid ${WICE_COLORS.border}`,
+                              borderRadius: 4,
+                              fontSize: 13,
+                              textAlign: ["minimum","overMinimum"].includes(field) ? "right" : "left",
+                              background: "#fff"
+                            }}
+                          />
+                        </td>
+                      ))}
+                      <td style={{ padding: "8px", textAlign: "center" }}>
+                        <button
+                          type="button"
+                          onClick={() => removeRow(localChargeRows, setLocalChargeRows, i)}
+                          disabled={localChargeRows.length === 1}
+                          style={{
+                            background: localChargeRows.length === 1 ? "#f5f5f5" : "#fff",
+                            color: localChargeRows.length === 1 ? "#999" : WICE_COLORS.error,
+                            border: `1px solid ${localChargeRows.length === 1 ? "#ddd" : WICE_COLORS.error}`,
+                            padding: "4px 12px",
+                            borderRadius: 4,
+                            cursor: localChargeRows.length === 1 ? "not-allowed" : "pointer",
+                            fontSize: 13
+                          }}
+                        >
+                          Remove
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Customs Clearance Charge Table */}
+          <div style={{ marginBottom: 32 }}>
+            <div style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginBottom: 16
+            }}>
+              <h3 style={{
+                color: WICE_COLORS.primary,
+                fontWeight: 600,
+                fontSize: 20,
+                margin: 0
+              }}>
+                3) Customs Clearance Charge
+              </h3>
+              <button
+                type="button"
+                onClick={() => addRow(customsRows, setCustomsRows, emptyCustomsRow)}
+                style={{
+                  background: WICE_COLORS.primary,
+                  color: "#fff",
+                  border: "none",
+                  padding: "8px 20px",
+                  borderRadius: 6,
+                  fontWeight: 500,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  fontSize: 14
+                }}
+                onMouseOver={(e) => e.target.style.background = WICE_COLORS.secondary}
+                onMouseOut={(e) => e.target.style.background = WICE_COLORS.primary}
+              >
+                <svg style={{ width: 16, height: 16 }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Add Row
+              </button>
+            </div>
+            <div style={{ overflowX: "auto", border: `1px solid ${WICE_COLORS.border}`, borderRadius: 8 }}>
+              <table style={{ minWidth: 900, width: "100%", borderCollapse: "collapse" }}>
+                <thead>
+                  <tr style={{
+                    background: "linear-gradient(135deg, #005BAC 0%, #00ADEF 100%)",
+                    color: "#fff",
+                    fontSize: 12,
+                    fontWeight: 600,
+                    textTransform: "uppercase",
+                    letterSpacing: 0.5
+                  }}>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Code</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Name</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Currency</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Charge Rate</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Unit</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Remarks</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {customsRows.map((row, i) => (
+                    <tr key={i} style={{
+                      borderBottom: `1px solid ${WICE_COLORS.border}`,
+                      background: i % 2 === 0 ? "#fff" : "#F9FAFC"
+                    }}>
+                      {Object.keys(emptyCustomsRow).map((field) => (
+                        <td key={field} style={{ padding: "8px" }}>
+                          <input
+                            value={row[field]}
+                            onChange={e => updateRow(customsRows, setCustomsRows, i, field, e.target.value)}
+                            style={{
+                              width: "100%",
+                              padding: "6px 8px",
+                              border: `1px solid ${WICE_COLORS.border}`,
+                              borderRadius: 4,
+                              fontSize: 13,
+                              textAlign: field === "chargeRate" ? "right" : "left",
+                              background: "#fff"
+                            }}
+                          />
+                        </td>
+                      ))}
+                      <td style={{ padding: "8px", textAlign: "center" }}>
+                        <button
+                          type="button"
+                          onClick={() => removeRow(customsRows, setCustomsRows, i)}
+                          disabled={customsRows.length === 1}
+                          style={{
+                            background: customsRows.length === 1 ? "#f5f5f5" : "#fff",
+                            color: customsRows.length === 1 ? "#999" : WICE_COLORS.error,
+                            border: `1px solid ${customsRows.length === 1 ? "#ddd" : WICE_COLORS.error}`,
+                            padding: "4px 12px",
+                            borderRadius: 4,
+                            cursor: customsRows.length === 1 ? "not-allowed" : "pointer",
+                            fontSize: 13
+                          }}
+                        >
+                          Remove
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Transport Charge Table */}
+          <div style={{ marginBottom: 32 }}>
+            <div style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginBottom: 16
+            }}>
+              <h3 style={{
+                color: WICE_COLORS.primary,
+                fontWeight: 600,
+                fontSize: 20,
+                margin: 0
+              }}>
+                4) Transport Charge
+              </h3>
+              <button
+                type="button"
+                onClick={() => addRow(transportRows, setTransportRows, emptyTransportRow)}
+                style={{
+                  background: WICE_COLORS.primary,
+                  color: "#fff",
+                  border: "none",
+                  padding: "8px 20px",
+                  borderRadius: 6,
+                  fontWeight: 500,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  fontSize: 14
+                }}
+                onMouseOver={(e) => e.target.style.background = WICE_COLORS.secondary}
+                onMouseOut={(e) => e.target.style.background = WICE_COLORS.primary}
+              >
+                <svg style={{ width: 16, height: 16 }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Add Row
+              </button>
+            </div>
+            <div style={{ overflowX: "auto", border: `1px solid ${WICE_COLORS.border}`, borderRadius: 8 }}>
+              <table style={{ minWidth: 1200, width: "100%", borderCollapse: "collapse" }}>
+                <thead>
+                  <tr style={{
+                    background: "linear-gradient(135deg, #005BAC 0%, #00ADEF 100%)",
+                    color: "#fff",
+                    fontSize: 12,
+                    fontWeight: 600,
+                    textTransform: "uppercase",
+                    letterSpacing: 0.5
+                  }}>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Code</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Name</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Currency</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>4 Wheels</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>6 Wheels</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>10 Wheels</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Trailer 20'</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Trailer 40'</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Container Type</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Unit</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Remarks</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {transportRows.map((row, i) => (
+                    <tr key={i} style={{
+                      borderBottom: `1px solid ${WICE_COLORS.border}`,
+                      background: i % 2 === 0 ? "#fff" : "#F9FAFC"
+                    }}>
+                      {Object.keys(emptyTransportRow).map((field) => (
+                        <td key={field} style={{ padding: "8px" }}>
+                          <input
+                            value={row[field]}
+                            onChange={e => updateRow(transportRows, setTransportRows, i, field, e.target.value)}
+                            style={{
+                              width: "100%",
+                              padding: "6px 8px",
+                              border: `1px solid ${WICE_COLORS.border}`,
+                              borderRadius: 4,
+                              fontSize: 13,
+                              textAlign: ["wheels4","wheels6","wheels10","trailer20","trailer40"].includes(field) ? "right" : "left",
+                              background: "#fff"
+                            }}
+                          />
+                        </td>
+                      ))}
+                      <td style={{ padding: "8px", textAlign: "center" }}>
+                        <button
+                          type="button"
+                          onClick={() => removeRow(transportRows, setTransportRows, i)}
+                          disabled={transportRows.length === 1}
+                          style={{
+                            background: transportRows.length === 1 ? "#f5f5f5" : "#fff",
+                            color: transportRows.length === 1 ? "#999" : WICE_COLORS.error,
+                            border: `1px solid ${transportRows.length === 1 ? "#ddd" : WICE_COLORS.error}`,
+                            padding: "4px 12px",
+                            borderRadius: 4,
+                            cursor: transportRows.length === 1 ? "not-allowed" : "pointer",
+                            fontSize: 13
+                          }}
+                        >
+                          Remove
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Transport Charge Notes */}
+            <div style={{
+              marginTop: 16,
+              padding: 16,
+              background: "#F8FBFF",
+              border: `1px solid ${WICE_COLORS.border}`,
+              borderRadius: 8,
+              fontSize: 14
+            }}>
+              <div style={{ fontWeight: 600, marginBottom: 8, color: WICE_COLORS.primary }}>
+                If Any:
+              </div>
+              <div style={{ marginBottom: 4 }}>Chassis Detention</div>
+              <div>
+                *** Exclude any customs inspection, inspection for lift on/off and any additional charges if incurred which will be advised case by case or as per official receipt***
+              </div>
+            </div>
+          </div>
+
+          {/* Others Charge Table */}
+          <div style={{ marginBottom: 32 }}>
+            <div style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginBottom: 16
+            }}>
+              <h3 style={{
+                color: WICE_COLORS.primary,
+                fontWeight: 600,
+                fontSize: 20,
+                margin: 0
+              }}>
+                5) Others Charge
+              </h3>
+              <button
+                type="button"
+                onClick={() => addRow(othersRows, setOthersRows, emptyOthersRow)}
+                style={{
+                  background: WICE_COLORS.primary,
+                  color: "#fff",
+                  border: "none",
+                  padding: "8px 20px",
+                  borderRadius: 6,
+                  fontWeight: 500,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  fontSize: 14
+                }}
+                onMouseOver={(e) => e.target.style.background = WICE_COLORS.secondary}
+                onMouseOut={(e) => e.target.style.background = WICE_COLORS.primary}
+              >
+                <svg style={{ width: 16, height: 16 }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Add Row
+              </button>
+            </div>
+            <div style={{ overflowX: "auto", border: `1px solid ${WICE_COLORS.border}`, borderRadius: 8 }}>
+              <table style={{ minWidth: 900, width: "100%", borderCollapse: "collapse" }}>
+                <thead>
+                  <tr style={{
+                    background: "linear-gradient(135deg, #005BAC 0%, #00ADEF 100%)",
+                    color: "#fff",
+                    fontSize: 12,
+                    fontWeight: 600,
+                    textTransform: "uppercase",
+                    letterSpacing: 0.5
+                  }}>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Code</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Name</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Currency</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Charge Rate</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Unit</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Remarks</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {othersRows.map((row, i) => (
+                    <tr key={i} style={{
+                      borderBottom: `1px solid ${WICE_COLORS.border}`,
+                      background: i % 2 === 0 ? "#fff" : "#F9FAFC"
+                    }}>
+                      {Object.keys(emptyOthersRow).map((field) => (
+                        <td key={field} style={{ padding: "8px" }}>
+                          <input
+                            value={row[field]}
+                            onChange={e => updateRow(othersRows, setOthersRows, i, field, e.target.value)}
+                            style={{
+                              width: "100%",
+                              padding: "6px 8px",
+                              border: `1px solid ${WICE_COLORS.border}`,
+                              borderRadius: 4,
+                              fontSize: 13,
+                              textAlign: field === "chargeRate" ? "right" : "left",
+                              background: "#fff"
+                            }}
+                          />
+                        </td>
+                      ))}
+                      <td style={{ padding: "8px", textAlign: "center" }}>
+                        <button
+                          type="button"
+                          onClick={() => removeRow(othersRows, setOthersRows, i)}
+                          disabled={othersRows.length === 1}
+                          style={{
+                            background: othersRows.length === 1 ? "#f5f5f5" : "#fff",
+                            color: othersRows.length === 1 ? "#999" : WICE_COLORS.error,
+                            border: `1px solid ${othersRows.length === 1 ? "#ddd" : WICE_COLORS.error}`,
+                            padding: "4px 12px",
+                            borderRadius: 4,
+                            cursor: othersRows.length === 1 ? "not-allowed" : "pointer",
+                            fontSize: 13
+                          }}
+                        >
+                          Remove
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Footer Section */}
+          <div style={{
+            border: `1px solid ${WICE_COLORS.border}`,
+            borderRadius: 12,
+            padding: 24,
+            marginBottom: 32,
+            background: "#F8FBFF"
+          }}>
+            <div style={{ marginBottom: 24 }}>
+              <div style={{ display: "flex", alignItems: "center", marginBottom: 16 }}>
+                <span style={{
+                  fontWeight: 600,
+                  color: WICE_COLORS.primary,
+                  marginRight: 12,
+                  fontSize: 16
+                }}>
+                  Credit Term:
+                </span>
+                <input
+                  type="number"
+                  value={creditTermDays}
+                  onChange={e => setCreditTermDays(e.target.value)}
+                  style={{
+                    width: 80,
+                    padding: "8px 12px",
+                    border: `1px solid ${WICE_COLORS.border}`,
+                    borderRadius: 6,
+                    marginRight: 8,
+                    fontSize: 14,
+                    background: "#FFF8E1"
+                  }}
+                />
+                <span style={{ color: WICE_COLORS.text, fontSize: 14 }}>Days</span>
+              </div>
+
+              <div style={{ marginBottom: 16 }}>
+                <div style={{
+                  fontWeight: 600,
+                  color: WICE_COLORS.primary,
+                  marginBottom: 8,
+                  fontSize: 16
+                }}>
+                  Remarks:
+                </div>
+                <div style={{ marginBottom: 8, fontSize: 14, color: WICE_COLORS.text }}>
+                  - Rate are subject to Customs Fee/ OT, WICE Overtime, Storage Charge and excluding to any irregularity charge which will advise case by case, also subject to other charge as per receipt.
+                </div>
+                <div style={{ fontSize: 14, color: WICE_COLORS.text }}>
+                  - Above rate is excluded to Customs Clearance, Customs inspection are at cost, OT, Labor and other charge as per receipt.
+                </div>
+              </div>
+
+              <div style={{ fontSize: 14, color: WICE_COLORS.text, marginBottom: 24 }}>
+                Hope the above offer is of interest to you and should you have any inquiry, please feel free to contact us. Look forward to serving you soon.
+              </div>
+            </div>
+
+            <div style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              gap: 32,
+              borderTop: `1px solid ${WICE_COLORS.border}`,
+              paddingTop: 24
+            }}>
+              <div>
+                <div style={{
+                  fontWeight: 600,
+                  color: WICE_COLORS.primary,
+                  marginBottom: 16,
+                  fontSize: 16
+                }}>
+                  Proposed by
+                </div>
+                <div style={{ marginBottom: 12 }}>
+                  <input
+                    placeholder="Name"
+                    value={signatureProposed.name}
+                    onChange={e => setSignatureProposed({ ...signatureProposed, name: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "10px 12px",
+                      border: `1px solid ${WICE_COLORS.border}`,
+                      borderRadius: 6,
+                      fontSize: 14,
+                      background: "#fff"
+                    }}
+                  />
+                </div>
+                <div style={{ marginBottom: 12 }}>
+                  <input
+                    placeholder="Company"
+                    value={signatureProposed.company}
+                    onChange={e => setSignatureProposed({ ...signatureProposed, company: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "10px 12px",
+                      border: `1px solid ${WICE_COLORS.border}`,
+                      borderRadius: 6,
+                      fontSize: 14,
+                      background: "#fff"
+                    }}
+                  />
+                </div>
+                <div style={{ marginBottom: 12 }}>
+                  <input
+                    placeholder="Phone No."
+                    value={signatureProposed.phoneNo}
+                    onChange={e => setSignatureProposed({ ...signatureProposed, phoneNo: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "10px 12px",
+                      border: `1px solid ${WICE_COLORS.border}`,
+                      borderRadius: 6,
+                      fontSize: 14,
+                      background: "#fff"
+                    }}
+                  />
+                </div>
+                <div style={{ marginBottom: 12 }}>
+                  <input
+                    placeholder="Office No."
+                    value={signatureProposed.officeNo}
+                    onChange={e => setSignatureProposed({ ...signatureProposed, officeNo: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "10px 12px",
+                      border: `1px solid ${WICE_COLORS.border}`,
+                      borderRadius: 6,
+                      fontSize: 14,
+                      background: "#fff"
+                    }}
+                  />
+                </div>
+                <div>
+                  <input
+                    placeholder="Extension"
+                    value={signatureProposed.ext}
+                    onChange={e => setSignatureProposed({ ...signatureProposed, ext: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "10px 12px",
+                      border: `1px solid ${WICE_COLORS.border}`,
+                      borderRadius: 6,
+                      fontSize: 14,
+                      background: "#fff"
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div style={{
+                  fontWeight: 600,
+                  color: WICE_COLORS.primary,
+                  marginBottom: 16,
+                  fontSize: 16
+                }}>
+                  Approved by
+                </div>
+                <div style={{ marginBottom: 12 }}>
+                  <input
+                    placeholder="Name"
+                    value={signatureApproved.name}
+                    onChange={e => setSignatureApproved({ ...signatureApproved, name: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "10px 12px",
+                      border: `1px solid ${WICE_COLORS.border}`,
+                      borderRadius: 6,
+                      fontSize: 14,
+                      background: "#fff"
+                    }}
+                  />
+                </div>
+                <div style={{ marginBottom: 12 }}>
+                  <input
+                    placeholder="Company"
+                    value={signatureApproved.company}
+                    onChange={e => setSignatureApproved({ ...signatureApproved, company: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "10px 12px",
+                      border: `1px solid ${WICE_COLORS.border}`,
+                      borderRadius: 6,
+                      fontSize: 14,
+                      background: "#fff"
+                    }}
+                  />
+                </div>
+                <div style={{ marginBottom: 12 }}>
+                  <input
+                    placeholder="Phone No."
+                    value={signatureApproved.phoneNo}
+                    onChange={e => setSignatureApproved({ ...signatureApproved, phoneNo: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "10px 12px",
+                      border: `1px solid ${WICE_COLORS.border}`,
+                      borderRadius: 6,
+                      fontSize: 14,
+                      background: "#fff"
+                    }}
+                  />
+                </div>
+                <div style={{ marginBottom: 12 }}>
+                  <input
+                    placeholder="Office No."
+                    value={signatureApproved.officeNo}
+                    onChange={e => setSignatureApproved({ ...signatureApproved, officeNo: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "10px 12px",
+                      border: `1px solid ${WICE_COLORS.border}`,
+                      borderRadius: 6,
+                      fontSize: 14,
+                      background: "#fff"
+                    }}
+                  />
+                </div>
+                <div>
+                  <input
+                    placeholder="Extension"
+                    value={signatureApproved.ext}
+                    onChange={e => setSignatureApproved({ ...signatureApproved, ext: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "10px 12px",
+                      border: `1px solid ${WICE_COLORS.border}`,
+                      borderRadius: 6,
+                      fontSize: 14,
+                      background: "#fff"
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Submit Button */}
+          <div style={{ textAlign: "center" }}>
+            <button
+              type="submit"
+              disabled={loading}
+              style={{
+                background: loading ? "#ccc" : "linear-gradient(135deg, #005BAC 0%, #00ADEF 100%)",
+                color: "#fff",
+                border: "none",
+                padding: "16px 48px",
+                borderRadius: 8,
+                fontWeight: 600,
+                fontSize: 16,
+                cursor: loading ? "not-allowed" : "pointer",
+                transition: "all 0.3s",
+                minWidth: 200,
+                letterSpacing: 0.5
+              }}
+              onMouseOver={(e) => !loading && (e.target.style.transform = "translateY(-2px)", e.target.style.boxShadow = "0 8px 25px rgba(0, 91, 172, 0.3)")}
+              onMouseOut={(e) => !loading && (e.target.style.transform = "translateY(0)", e.target.style.boxShadow = "none")}
+            >
+              {loading ? (
+                <span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
+                  <svg style={{ width: 20, height: 20, animation: "spin 1s linear infinite" }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <circle style={{ opacity: 0.25 }} cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path style={{ opacity: 0.75 }} fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  Saving...
+                </span>
+              ) : "Create Quotation"}
+            </button>
+          </div>
+        </form>
       </div>
-      <button type="submit" className="mt-8 px-6 py-2 bg-blue-700 text-white rounded" disabled={loading}>
-        {loading ? "Saving..." : "Create Quotation"}
-      </button>
-      {error && <div className="text-red-600 mt-2">{error}</div>}
-      {success && <div className="text-green-600 mt-2">{success}</div>}
-    </form>
+    </div>
   );
 }
