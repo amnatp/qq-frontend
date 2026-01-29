@@ -1232,8 +1232,8 @@ export default function SeaImportQuotationForm() {
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
-                          type="number"
-                          value={row.rates["20"]}
+                          type="text"
+                          value={typeof row.rates["20"] === "string" ? row.rates["20"] : (row.rates["20"] !== undefined && row.rates["20"] !== null ? String(row.rates["20"]) : "")}
                           onChange={(e) => updateCell(setOceanRows, i, "rates", {
                             ...row.rates,
                             20: e.target.value,
@@ -1251,8 +1251,8 @@ export default function SeaImportQuotationForm() {
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
-                          type="number"
-                          value={row.rates["40"]}
+                          type="text"
+                          value={typeof row.rates["40"] === "string" ? row.rates["40"] : (row.rates["40"] !== undefined && row.rates["40"] !== null ? String(row.rates["40"]) : "")}
                           onChange={(e) => updateCell(setOceanRows, i, "rates", {
                             ...row.rates,
                             40: e.target.value,
@@ -1270,8 +1270,8 @@ export default function SeaImportQuotationForm() {
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
-                          type="number"
-                          value={row.rates["45"]}
+                          type="text"
+                          value={typeof row.rates["45"] === "string" ? row.rates["45"] : (row.rates["45"] !== undefined && row.rates["45"] !== null ? String(row.rates["45"]) : "")}
                           onChange={(e) => updateCell(setOceanRows, i, "rates", {
                             ...row.rates,
                             45: e.target.value,
@@ -1289,8 +1289,8 @@ export default function SeaImportQuotationForm() {
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
-                          type="number"
-                          value={row.rates["LCL"]}
+                          type="text"
+                          value={typeof row.rates["LCL"] === "string" ? row.rates["LCL"] : (row.rates["LCL"] !== undefined && row.rates["LCL"] !== null ? String(row.rates["LCL"]) : "")}
                           onChange={(e) => updateCell(setOceanRows, i, "rates", {
                             ...row.rates,
                             LCL: e.target.value,
