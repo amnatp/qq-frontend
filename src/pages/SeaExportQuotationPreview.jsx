@@ -12,7 +12,6 @@ export default function SeaExportQuotationPreview() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [apiEndpoint, setApiEndpoint] = useState("");
 
   useEffect(() => {
     const fetchQuotation = async () => {
@@ -27,12 +26,8 @@ export default function SeaExportQuotationPreview() {
         return;
       }
 
-      // Use the SAME endpoint pattern as your list component
       const endpoint = `http://localhost:4000/api/quotations/${id}`;
-      setApiEndpoint(endpoint);
-
       console.log(`Fetching from: ${endpoint}`);
-      console.log(`Token available: ${!!token}`);
 
       try {
         const response = await fetch(endpoint, {
@@ -45,31 +40,12 @@ export default function SeaExportQuotationPreview() {
         console.log(`Response status: ${response.status}`);
 
         if (!response.ok) {
-          // If 404, try alternative endpoint pattern
-          if (response.status === 404) {
-            const altEndpoint = `http://localhost:4000/api/sea-export-quotations/${id}`;
-            console.log(`Trying alternative endpoint: ${altEndpoint}`);
-
-            const altResponse = await fetch(altEndpoint, {
-              headers: {
-                "Authorization": `Bearer ${token}`,
-                "Content-Type": "application/json",
-              },
-            });
-
-            if (!altResponse.ok) {
-              throw new Error(`Quotation not found. Tried: ${endpoint} and ${altEndpoint}`);
-            }
-
-            const jsonData = await altResponse.json();
-            setData(jsonData);
-          } else {
-            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-          }
-        } else {
-          const jsonData = await response.json();
-          setData(jsonData);
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
         }
+
+        const jsonData = await response.json();
+        console.log("Data received:", jsonData);
+        setData(jsonData);
       } catch (err) {
         console.error("Fetch error:", err);
         setError(err.message);
@@ -81,106 +57,11 @@ export default function SeaExportQuotationPreview() {
     fetchQuotation();
   }, [id]);
 
-  // Test API endpoints directly
-  const TestEndpoints = () => {
-    const handleTestClick = async (endpoint) => {
-      const token = getToken();
-      try {
-        console.log(`Testing endpoint: ${endpoint}`);
-        const response = await fetch(endpoint, {
-          headers: {
-            "Authorization": `Bearer ${token}`,
-          },
-        });
-
-        const contentType = response.headers.get("content-type");
-        let resultText;
-
-        if (contentType && contentType.includes("application/json")) {
-          const json = await response.json();
-          resultText = JSON.stringify(json, null, 2);
-        } else {
-          resultText = await response.text();
-        }
-
-        console.log(`Response from ${endpoint}:`, {
-          status: response.status,
-          statusText: response.statusText,
-          contentType: contentType,
-          body: resultText.substring(0, 500) + (resultText.length > 500 ? "..." : "")
-        });
-
-        alert(`Test result for ${endpoint}:\nStatus: ${response.status}\nContent-Type: ${contentType}\n\nFirst 500 chars:\n${resultText.substring(0, 500)}`);
-      } catch (err) {
-        console.error(`Test failed for ${endpoint}:`, err);
-        alert(`Test failed for ${endpoint}:\n${err.message}`);
-      }
-    };
-
-    return (
-      <div style={{
-        backgroundColor: "#f0f8ff",
-        border: "1px solid #87ceeb",
-        borderRadius: "4px",
-        padding: "16px",
-        margin: "16px 0",
-        fontSize: "14px",
-      }}>
-        <h4 style={{ marginTop: 0, color: "#1e90ff" }}>Test API Endpoints:</h4>
-        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-          <button
-            onClick={() => handleTestClick(`http://localhost:4000/api/quotations/${id}`)}
-            style={{
-              padding: "8px 16px",
-              backgroundColor: "#1e90ff",
-              color: "white",
-              border: "none",
-              borderRadius: "4px",
-              cursor: "pointer",
-              fontSize: "14px",
-            }}
-          >
-            Test: /api/quotations/{id}
-          </button>
-          <button
-            onClick={() => handleTestClick(`http://localhost:4000/api/sea-export-quotations/${id}`)}
-            style={{
-              padding: "8px 16px",
-              backgroundColor: "#32cd32",
-              color: "white",
-              border: "none",
-              borderRadius: "4px",
-              cursor: "pointer",
-              fontSize: "14px",
-            }}
-          >
-            Test: /api/sea-export-quotations/{id}
-          </button>
-          <button
-            onClick={() => handleTestClick(`http://localhost:4000/api/quotations?type=EXPORT`)}
-            style={{
-              padding: "8px 16px",
-              backgroundColor: "#ff8c00",
-              color: "white",
-              border: "none",
-              borderRadius: "4px",
-              cursor: "pointer",
-              fontSize: "14px",
-            }}
-          >
-            Test List: /api/quotations?type=EXPORT
-          </button>
-        </div>
-      </div>
-    );
-  };
-
   if (loading) {
     return (
       <div className="sea-export-preview">
         <div style={{ textAlign: "center", padding: "50px" }}>
           <h3>Loading quotation...</h3>
-          <p>Trying endpoint: {apiEndpoint}</p>
           <div style={{ marginTop: "20px" }}>
             <div className="spinner" style={{
               width: "40px",
@@ -203,15 +84,12 @@ export default function SeaExportQuotationPreview() {
     );
   }
 
-  if (error) {
+  if (error || !data) {
     return (
       <div className="sea-export-preview">
         <div style={{ textAlign: "center", padding: "50px", color: "#d32f2f" }}>
           <h3>Error loading quotation</h3>
-          <p><strong>Error:</strong> {error}</p>
-
-          <TestEndpoints />
-
+          <p><strong>Error:</strong> {error || "Data not found"}</p>
           <div style={{ marginTop: "30px" }}>
             <button
               onClick={() => window.location.reload()}
@@ -241,33 +119,21 @@ export default function SeaExportQuotationPreview() {
               Back to List
             </button>
           </div>
-
-          <div style={{ marginTop: "30px", textAlign: "left", maxWidth: "800px", margin: "30px auto", padding: "20px", backgroundColor: "#f5f5f5", borderRadius: "4px" }}>
-            <h4>Troubleshooting:</h4>
-            <p><strong>Possible issues:</strong></p>
-            <ol>
-              <li>The quotation ID <code>{id}</code> doesn't exist in the database</li>
-              <li>Your backend doesn't have the endpoint <code>{apiEndpoint}</code></li>
-              <li>The quotation exists but you don't have permission to view it</li>
-              <li>There's a mismatch between frontend and backend routing</li>
-            </ol>
-
-            <p><strong>What to check:</strong></p>
-            <ul>
-              <li>Click the "Test API Endpoints" buttons above to see what the server returns</li>
-              <li>Check your backend routes in the server code</li>
-              <li>Verify the quotation exists in your database</li>
-              <li>Check browser Console (F12) for more detailed error messages</li>
-            </ul>
-          </div>
         </div>
       </div>
     );
   }
 
-  // Render the quotation data
+  // Render the quotation data - FIXED STRUCTURE
   const h = data.header || {};
-  const footer = data.footer || {};
+
+  // Check the structure for debugging
+  console.log("Data structure check:");
+  console.log("oceanFreight rows:", data.oceanFreight?.rows);
+  console.log("localCharge rows:", data.localCharge?.rows);
+  console.log("customsClearance rows:", data.customsClearance?.rows);
+  console.log("transportCharge rows:", data.transportCharge?.rows);
+  console.log("othersCharge rows:", data.othersCharge?.rows);
 
   return (
     <div className="sea-export-preview">
@@ -276,7 +142,7 @@ export default function SeaExportQuotationPreview() {
       {/* Header block */}
       <div className="header-grid">
         <div className="header-label">Quotation No.</div>
-        <div className="header-value">{val(h.quotationNo)}</div>
+        <div className="header-value">{val(h.quotationNo || data.quotationNo)}</div>
         <div className="header-label">Sub Quotation No.</div>
         <div className="header-value">{val(h.subQuotationNo)}</div>
         <div className="header-label">Status</div>
@@ -315,8 +181,7 @@ export default function SeaExportQuotationPreview() {
         <div className="header-value">{val(h.ext)}</div>
       </div>
 
-      {/* Keep all your table sections exactly as they were */}
-      {/* Ocean Freight Charge Table */}
+      {/* Ocean Freight Charge Table - FIXED */}
       <div className="section-title">OCEAN FREIGHT CHARGE</div>
       <div className="scroll-x">
         <table>
@@ -344,7 +209,7 @@ export default function SeaExportQuotationPreview() {
             </tr>
           </thead>
           <tbody>
-            {(data.oceanFreightRows || []).map((r, i) => (
+            {(data.oceanFreight?.rows || []).map((r, i) => (
               <tr key={i}>
                 <td>{val(r.originPortCode)}</td>
                 <td>{val(r.originPortName)}</td>
@@ -353,10 +218,11 @@ export default function SeaExportQuotationPreview() {
                 <td>{val(r.via)}</td>
                 <td>{val(r.finalDestination)}</td>
                 <td>{val(r.currency)}</td>
-                <td className="numeric">{val(r.rates?.["20"])} </td>
-                <td className="numeric">{val(r.rates?.["40"])} </td>
-                <td className="numeric">{val(r.rates?.["45"])} </td>
-                <td className="numeric">{val(r.rates?.LCL)} </td>
+                {/* FIXED: Access rates from r.rates object */}
+                <td className="numeric">{val(r.rates?.["20"])}</td>
+                <td className="numeric">{val(r.rates?.["40"])}</td>
+                <td className="numeric">{val(r.rates?.["45"])}</td>
+                <td className="numeric">{val(r.rates?.LCL)}</td>
                 <td>{val(r.containerType)}</td>
                 <td>{val(r.shippingLine)}</td>
                 <td>{val(r.transitTime)}</td>
@@ -370,19 +236,197 @@ export default function SeaExportQuotationPreview() {
           </tbody>
         </table>
       </div>
-      <div className="remarks">{val(data.oceanFreightRemarks)}</div>
+      <div className="remarks">{val(data.oceanFreight?.remarks)}</div>
 
-      {/* ... Include all your other tables (Local Charge, Customs Clearance, Transport Charge, Others Charge) exactly as they were ... */}
+      {/* Local Charge Table - FIXED */}
+      <div className="section-title">LOCAL CHARGE</div>
+      <div className="scroll-x">
+        <table>
+          <thead>
+            <tr>
+              <th>Charge Code</th>
+              <th>Charge Name</th>
+              <th>Currency</th>
+              <th>20'</th>
+              <th>40'</th>
+              <th>45'</th>
+              <th>LCL</th>
+              <th>Container Type</th>
+              <th>Unit</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(data.localCharge?.rows || []).map((r, i) => (
+              <tr key={i}>
+                {/* FIXED: Using 'code' and 'name' instead of 'chargeCode' and 'chargeName' */}
+                <td>{val(r.code)}</td>
+                <td>{val(r.name)}</td>
+                <td>{val(r.currency)}</td>
+                {/* FIXED: Access rates from r.rates object */}
+                <td className="numeric">{val(r.rates?.["20"])}</td>
+                <td className="numeric">{val(r.rates?.["40"])}</td>
+                <td className="numeric">{val(r.rates?.["45"])}</td>
+                <td className="numeric">{val(r.rates?.LCL)}</td>
+                <td>{val(r.containerType)}</td>
+                <td>{val(r.unit)}</td>
+                <td>{val(r.remarks)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="remarks">{val(data.localCharge?.remarks)}</div>
 
-      {/* Footer */}
+      {/* Customs Clearance Table - FIXED */}
+      <div className="section-title">CUSTOMS CLEARANCE</div>
+      <div className="scroll-x">
+        <table>
+          <thead>
+            <tr>
+              <th>Charge Code</th>
+              <th>Charge Name</th>
+              <th>Currency</th>
+              <th>20'</th>
+              <th>40'</th>
+              <th>45'</th>
+              <th>LCL</th>
+              <th>Container Type</th>
+              <th>Unit</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(data.customsClearance?.rows || []).map((r, i) => (
+              <tr key={i}>
+                {/* FIXED: Using 'code' and 'name' instead of 'chargeCode' and 'chargeName' */}
+                <td>{val(r.code)}</td>
+                <td>{val(r.name)}</td>
+                <td>{val(r.currency)}</td>
+                {/* FIXED: Access rates from r.rates object */}
+                <td className="numeric">{val(r.rates?.["20"])}</td>
+                <td className="numeric">{val(r.rates?.["40"])}</td>
+                <td className="numeric">{val(r.rates?.["45"])}</td>
+                <td className="numeric">{val(r.rates?.LCL)}</td>
+                <td>{val(r.containerType)}</td>
+                <td>{val(r.unit)}</td>
+                <td>{val(r.remarks)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Transport Charge Table - FIXED */}
+      <div className="section-title">TRANSPORT CHARGE</div>
+      <div className="scroll-x">
+        <table>
+          <thead>
+            <tr>
+              <th>Item Charge Code</th>
+              <th>Item Charge Name</th>
+              <th>Origin City</th>
+              <th>Pickup Address</th>
+              <th>Destination City</th>
+              <th>Delivery Address</th>
+              <th>Currency</th>
+              <th>4 Wheels</th>
+              <th>6 Wheels</th>
+              <th>10 Wheels</th>
+              <th>Trailer 20'</th>
+              <th>Trailer 40'</th>
+              <th>Container Type</th>
+              <th>Unit</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(data.transportCharge?.rows || []).map((r, i) => (
+              <tr key={i}>
+                {/* FIXED: Using 'code' and 'name' instead of 'chargeCode' and 'chargeName' */}
+                <td>{val(r.code)}</td>
+                <td>{val(r.name)}</td>
+                <td>{val(r.originCity)}</td>
+                <td>{val(r.pickupAddress)}</td>
+                <td>{val(r.destinationCity)}</td>
+                <td>{val(r.deliveryAddress)}</td>
+                <td>{val(r.currency)}</td>
+                {/* FIXED: Direct property access instead of nested */}
+                <td className="numeric">{val(r.wheels4)}</td>
+                <td className="numeric">{val(r.wheels6)}</td>
+                <td className="numeric">{val(r.wheels10)}</td>
+                <td className="numeric">{val(r.trailer20)}</td>
+                <td className="numeric">{val(r.trailer40)}</td>
+                <td>{val(r.containerType)}</td>
+                <td>{val(r.unit)}</td>
+                <td>{val(r.remarks)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="remarks">{val(data.transportCharge?.notes)}</div>
+
+      {/* Others Charge Table - FIXED */}
+      <div className="section-title">OTHERS CHARGE</div>
+      <div className="scroll-x">
+        <table>
+          <thead>
+            <tr>
+              <th>Charge Code</th>
+              <th>Charge Name</th>
+              <th>Currency</th>
+              <th>20'</th>
+              <th>40'</th>
+              <th>45'</th>
+              <th>LCL</th>
+              <th>Container Type</th>
+              <th>Unit</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(data.othersCharge?.rows || []).map((r, i) => (
+              <tr key={i}>
+                {/* FIXED: Using 'code' and 'name' instead of 'chargeCode' and 'chargeName' */}
+                <td>{val(r.code)}</td>
+                <td>{val(r.name)}</td>
+                <td>{val(r.currency)}</td>
+                {/* FIXED: Access rates from r.rates object */}
+                <td className="numeric">{val(r.rates?.["20"])}</td>
+                <td className="numeric">{val(r.rates?.["40"])}</td>
+                <td className="numeric">{val(r.rates?.["45"])}</td>
+                <td className="numeric">{val(r.rates?.LCL)}</td>
+                <td>{val(r.containerType)}</td>
+                <td>{val(r.unit)}</td>
+                <td>{val(r.remarks)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Footer - FIXED */}
       <div className="footer-block">
         <div className="footer-row">
-          <div>Credit Term: {val(footer.creditTermDays)} days</div>
+          <div>Credit Term: {val(data.creditTermDays)} days</div>
         </div>
-        <div>This quotation is subject to our standard terms and conditions.</div>
+        <div>{val(data.footerRemark) || "This quotation is subject to our standard terms and conditions."}</div>
         <div className="signature-blocks">
-          <div className="signature">Proposed By: {val(footer.proposedBy?.name)}</div>
-          <div className="signature">Approved By: {val(footer.approvedBy?.name)}</div>
+          <div className="signature">
+            Proposed By: {val(data.signatureProposed?.name)}
+            {data.signatureProposed?.company && <div>Company: {val(data.signatureProposed.company)}</div>}
+            {data.signatureProposed?.phoneNo && <div>Phone: {val(data.signatureProposed.phoneNo)}</div>}
+            {data.signatureProposed?.officeNo && <div>Office: {val(data.signatureProposed.officeNo)}</div>}
+            {data.signatureProposed?.ext && <div>Ext: {val(data.signatureProposed.ext)}</div>}
+          </div>
+          <div className="signature">
+            Approved By: {val(data.signatureApproved?.name)}
+            {data.signatureApproved?.company && <div>Company: {val(data.signatureApproved.company)}</div>}
+            {data.signatureApproved?.phoneNo && <div>Phone: {val(data.signatureApproved.phoneNo)}</div>}
+            {data.signatureApproved?.officeNo && <div>Office: {val(data.signatureApproved.officeNo)}</div>}
+            {data.signatureApproved?.ext && <div>Ext: {val(data.signatureApproved.ext)}</div>}
+          </div>
         </div>
       </div>
 

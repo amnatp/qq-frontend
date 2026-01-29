@@ -14,7 +14,7 @@ export default function QuotationCard({ quotation }) {
   };
 
   const handleDownload = () => {
-    window.open(`http://localhost:4000/api/quotations/${type.toLowerCase().replace("sea_","")}/${id}/download`, "_blank");
+    window.open(`http://localhost:4000/api/sea-export-quotations/${id}/download`, "_blank");
   };
 
   return (
@@ -31,7 +31,7 @@ export default function QuotationCard({ quotation }) {
       <div className="text-gray-600 text-sm">Valid: {validDate}</div>
       <div className="flex gap-2 mt-3">
         <button onClick={handlePreview} className="flex-1 py-2 bg-blue-700 text-white rounded hover:bg-blue-900 font-semibold">Preview</button>
-        <button onClick={handleDownload} className="flex-1 py-2 bg-green-600 text-white rounded hover:bg-green-800 font-semibold">Download</button>
+        <button onClick={() => window.open(`http://localhost:4000/api/sea-export-quotations/${id}/download`, "_blank")} className="flex-1 py-2 bg-green-600 text-white rounded hover:bg-green-800 font-semibold">Download</button>
       </div>
     </div>
   );
