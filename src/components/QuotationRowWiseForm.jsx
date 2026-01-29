@@ -66,15 +66,15 @@ function TransportChargeTable({ rows, setRows }) {
               <td><input value={row.code} onChange={e => updateRow(i, "code", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
               <td><input value={row.name} onChange={e => updateRow(i, "name", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
               <td><input value={row.originCity} onChange={e => updateRow(i, "originCity", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
-              <td><input value={row.placeOfReceive} onChange={e => updateRow(i, "placeOfReceive", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+              <td><input value={row.pickupAddress} onChange={e => updateRow(i, "pickupAddress", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
               <td><input value={row.destinationCity} onChange={e => updateRow(i, "destinationCity", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
-              <td><input value={row.placeOfDelivery} onChange={e => updateRow(i, "placeOfDelivery", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+              <td><input value={row.deliveryAddress} onChange={e => updateRow(i, "deliveryAddress", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
               <td><input value={row.currency} onChange={e => updateRow(i, "currency", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
-              <td><input value={row.rate4Wheels} onChange={e => updateRow(i, "rate4Wheels", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
-              <td><input value={row.rate6Wheels} onChange={e => updateRow(i, "rate6Wheels", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
-              <td><input value={row.rate10Wheels} onChange={e => updateRow(i, "rate10Wheels", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
-              <td><input value={row.rateTrailer20} onChange={e => updateRow(i, "rateTrailer20", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
-              <td><input value={row.rateTrailer40} onChange={e => updateRow(i, "rateTrailer40", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+              <td><input value={row.wheels4} onChange={e => updateRow(i, "wheels4", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+              <td><input value={row.wheels6} onChange={e => updateRow(i, "wheels6", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+              <td><input value={row.wheels10} onChange={e => updateRow(i, "wheels10", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+              <td><input value={row.trailer20} onChange={e => updateRow(i, "trailer20", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+              <td><input value={row.trailer40} onChange={e => updateRow(i, "trailer40", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
               <td><input value={row.containerType} onChange={e => updateRow(i, "containerType", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
               <td><input value={row.unit} onChange={e => updateRow(i, "unit", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
               <td><input value={row.remarks} onChange={e => updateRow(i, "remarks", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
