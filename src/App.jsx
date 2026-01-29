@@ -34,6 +34,9 @@ import AirExportQuotationPreview from "./pages/AirExportQuotationPreview";
 import AirImportQuotationPage from "./pages/AirImportQuotationPage";
 import AirImportQuotationsList from "./pages/AirImportQuotationsList";
 import AirImportQuotationPreview from "./pages/AirImportQuotationPreview";
+import TriangleAirFreightQuotationPage from "./pages/TriangleAirFreightQuotationPage";
+import TriangleAirFreightQuotationsList from "./pages/TriangleAirFreightQuotationsList";
+import TriangleAirFreightQuotationPreview from "./pages/TriangleAirFreightQuotationPreview";
 // (duplicate imports removed)
 import { BrowserRouter as Router, Routes, Route, useNavigate, Link, useLocation } from "react-router-dom";
 
@@ -70,6 +73,7 @@ const items = [
     getItem("Sea Triangle", "sea-triangle", <SwapOutlined />),
     getItem("Air Export", "air-export-list", <ExportOutlined />),
     getItem("Air Import", "air-import-list", <ImportOutlined />),
+    getItem("Air Triangle", "air-triangle-list", <SwapOutlined />),
   ]),
 
   getItem("Profile", "profile", <UserOutlined />),
@@ -160,6 +164,8 @@ const App = () => {
       "air-export-list": "/air-export-list",
       "air-import": "/air-import",
       "air-import-list": "/air-import-list",
+      "air-triangle": "/air-triangle",
+      "air-triangle-list": "/air-triangle-list",
     };
     if (keyToRoute[key]) {
       navigate(keyToRoute[key]);
@@ -209,6 +215,9 @@ const App = () => {
               <Route path="/air-import" element={<AirImportQuotationPage />} />
               <Route path="/air-import-list" element={<AirImportQuotationsList />} />
               <Route path="/air-import-quotations/:id" element={<AirImportQuotationPreview />} />
+              <Route path="/air-triangle" element={<TriangleAirFreightQuotationPage />} />
+              <Route path="/air-triangle-list" element={<TriangleAirFreightQuotationsList />} />
+              <Route path="/air-triangle-quotations/:id" element={<TriangleAirFreightQuotationPreview />} />
             </Routes>
           </div>
         </Content>
