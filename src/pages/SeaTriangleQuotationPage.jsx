@@ -9,9 +9,167 @@ const WICE_COLORS = {
   border: "#E0E6ED",
   text: "#222B45",
   error: "#E53935",
-  success: "#4CAF50"
+  success: "#4CAF50",
 };
 const FONT_FAMILY = 'Inter, "Segoe UI", Arial, sans-serif';
+// Currency options
+const CURRENCIES = [
+  "AED",
+  "AFN",
+  "ALL",
+  "AMD",
+  "ANG",
+  "AOA",
+  "ARS",
+  "AUD",
+  "AWG",
+  "AZN",
+  "BAM",
+  "BBD",
+  "BDT",
+  "BGN",
+  "BHD",
+  "BIF",
+  "BMD",
+  "BND",
+  "BOB",
+  "BRL",
+  "BSD",
+  "BTN",
+  "BWP",
+  "BYN",
+  "BZD",
+  "CAD",
+  "CDF",
+  "CHF",
+  "CLP",
+  "CNY",
+  "COP",
+  "CRC",
+  "CUP",
+  "CVE",
+  "CZK",
+  "DJF",
+  "DKK",
+  "DOP",
+  "DZD",
+  "EGP",
+  "ERN",
+  "ETB",
+  "EUR",
+  "FJD",
+  "FKP",
+  "GBP",
+  "GEL",
+  "GHS",
+  "GIP",
+  "GMD",
+  "GNF",
+  "GTQ",
+  "GYD",
+  "HKD",
+  "HNL",
+  "HRK",
+  "HTG",
+  "HUF",
+  "IDR",
+  "ILS",
+  "INR",
+  "IQD",
+  "IRR",
+  "ISK",
+  "JMD",
+  "JOD",
+  "JPY",
+  "KES",
+  "KGS",
+  "KHR",
+  "KMF",
+  "KPW",
+  "KRW",
+  "KWD",
+  "KYD",
+  "KZT",
+  "LAK",
+  "LBP",
+  "LKR",
+  "LRD",
+  "LSL",
+  "LYD",
+  "MAD",
+  "MDL",
+  "MGA",
+  "MKD",
+  "MMK",
+  "MNT",
+  "MOP",
+  "MRU",
+  "MUR",
+  "MVR",
+  "MWK",
+  "MXN",
+  "MYR",
+  "MZN",
+  "NAD",
+  "NGN",
+  "NIO",
+  "NOK",
+  "NPR",
+  "NZD",
+  "OMR",
+  "PAB",
+  "PEN",
+  "PGK",
+  "PHP",
+  "PKR",
+  "PLN",
+  "PYG",
+  "QAR",
+  "RON",
+  "RSD",
+  "RUB",
+  "RWF",
+  "SAR",
+  "SBD",
+  "SCR",
+  "SDG",
+  "SEK",
+  "SGD",
+  "SHP",
+  "SLE",
+  "SOS",
+  "SRD",
+  "SSP",
+  "STN",
+  "SYP",
+  "SZL",
+  "THB",
+  "TJS",
+  "TMT",
+  "TND",
+  "TOP",
+  "TRY",
+  "TTD",
+  "TWD",
+  "TZS",
+  "UAH",
+  "UGX",
+  "USD",
+  "UYU",
+  "UZS",
+  "VES",
+  "VND",
+  "VUV",
+  "WST",
+  "XAF",
+  "XCD",
+  "XOF",
+  "XPF",
+  "YER",
+  "ZAR",
+  "ZMW",
+  "ZWL",
+];
 
 const emptyOceanRow = {
   originPortCode: "",
@@ -30,7 +188,7 @@ const emptyOceanRow = {
   effectiveRate: "",
   validityRate: "",
   inquiryNo: "",
-  remarks: ""
+  remarks: "",
 };
 
 const emptyChargeRow = {
@@ -101,7 +259,9 @@ export default function SeaTriangleQuotationForm() {
   const [oceanRows, setOceanRows] = useState([{ ...emptyOceanRow }]);
   const [localRows, setLocalRows] = useState([{ ...emptyChargeRow }]);
   const [customsRows, setCustomsRows] = useState([{ ...emptyChargeRow }]);
-  const [transportRows, setTransportRows] = useState([{ ...emptyTransportRow }]);
+  const [transportRows, setTransportRows] = useState([
+    { ...emptyTransportRow },
+  ]);
   const [otherRows, setOtherRows] = useState([{ ...emptyChargeRow }]);
   const [remarksOceanFreight, setRemarksOceanFreight] = useState("");
   const [remarksLocalCharge, setRemarksLocalCharge] = useState("");
@@ -134,21 +294,21 @@ export default function SeaTriangleQuotationForm() {
 
   function removeRow(setter, idx) {
     setter((rows) =>
-      rows.length > 1 ? rows.filter((_, i) => i !== idx) : rows
+      rows.length > 1 ? rows.filter((_, i) => i !== idx) : rows,
     );
   }
 
   function updateCell(setter, idx, field, value) {
     setter((rows) =>
-      rows.map((row, i) => (i === idx ? { ...row, [field]: value } : row))
+      rows.map((row, i) => (i === idx ? { ...row, [field]: value } : row)),
     );
   }
 
   function updateRate(setter, idx, key, value) {
     setter((rows) =>
       rows.map((row, i) =>
-        i === idx ? { ...row, rates: { ...row.rates, [key]: value } } : row
-      )
+        i === idx ? { ...row, rates: { ...row.rates, [key]: value } } : row,
+      ),
     );
   }
 
@@ -198,63 +358,63 @@ export default function SeaTriangleQuotationForm() {
     const payload = {
       triangleHeader,
       triangleOceanFreight: {
-        rows: oceanRows.map(row => ({
+        rows: oceanRows.map((row) => ({
           ...row,
           rates: {
             20: parseNumber(row.rates[20]),
             40: parseNumber(row.rates[40]),
             45: parseNumber(row.rates[45]),
-            LCL: parseNumber(row.rates.LCL)
+            LCL: parseNumber(row.rates.LCL),
           },
           freetimeDEM: parseNumber(row.freetimeDEM),
-          freetimeDET: parseNumber(row.freetimeDET)
+          freetimeDET: parseNumber(row.freetimeDET),
         })),
-        remarks: remarksOceanFreight
+        remarks: remarksOceanFreight,
       },
       triangleLocalCharge: {
-        rows: localRows.map(row => ({
+        rows: localRows.map((row) => ({
           ...row,
           rates: {
             20: parseNumber(row.rates[20]),
             40: parseNumber(row.rates[40]),
             45: parseNumber(row.rates[45]),
-            LCL: parseNumber(row.rates.LCL)
-          }
+            LCL: parseNumber(row.rates.LCL),
+          },
         })),
-        remarks: remarksLocalCharge
+        remarks: remarksLocalCharge,
       },
       triangleCustomsClearance: {
-        rows: customsRows.map(row => ({
+        rows: customsRows.map((row) => ({
           ...row,
           rates: {
             20: parseNumber(row.rates[20]),
             40: parseNumber(row.rates[40]),
             45: parseNumber(row.rates[45]),
-            LCL: parseNumber(row.rates.LCL)
-          }
-        }))
+            LCL: parseNumber(row.rates.LCL),
+          },
+        })),
       },
       triangleTransportCharge: {
-        rows: transportRows.map(row => ({
+        rows: transportRows.map((row) => ({
           ...row,
           wheels4: parseNumber(row.wheels4),
           wheels6: parseNumber(row.wheels6),
           wheels10: parseNumber(row.wheels10),
           trailer20: parseNumber(row.trailer20),
-          trailer40: parseNumber(row.trailer40)
+          trailer40: parseNumber(row.trailer40),
         })),
-        notes: remarksCustomsCharge
+        notes: remarksCustomsCharge,
       },
       triangleOthersCharge: {
-        rows: otherRows.map(row => ({
+        rows: otherRows.map((row) => ({
           ...row,
           rates: {
             20: parseNumber(row.rates[20]),
             40: parseNumber(row.rates[40]),
             45: parseNumber(row.rates[45]),
-            LCL: parseNumber(row.rates.LCL)
-          }
-        }))
+            LCL: parseNumber(row.rates.LCL),
+          },
+        })),
       },
       creditTermDays: parseNumber(creditTermDays),
       footerRemark,
@@ -265,15 +425,18 @@ export default function SeaTriangleQuotationForm() {
     try {
       const { getToken } = await import("../auth");
       const token = getToken();
-      const res = await fetch("http://localhost:4000/api/sea-triangle-quotations", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      const res = await fetch(
+        "http://localhost:4000/api/sea-triangle-quotations",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          credentials: "include",
+          body: JSON.stringify(payload),
         },
-        credentials: "include",
-        body: JSON.stringify(payload),
-      });
+      );
       if (!res.ok) {
         let msg = "Failed to save quotation";
         try {
@@ -326,40 +489,52 @@ export default function SeaTriangleQuotationForm() {
         </h1>
 
         {fail && (
-          <div style={{
-            background: `${WICE_COLORS.error}15`,
-            border: `1px solid ${WICE_COLORS.error}`,
-            color: WICE_COLORS.error,
-            padding: "12px 16px",
-            borderRadius: 8,
-            marginBottom: 24,
-            fontWeight: 500,
-            display: "flex",
-            alignItems: "center",
-            gap: "8px"
-          }}>
+          <div
+            style={{
+              background: `${WICE_COLORS.error}15`,
+              border: `1px solid ${WICE_COLORS.error}`,
+              color: WICE_COLORS.error,
+              padding: "12px 16px",
+              borderRadius: 8,
+              marginBottom: 24,
+              fontWeight: 500,
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+            }}
+          >
             <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+              <path
+                fillRule="evenodd"
+                d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
+                clipRule="evenodd"
+              />
             </svg>
             {fail}
           </div>
         )}
 
         {success && (
-          <div style={{
-            background: `${WICE_COLORS.success}15`,
-            border: `1px solid ${WICE_COLORS.success}`,
-            color: WICE_COLORS.success,
-            padding: "12px 16px",
-            borderRadius: 8,
-            marginBottom: 24,
-            fontWeight: 500,
-            display: "flex",
-            alignItems: "center",
-            gap: "8px"
-          }}>
+          <div
+            style={{
+              background: `${WICE_COLORS.success}15`,
+              border: `1px solid ${WICE_COLORS.success}`,
+              color: WICE_COLORS.success,
+              padding: "12px 16px",
+              borderRadius: 8,
+              marginBottom: 24,
+              fontWeight: 500,
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+            }}
+          >
             <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+              <path
+                fillRule="evenodd"
+                d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                clipRule="evenodd"
+              />
             </svg>
             {success}
           </div>
@@ -367,35 +542,47 @@ export default function SeaTriangleQuotationForm() {
 
         <form onSubmit={handleSubmit}>
           {/* Header Section */}
-          <div style={{
-            background: "linear-gradient(135deg, #F4F8FB 0%, #E8F0F8 100%)",
-            border: `1px solid ${WICE_COLORS.border}`,
-            borderRadius: 12,
-            padding: 24,
-            marginBottom: 32
-          }}>
-            <h3 style={{
-              color: WICE_COLORS.primary,
-              fontWeight: 600,
-              fontSize: 18,
-              marginBottom: 16,
-              borderBottom: `2px solid ${WICE_COLORS.secondary}`,
-              paddingBottom: 8
-            }}>
+          <div
+            style={{
+              background: "linear-gradient(135deg, #F4F8FB 0%, #E8F0F8 100%)",
+              border: `1px solid ${WICE_COLORS.border}`,
+              borderRadius: 12,
+              padding: 24,
+              marginBottom: 32,
+            }}
+          >
+            <h3
+              style={{
+                color: WICE_COLORS.primary,
+                fontWeight: 600,
+                fontSize: 18,
+                marginBottom: 16,
+                borderBottom: `2px solid ${WICE_COLORS.secondary}`,
+                paddingBottom: 8,
+              }}
+            >
               Quotation Details
             </h3>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: 24,
+              }}
+            >
               {/* Left Column */}
               <div>
                 <div style={{ marginBottom: 12 }}>
-                  <label style={{
-                    display: "block",
-                    color: WICE_COLORS.text,
-                    fontSize: 14,
-                    fontWeight: 500,
-                    marginBottom: 4
-                  }}>
+                  <label
+                    style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4,
+                    }}
+                  >
                     Time of Issue *
                   </label>
                   <input
@@ -408,30 +595,42 @@ export default function SeaTriangleQuotationForm() {
                       borderRadius: 6,
                       fontSize: 14,
                       background: "#F5F7FA",
-                      color: WICE_COLORS.text
+                      color: WICE_COLORS.text,
                     }}
                   />
                   {errors.timeOfIssue && (
-                    <span style={{ color: WICE_COLORS.error, fontSize: 12, marginTop: 4, display: "block" }}>
+                    <span
+                      style={{
+                        color: WICE_COLORS.error,
+                        fontSize: 12,
+                        marginTop: 4,
+                        display: "block",
+                      }}
+                    >
                       {errors.timeOfIssue}
                     </span>
                   )}
                 </div>
 
                 <div style={{ marginBottom: 12 }}>
-                  <label style={{
-                    display: "block",
-                    color: WICE_COLORS.text,
-                    fontSize: 14,
-                    fontWeight: 500,
-                    marginBottom: 4
-                  }}>
+                  <label
+                    style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4,
+                    }}
+                  >
                     Quotation No *
                   </label>
                   <input
                     value={triangleHeader.quotationNo}
                     onChange={(e) =>
-                      setTriangleHeader((h) => ({ ...h, quotationNo: e.target.value }))
+                      setTriangleHeader((h) => ({
+                        ...h,
+                        quotationNo: e.target.value,
+                      }))
                     }
                     style={{
                       width: "100%",
@@ -439,30 +638,42 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   />
                   {errors.quotationNo && (
-                    <span style={{ color: WICE_COLORS.error, fontSize: 12, marginTop: 4, display: "block" }}>
+                    <span
+                      style={{
+                        color: WICE_COLORS.error,
+                        fontSize: 12,
+                        marginTop: 4,
+                        display: "block",
+                      }}
+                    >
                       {errors.quotationNo}
                     </span>
                   )}
                 </div>
 
                 <div style={{ marginBottom: 12 }}>
-                  <label style={{
-                    display: "block",
-                    color: WICE_COLORS.text,
-                    fontSize: 14,
-                    fontWeight: 500,
-                    marginBottom: 4
-                  }}>
+                  <label
+                    style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4,
+                    }}
+                  >
                     Sub Quotation No *
                   </label>
                   <input
                     value={triangleHeader.subQuotationNo}
                     onChange={(e) =>
-                      setTriangleHeader((h) => ({ ...h, subQuotationNo: e.target.value }))
+                      setTriangleHeader((h) => ({
+                        ...h,
+                        subQuotationNo: e.target.value,
+                      }))
                     }
                     style={{
                       width: "100%",
@@ -470,24 +681,33 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   />
                   {errors.subQuotationNo && (
-                    <span style={{ color: WICE_COLORS.error, fontSize: 12, marginTop: 4, display: "block" }}>
+                    <span
+                      style={{
+                        color: WICE_COLORS.error,
+                        fontSize: 12,
+                        marginTop: 4,
+                        display: "block",
+                      }}
+                    >
                       {errors.subQuotationNo}
                     </span>
                   )}
                 </div>
 
                 <div style={{ marginBottom: 12 }}>
-                  <label style={{
-                    display: "block",
-                    color: WICE_COLORS.text,
-                    fontSize: 14,
-                    fontWeight: 500,
-                    marginBottom: 4
-                  }}>
+                  <label
+                    style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4,
+                    }}
+                  >
                     Quotation Status *
                   </label>
                   <select
@@ -504,28 +724,39 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   >
                     <option value="Pending">Pending</option>
-                    <option value="Confirmed">Confirmed</option>
+                    <option value="Postponed">Postponed</option>
                     <option value="Cancelled">Cancelled</option>
+                    <option value="Won">Won</option>
+                    <option value="Lost">Lost</option>
                   </select>
                   {errors.quotationStatus && (
-                    <span style={{ color: WICE_COLORS.error, fontSize: 12, marginTop: 4, display: "block" }}>
+                    <span
+                      style={{
+                        color: WICE_COLORS.error,
+                        fontSize: 12,
+                        marginTop: 4,
+                        display: "block",
+                      }}
+                    >
                       {errors.quotationStatus}
                     </span>
                   )}
                 </div>
 
                 <div style={{ marginBottom: 12 }}>
-                  <label style={{
-                    display: "block",
-                    color: WICE_COLORS.text,
-                    fontSize: 14,
-                    fontWeight: 500,
-                    marginBottom: 4
-                  }}>
+                  <label
+                    style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4,
+                    }}
+                  >
                     Quotation Effective *
                   </label>
                   <input
@@ -543,31 +774,43 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   />
                   {errors.quotationEffective && (
-                    <span style={{ color: WICE_COLORS.error, fontSize: 12, marginTop: 4, display: "block" }}>
+                    <span
+                      style={{
+                        color: WICE_COLORS.error,
+                        fontSize: 12,
+                        marginTop: 4,
+                        display: "block",
+                      }}
+                    >
                       {errors.quotationEffective}
                     </span>
                   )}
                 </div>
 
                 <div style={{ marginBottom: 12 }}>
-                  <label style={{
-                    display: "block",
-                    color: WICE_COLORS.text,
-                    fontSize: 14,
-                    fontWeight: 500,
-                    marginBottom: 4
-                  }}>
+                  <label
+                    style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4,
+                    }}
+                  >
                     Quotation Valid *
                   </label>
                   <input
                     type="date"
                     value={triangleHeader.quotationValid}
                     onChange={(e) =>
-                      setTriangleHeader((h) => ({ ...h, quotationValid: e.target.value }))
+                      setTriangleHeader((h) => ({
+                        ...h,
+                        quotationValid: e.target.value,
+                      }))
                     }
                     style={{
                       width: "100%",
@@ -575,30 +818,42 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   />
                   {errors.quotationValid && (
-                    <span style={{ color: WICE_COLORS.error, fontSize: 12, marginTop: 4, display: "block" }}>
+                    <span
+                      style={{
+                        color: WICE_COLORS.error,
+                        fontSize: 12,
+                        marginTop: 4,
+                        display: "block",
+                      }}
+                    >
                       {errors.quotationValid}
                     </span>
                   )}
                 </div>
 
                 <div style={{ marginBottom: 12 }}>
-                  <label style={{
-                    display: "block",
-                    color: WICE_COLORS.text,
-                    fontSize: 14,
-                    fontWeight: 500,
-                    marginBottom: 4
-                  }}>
+                  <label
+                    style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4,
+                    }}
+                  >
                     Incoterm *
                   </label>
-                  <input
+                  <select
                     value={triangleHeader.incoterm}
                     onChange={(e) =>
-                      setTriangleHeader((h) => ({ ...h, incoterm: e.target.value }))
+                      setTriangleHeader((h) => ({
+                        ...h,
+                        incoterm: e.target.value,
+                      }))
                     }
                     style={{
                       width: "100%",
@@ -606,31 +861,56 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
-                    placeholder="e.g. FOB, CIF, EXW"
-                  />
+                  >
+                    <option value="">Select Incoterm</option>
+                    <option value="DDP">DDP</option>
+                    <option value="EXW">EXW</option>
+                    <option value="FCA">FCA</option>
+                    <option value="FAS">FAS</option>
+                    <option value="FOB">FOB</option>
+                    <option value="CFR">CFR</option>
+                    <option value="CIF">CIF</option>
+                    <option value="CPT">CPT</option>
+                    <option value="CIP">CIP</option>
+                    <option value="DAT">DAT</option>
+                    <option value="DAP">DAP</option>
+                    <option value="DDP">DDP</option>
+                  </select>
                   {errors.incoterm && (
-                    <span style={{ color: WICE_COLORS.error, fontSize: 12, marginTop: 4, display: "block" }}>
+                    <span
+                      style={{
+                        color: WICE_COLORS.error,
+                        fontSize: 12,
+                        marginTop: 4,
+                        display: "block",
+                      }}
+                    >
                       {errors.incoterm}
                     </span>
                   )}
                 </div>
 
                 <div style={{ marginBottom: 12 }}>
-                  <label style={{
-                    display: "block",
-                    color: WICE_COLORS.text,
-                    fontSize: 14,
-                    fontWeight: 500,
-                    marginBottom: 4
-                  }}>
+                  <label
+                    style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4,
+                    }}
+                  >
                     Shipment Type *
                   </label>
                   <select
                     value={triangleHeader.shipmentType}
                     onChange={(e) =>
-                      setTriangleHeader((h) => ({ ...h, shipmentType: e.target.value }))
+                      setTriangleHeader((h) => ({
+                        ...h,
+                        shipmentType: e.target.value,
+                      }))
                     }
                     style={{
                       width: "100%",
@@ -638,16 +918,23 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   >
-                    <option value="">Select</option>
+                    <option value="">Select Shipment Type</option>
+                    <option value="FH">FH</option>
+                    <option value="RO">RO</option>
                     <option value="HA">HA</option>
-                    <option value="HB">HB</option>
-                    <option value="HC">HC</option>
                   </select>
                   {errors.shipmentType && (
-                    <span style={{ color: WICE_COLORS.error, fontSize: 12, marginTop: 4, display: "block" }}>
+                    <span
+                      style={{
+                        color: WICE_COLORS.error,
+                        fontSize: 12,
+                        marginTop: 4,
+                        display: "block",
+                      }}
+                    >
                       {errors.shipmentType}
                     </span>
                   )}
@@ -657,19 +944,24 @@ export default function SeaTriangleQuotationForm() {
               {/* Right Column */}
               <div>
                 <div style={{ marginBottom: 12 }}>
-                  <label style={{
-                    display: "block",
-                    color: WICE_COLORS.text,
-                    fontSize: 14,
-                    fontWeight: 500,
-                    marginBottom: 4
-                  }}>
+                  <label
+                    style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4,
+                    }}
+                  >
                     Customer Name *
                   </label>
                   <input
                     value={triangleHeader.customerName}
                     onChange={(e) =>
-                      setTriangleHeader((h) => ({ ...h, customerName: e.target.value }))
+                      setTriangleHeader((h) => ({
+                        ...h,
+                        customerName: e.target.value,
+                      }))
                     }
                     style={{
                       width: "100%",
@@ -677,24 +969,33 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   />
                   {errors.customerName && (
-                    <span style={{ color: WICE_COLORS.error, fontSize: 12, marginTop: 4, display: "block" }}>
+                    <span
+                      style={{
+                        color: WICE_COLORS.error,
+                        fontSize: 12,
+                        marginTop: 4,
+                        display: "block",
+                      }}
+                    >
                       {errors.customerName}
                     </span>
                   )}
                 </div>
 
                 <div style={{ marginBottom: 12 }}>
-                  <label style={{
-                    display: "block",
-                    color: WICE_COLORS.text,
-                    fontSize: 14,
-                    fontWeight: 500,
-                    marginBottom: 4
-                  }}>
+                  <label
+                    style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4,
+                    }}
+                  >
                     Consigned Shipment By
                   </label>
                   <input
@@ -711,25 +1012,30 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   />
                 </div>
 
                 <div style={{ marginBottom: 12 }}>
-                  <label style={{
-                    display: "block",
-                    color: WICE_COLORS.text,
-                    fontSize: 14,
-                    fontWeight: 500,
-                    marginBottom: 4
-                  }}>
+                  <label
+                    style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4,
+                    }}
+                  >
                     Actual Customer
                   </label>
                   <input
                     value={triangleHeader.actualCustomer}
                     onChange={(e) =>
-                      setTriangleHeader((h) => ({ ...h, actualCustomer: e.target.value }))
+                      setTriangleHeader((h) => ({
+                        ...h,
+                        actualCustomer: e.target.value,
+                      }))
                     }
                     style={{
                       width: "100%",
@@ -737,19 +1043,21 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   />
                 </div>
 
                 <div style={{ marginBottom: 12 }}>
-                  <label style={{
-                    display: "block",
-                    color: WICE_COLORS.text,
-                    fontSize: 14,
-                    fontWeight: 500,
-                    marginBottom: 4
-                  }}>
+                  <label
+                    style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4,
+                    }}
+                  >
                     Vertical Customer
                   </label>
                   <input
@@ -766,19 +1074,21 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   />
                 </div>
 
                 <div style={{ marginBottom: 12 }}>
-                  <label style={{
-                    display: "block",
-                    color: WICE_COLORS.text,
-                    fontSize: 14,
-                    fontWeight: 500,
-                    marginBottom: 4
-                  }}>
+                  <label
+                    style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4,
+                    }}
+                  >
                     Vertical Consigned
                   </label>
                   <input
@@ -795,25 +1105,30 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   />
                 </div>
 
                 <div style={{ marginBottom: 12 }}>
-                  <label style={{
-                    display: "block",
-                    color: WICE_COLORS.text,
-                    fontSize: 14,
-                    fontWeight: 500,
-                    marginBottom: 4
-                  }}>
+                  <label
+                    style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4,
+                    }}
+                  >
                     Vertical Actual
                   </label>
                   <input
                     value={triangleHeader.verticalActual}
                     onChange={(e) =>
-                      setTriangleHeader((h) => ({ ...h, verticalActual: e.target.value }))
+                      setTriangleHeader((h) => ({
+                        ...h,
+                        verticalActual: e.target.value,
+                      }))
                     }
                     style={{
                       width: "100%",
@@ -821,25 +1136,30 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   />
                 </div>
 
                 <div style={{ marginBottom: 12 }}>
-                  <label style={{
-                    display: "block",
-                    color: WICE_COLORS.text,
-                    fontSize: 14,
-                    fontWeight: 500,
-                    marginBottom: 4
-                  }}>
+                  <label
+                    style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4,
+                    }}
+                  >
                     Attention Title
                   </label>
                   <select
                     value={triangleHeader.attentionTitle}
                     onChange={(e) =>
-                      setTriangleHeader((h) => ({ ...h, attentionTitle: e.target.value }))
+                      setTriangleHeader((h) => ({
+                        ...h,
+                        attentionTitle: e.target.value,
+                      }))
                     }
                     style={{
                       width: "100%",
@@ -847,7 +1167,7 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   >
                     <option value="">Select</option>
@@ -858,19 +1178,24 @@ export default function SeaTriangleQuotationForm() {
                 </div>
 
                 <div style={{ marginBottom: 12 }}>
-                  <label style={{
-                    display: "block",
-                    color: WICE_COLORS.text,
-                    fontSize: 14,
-                    fontWeight: 500,
-                    marginBottom: 4
-                  }}>
+                  <label
+                    style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4,
+                    }}
+                  >
                     Attention Name
                   </label>
                   <input
                     value={triangleHeader.attentionName}
                     onChange={(e) =>
-                      setTriangleHeader((h) => ({ ...h, attentionName: e.target.value }))
+                      setTriangleHeader((h) => ({
+                        ...h,
+                        attentionName: e.target.value,
+                      }))
                     }
                     style={{
                       width: "100%",
@@ -878,19 +1203,21 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   />
                 </div>
 
                 <div style={{ marginBottom: 12 }}>
-                  <label style={{
-                    display: "block",
-                    color: WICE_COLORS.text,
-                    fontSize: 14,
-                    fontWeight: 500,
-                    marginBottom: 4
-                  }}>
+                  <label
+                    style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4,
+                    }}
+                  >
                     Attention Surname
                   </label>
                   <input
@@ -907,19 +1234,21 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   />
                 </div>
 
                 <div style={{ marginBottom: 12 }}>
-                  <label style={{
-                    display: "block",
-                    color: WICE_COLORS.text,
-                    fontSize: 14,
-                    fontWeight: 500,
-                    marginBottom: 4
-                  }}>
+                  <label
+                    style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4,
+                    }}
+                  >
                     Attention Nickname
                   </label>
                   <input
@@ -936,25 +1265,30 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   />
                 </div>
 
                 <div style={{ marginBottom: 12 }}>
-                  <label style={{
-                    display: "block",
-                    color: WICE_COLORS.text,
-                    fontSize: 14,
-                    fontWeight: 500,
-                    marginBottom: 4
-                  }}>
+                  <label
+                    style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4,
+                    }}
+                  >
                     Phone Number
                   </label>
                   <input
                     value={triangleHeader.phoneNumber}
                     onChange={(e) =>
-                      setTriangleHeader((h) => ({ ...h, phoneNumber: e.target.value }))
+                      setTriangleHeader((h) => ({
+                        ...h,
+                        phoneNumber: e.target.value,
+                      }))
                     }
                     style={{
                       width: "100%",
@@ -962,25 +1296,30 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   />
                 </div>
 
                 <div style={{ marginBottom: 12 }}>
-                  <label style={{
-                    display: "block",
-                    color: WICE_COLORS.text,
-                    fontSize: 14,
-                    fontWeight: 500,
-                    marginBottom: 4
-                  }}>
+                  <label
+                    style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4,
+                    }}
+                  >
                     Office Number
                   </label>
                   <input
                     value={triangleHeader.officeNumber}
                     onChange={(e) =>
-                      setTriangleHeader((h) => ({ ...h, officeNumber: e.target.value }))
+                      setTriangleHeader((h) => ({
+                        ...h,
+                        officeNumber: e.target.value,
+                      }))
                     }
                     style={{
                       width: "100%",
@@ -988,19 +1327,21 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   />
                 </div>
 
                 <div style={{ marginBottom: 12 }}>
-                  <label style={{
-                    display: "block",
-                    color: WICE_COLORS.text,
-                    fontSize: 14,
-                    fontWeight: 500,
-                    marginBottom: 4
-                  }}>
+                  <label
+                    style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4,
+                    }}
+                  >
                     Extension
                   </label>
                   <input
@@ -1014,7 +1355,7 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   />
                 </div>
@@ -1023,48 +1364,59 @@ export default function SeaTriangleQuotationForm() {
           </div>
 
           {/* Introduction */}
-          <div style={{
-            marginBottom: 32,
-            padding: 20,
-            background: "linear-gradient(135deg, #F4F8FB 0%, #E8F0F8 100%)",
-            border: `1px solid ${WICE_COLORS.border}`,
-            borderRadius: 12,
-            textAlign: "center"
-          }}>
-            <h2 style={{
-              color: WICE_COLORS.secondary,
-              fontWeight: 600,
-              fontSize: 20,
-              marginBottom: 12,
-              fontFamily: FONT_FAMILY
-            }}>
+          <div
+            style={{
+              marginBottom: 32,
+              padding: 20,
+              background: "linear-gradient(135deg, #F4F8FB 0%, #E8F0F8 100%)",
+              border: `1px solid ${WICE_COLORS.border}`,
+              borderRadius: 12,
+              textAlign: "center",
+            }}
+          >
+            <h2
+              style={{
+                color: WICE_COLORS.secondary,
+                fontWeight: 600,
+                fontSize: 20,
+                marginBottom: 12,
+                fontFamily: FONT_FAMILY,
+              }}
+            >
               Import Sea Freight's Quotation
             </h2>
-            <p style={{
-              color: WICE_COLORS.text,
-              fontSize: 15,
-              lineHeight: 1.6,
-              fontFamily: FONT_FAMILY
-            }}>
-              Firstly, we really appreciate you so much for your inquiry. We would
-              like to offer you our import rate as per the following details:
+            <p
+              style={{
+                color: WICE_COLORS.text,
+                fontSize: 15,
+                lineHeight: 1.6,
+                fontFamily: FONT_FAMILY,
+              }}
+            >
+              Firstly, we really appreciate you so much for your inquiry. We
+              would like to offer you our import rate as per the following
+              details:
             </p>
           </div>
 
           {/* Ocean Freight Table */}
           <div style={{ marginBottom: 32 }}>
-            <div style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: 16
-            }}>
-              <h3 style={{
-                color: WICE_COLORS.primary,
-                fontWeight: 600,
-                fontSize: 20,
-                margin: 0
-              }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: 16,
+              }}
+            >
+              <h3
+                style={{
+                  color: WICE_COLORS.primary,
+                  fontWeight: 600,
+                  fontSize: 20,
+                  margin: 0,
+                }}
+              >
                 1) Ocean Freight Charge (Triangle)
               </h3>
               <button
@@ -1082,165 +1434,490 @@ export default function SeaTriangleQuotationForm() {
                   alignItems: "center",
                   gap: "8px",
                   fontSize: 14,
-                  transition: "all 0.2s"
+                  transition: "all 0.2s",
                 }}
-                onMouseOver={(e) => e.target.style.background = WICE_COLORS.secondary}
-                onMouseOut={(e) => e.target.style.background = WICE_COLORS.primary}
+                onMouseOver={(e) =>
+                  (e.target.style.background = WICE_COLORS.secondary)
+                }
+                onMouseOut={(e) =>
+                  (e.target.style.background = WICE_COLORS.primary)
+                }
               >
-                <svg style={{ width: 16, height: 16 }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
+                <svg
+                  style={{ width: 16, height: 16 }}
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M12 4v16m8-8H4"
+                  />
                 </svg>
                 Add Row
               </button>
             </div>
 
-            <div style={{ overflowX: "auto", border: `1px solid ${WICE_COLORS.border}`, borderRadius: 8 }}>
-              <table style={{ minWidth: 1800, width: "100%", borderCollapse: "collapse" }}>
+            <div
+              style={{
+                overflowX: "auto",
+                border: `1px solid ${WICE_COLORS.border}`,
+                borderRadius: 8,
+              }}
+            >
+              <table
+                style={{
+                  minWidth: 1800,
+                  width: "100%",
+                  borderCollapse: "collapse",
+                }}
+              >
                 <thead>
-                  <tr style={{
-                    background: "linear-gradient(135deg, #005BAC 0%, #00ADEF 100%)",
-                    color: "#fff",
-                    fontSize: 12,
-                    fontWeight: 600,
-                    textTransform: "uppercase",
-                    letterSpacing: 0.5
-                  }}>
-                    <th rowSpan={2} style={{ padding: "12px", textAlign: "left", borderRight: `1px solid rgba(255,255,255,0.2)` }}>Origin Port Code</th>
-                    <th rowSpan={2} style={{ padding: "12px", textAlign: "left", borderRight: `1px solid rgba(255,255,255,0.2)` }}>Origin Port Name</th>
-                    <th rowSpan={2} style={{ padding: "12px", textAlign: "left", borderRight: `1px solid rgba(255,255,255,0.2)` }}>Destination Port Code</th>
-                    <th rowSpan={2} style={{ padding: "12px", textAlign: "left", borderRight: `1px solid rgba(255,255,255,0.2)` }}>Destination Port Name</th>
-                    <th rowSpan={2} style={{ padding: "12px", textAlign: "left", borderRight: `1px solid rgba(255,255,255,0.2)` }}>Via</th>
-                    <th rowSpan={2} style={{ padding: "12px", textAlign: "left", borderRight: `1px solid rgba(255,255,255,0.2)` }}>Final Destination</th>
-                    <th rowSpan={2} style={{ padding: "12px", textAlign: "left", borderRight: `1px solid rgba(255,255,255,0.2)` }}>Currency</th>
-                    <th colSpan={4} style={{ padding: "12px", textAlign: "center", borderRight: `1px solid rgba(255,255,255,0.2)` }}>Rates</th>
-                    <th rowSpan={2} style={{ padding: "12px", textAlign: "left", borderRight: `1px solid rgba(255,255,255,0.2)` }}>Container Type</th>
-                    <th rowSpan={2} style={{ padding: "12px", textAlign: "left", borderRight: `1px solid rgba(255,255,255,0.2)` }}>Shipping Line</th>
-                    <th rowSpan={2} style={{ padding: "12px", textAlign: "left", borderRight: `1px solid rgba(255,255,255,0.2)` }}>Transit Time (T/T)</th>
-                    <th colSpan={2} style={{ padding: "12px", textAlign: "center", borderRight: `1px solid rgba(255,255,255,0.2)` }}>Freetime (Day)</th>
-                    <th rowSpan={2} style={{ padding: "12px", textAlign: "left", borderRight: `1px solid rgba(255,255,255,0.2)` }}>Effective Rate</th>
-                    <th rowSpan={2} style={{ padding: "12px", textAlign: "left", borderRight: `1px solid rgba(255,255,255,0.2)` }}>Validity Rate</th>
-                    <th rowSpan={2} style={{ padding: "12px", textAlign: "left", borderRight: `1px solid rgba(255,255,255,0.2)` }}>Inquiry No.</th>
-                    <th rowSpan={2} style={{ padding: "12px", textAlign: "left", borderRight: `1px solid rgba(255,255,255,0.2)` }}>Remarks</th>
-                    <th rowSpan={2} style={{ padding: "12px", textAlign: "center", borderRight: `1px solid rgba(255,255,255,0.2)` }}>Actions</th>
+                  <tr
+                    style={{
+                      background:
+                        "linear-gradient(135deg, #005BAC 0%, #00ADEF 100%)",
+                      color: "#fff",
+                      fontSize: 12,
+                      fontWeight: 600,
+                      textTransform: "uppercase",
+                      letterSpacing: 0.5,
+                    }}
+                  >
+                    <th
+                      rowSpan={2}
+                      style={{
+                        padding: "12px",
+                        textAlign: "left",
+                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                      }}
+                    >
+                      Origin Port Code
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{
+                        padding: "12px",
+                        textAlign: "left",
+                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                      }}
+                    >
+                      Origin Port Name
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{
+                        padding: "12px",
+                        textAlign: "left",
+                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                      }}
+                    >
+                      Destination Port Code
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{
+                        padding: "12px",
+                        textAlign: "left",
+                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                      }}
+                    >
+                      Destination Port Name
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{
+                        padding: "12px",
+                        textAlign: "left",
+                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                      }}
+                    >
+                      Via
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{
+                        padding: "12px",
+                        textAlign: "left",
+                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                      }}
+                    >
+                      Final Destination
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{
+                        padding: "12px",
+                        textAlign: "left",
+                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                      }}
+                    >
+                      Currency
+                    </th>
+                    <th
+                      colSpan={4}
+                      style={{
+                        padding: "12px",
+                        textAlign: "center",
+                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                      }}
+                    >
+                      Rates
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{
+                        padding: "12px",
+                        textAlign: "left",
+                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                      }}
+                    >
+                      Container Type
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{
+                        padding: "12px",
+                        textAlign: "left",
+                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                      }}
+                    >
+                      Shipping Line
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{
+                        padding: "12px",
+                        textAlign: "left",
+                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                      }}
+                    >
+                      Transit Time (T/T)
+                    </th>
+                    <th
+                      colSpan={2}
+                      style={{
+                        padding: "12px",
+                        textAlign: "center",
+                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                      }}
+                    >
+                      Freetime (Day)
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{
+                        padding: "12px",
+                        textAlign: "left",
+                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                      }}
+                    >
+                      Effective Rate
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{
+                        padding: "12px",
+                        textAlign: "left",
+                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                      }}
+                    >
+                      Validity Rate
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{
+                        padding: "12px",
+                        textAlign: "left",
+                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                      }}
+                    >
+                      Inquiry No.
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{
+                        padding: "12px",
+                        textAlign: "left",
+                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                      }}
+                    >
+                      Remarks
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{
+                        padding: "12px",
+                        textAlign: "center",
+                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                      }}
+                    >
+                      Actions
+                    </th>
                   </tr>
                   <tr>
-                    <th style={{ padding: "8px 12px", textAlign: "center", borderRight: `1px solid rgba(255,255,255,0.2)` }}>20'</th>
-                    <th style={{ padding: "8px 12px", textAlign: "center", borderRight: `1px solid rgba(255,255,255,0.2)` }}>40'</th>
-                    <th style={{ padding: "8px 12px", textAlign: "center", borderRight: `1px solid rgba(255,255,255,0.2)` }}>45'</th>
-                    <th style={{ padding: "8px 12px", textAlign: "center", borderRight: `1px solid rgba(255,255,255,0.2)` }}>LCL</th>
-                    <th style={{ padding: "8px 12px", textAlign: "center", borderRight: `1px solid rgba(255,255,255,0.2)` }}>DEM</th>
-                    <th style={{ padding: "8px 12px", textAlign: "center", borderRight: `1px solid rgba(255,255,255,0.2)` }}>DET</th>
+                    <th
+                      style={{
+                        padding: "8px 12px",
+                        textAlign: "center",
+                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                      }}
+                    >
+                      20'
+                    </th>
+                    <th
+                      style={{
+                        padding: "8px 12px",
+                        textAlign: "center",
+                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                      }}
+                    >
+                      40'
+                    </th>
+                    <th
+                      style={{
+                        padding: "8px 12px",
+                        textAlign: "center",
+                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                      }}
+                    >
+                      45'
+                    </th>
+                    <th
+                      style={{
+                        padding: "8px 12px",
+                        textAlign: "center",
+                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                      }}
+                    >
+                      LCL
+                    </th>
+                    <th
+                      style={{
+                        padding: "8px 12px",
+                        textAlign: "center",
+                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                      }}
+                    >
+                      DEM
+                    </th>
+                    <th
+                      style={{
+                        padding: "8px 12px",
+                        textAlign: "center",
+                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                      }}
+                    >
+                      DET
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {oceanRows.map((row, i) => (
-                    <tr key={i} style={{
-                      borderBottom: `1px solid ${WICE_COLORS.border}`,
-                      background: i % 2 === 0 ? "#fff" : "#F9FAFC"
-                    }}>
-                      <td style={{ padding: "8px", borderRight: `1px solid ${WICE_COLORS.border}` }}>
+                    <tr
+                      key={i}
+                      style={{
+                        borderBottom: `1px solid ${WICE_COLORS.border}`,
+                        background: i % 2 === 0 ? "#fff" : "#F9FAFC",
+                      }}
+                    >
+                      <td
+                        style={{
+                          padding: "8px",
+                          borderRight: `1px solid ${WICE_COLORS.border}`,
+                        }}
+                      >
                         <input
                           value={row.originPortCode}
-                          onChange={(e) => updateCell(setOceanRows, i, "originPortCode", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setOceanRows,
+                              i,
+                              "originPortCode",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
-                      <td style={{ padding: "8px", borderRight: `1px solid ${WICE_COLORS.border}` }}>
+                      <td
+                        style={{
+                          padding: "8px",
+                          borderRight: `1px solid ${WICE_COLORS.border}`,
+                        }}
+                      >
                         <input
                           value={row.originPortName}
-                          onChange={(e) => updateCell(setOceanRows, i, "originPortName", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setOceanRows,
+                              i,
+                              "originPortName",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
-                      <td style={{ padding: "8px", borderRight: `1px solid ${WICE_COLORS.border}` }}>
+                      <td
+                        style={{
+                          padding: "8px",
+                          borderRight: `1px solid ${WICE_COLORS.border}`,
+                        }}
+                      >
                         <input
                           value={row.destinationPortCode}
-                          onChange={(e) => updateCell(setOceanRows, i, "destinationPortCode", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setOceanRows,
+                              i,
+                              "destinationPortCode",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
-                      <td style={{ padding: "8px", borderRight: `1px solid ${WICE_COLORS.border}` }}>
+                      <td
+                        style={{
+                          padding: "8px",
+                          borderRight: `1px solid ${WICE_COLORS.border}`,
+                        }}
+                      >
                         <input
                           value={row.destinationPortName}
-                          onChange={(e) => updateCell(setOceanRows, i, "destinationPortName", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setOceanRows,
+                              i,
+                              "destinationPortName",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
-                      <td style={{ padding: "8px", borderRight: `1px solid ${WICE_COLORS.border}` }}>
+                      <td
+                        style={{
+                          padding: "8px",
+                          borderRight: `1px solid ${WICE_COLORS.border}`,
+                        }}
+                      >
                         <input
                           value={row.via}
-                          onChange={(e) => updateCell(setOceanRows, i, "via", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(setOceanRows, i, "via", e.target.value)
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
-                      <td style={{ padding: "8px", borderRight: `1px solid ${WICE_COLORS.border}` }}>
+                      <td
+                        style={{
+                          padding: "8px",
+                          borderRight: `1px solid ${WICE_COLORS.border}`,
+                        }}
+                      >
                         <input
                           value={row.finalDestination}
-                          onChange={(e) => updateCell(setOceanRows, i, "finalDestination", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setOceanRows,
+                              i,
+                              "finalDestination",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
-                      <td style={{ padding: "8px", borderRight: `1px solid ${WICE_COLORS.border}` }}>
-                        <input
+                      <td
+                        style={{
+                          padding: "8px",
+                          borderRight: `1px solid ${WICE_COLORS.border}`,
+                        }}
+                      >
+                        <select
                           value={row.currency}
-                          onChange={(e) => updateCell(setOceanRows, i, "currency", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setOceanRows,
+                              i,
+                              "currency",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
-                        />
+                        >
+                          {CURRENCIES.map((currency) => (
+                            <option key={currency} value={currency}>
+                              {currency}
+                            </option>
+                          ))}
+                        </select>
                       </td>
-                      <td style={{ padding: "8px", borderRight: `1px solid ${WICE_COLORS.border}` }}>
+                      <td
+                        style={{
+                          padding: "8px",
+                          borderRight: `1px solid ${WICE_COLORS.border}`,
+                        }}
+                      >
                         <input
                           type="number"
                           value={row.rates["20"]}
-                          onChange={(e) => updateRate(setOceanRows, i, "20", e.target.value)}
+                          onChange={(e) =>
+                            updateRate(setOceanRows, i, "20", e.target.value)
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -1248,15 +1925,22 @@ export default function SeaTriangleQuotationForm() {
                             borderRadius: 4,
                             fontSize: 13,
                             textAlign: "right",
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
-                      <td style={{ padding: "8px", borderRight: `1px solid ${WICE_COLORS.border}` }}>
+                      <td
+                        style={{
+                          padding: "8px",
+                          borderRight: `1px solid ${WICE_COLORS.border}`,
+                        }}
+                      >
                         <input
                           type="number"
                           value={row.rates["40"]}
-                          onChange={(e) => updateRate(setOceanRows, i, "40", e.target.value)}
+                          onChange={(e) =>
+                            updateRate(setOceanRows, i, "40", e.target.value)
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -1264,15 +1948,22 @@ export default function SeaTriangleQuotationForm() {
                             borderRadius: 4,
                             fontSize: 13,
                             textAlign: "right",
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
-                      <td style={{ padding: "8px", borderRight: `1px solid ${WICE_COLORS.border}` }}>
+                      <td
+                        style={{
+                          padding: "8px",
+                          borderRight: `1px solid ${WICE_COLORS.border}`,
+                        }}
+                      >
                         <input
                           type="number"
                           value={row.rates["45"]}
-                          onChange={(e) => updateRate(setOceanRows, i, "45", e.target.value)}
+                          onChange={(e) =>
+                            updateRate(setOceanRows, i, "45", e.target.value)
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -1280,15 +1971,22 @@ export default function SeaTriangleQuotationForm() {
                             borderRadius: 4,
                             fontSize: 13,
                             textAlign: "right",
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
-                      <td style={{ padding: "8px", borderRight: `1px solid ${WICE_COLORS.border}` }}>
+                      <td
+                        style={{
+                          padding: "8px",
+                          borderRight: `1px solid ${WICE_COLORS.border}`,
+                        }}
+                      >
                         <input
                           type="number"
                           value={row.rates["LCL"]}
-                          onChange={(e) => updateRate(setOceanRows, i, "LCL", e.target.value)}
+                          onChange={(e) =>
+                            updateRate(setOceanRows, i, "LCL", e.target.value)
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -1296,135 +1994,243 @@ export default function SeaTriangleQuotationForm() {
                             borderRadius: 4,
                             fontSize: 13,
                             textAlign: "right",
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
-                      <td style={{ padding: "8px", borderRight: `1px solid ${WICE_COLORS.border}` }}>
+                      <td
+                        style={{
+                          padding: "8px",
+                          borderRight: `1px solid ${WICE_COLORS.border}`,
+                        }}
+                      >
                         <input
                           value={row.containerType}
-                          onChange={(e) => updateCell(setOceanRows, i, "containerType", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setOceanRows,
+                              i,
+                              "containerType",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
-                      <td style={{ padding: "8px", borderRight: `1px solid ${WICE_COLORS.border}` }}>
+                      <td
+                        style={{
+                          padding: "8px",
+                          borderRight: `1px solid ${WICE_COLORS.border}`,
+                        }}
+                      >
                         <input
                           value={row.shippingLine}
-                          onChange={(e) => updateCell(setOceanRows, i, "shippingLine", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setOceanRows,
+                              i,
+                              "shippingLine",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
-                      <td style={{ padding: "8px", borderRight: `1px solid ${WICE_COLORS.border}` }}>
+                      <td
+                        style={{
+                          padding: "8px",
+                          borderRight: `1px solid ${WICE_COLORS.border}`,
+                        }}
+                      >
                         <input
                           value={row.transitTime}
-                          onChange={(e) => updateCell(setOceanRows, i, "transitTime", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setOceanRows,
+                              i,
+                              "transitTime",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
-                      <td style={{ padding: "8px", borderRight: `1px solid ${WICE_COLORS.border}` }}>
+                      <td
+                        style={{
+                          padding: "8px",
+                          borderRight: `1px solid ${WICE_COLORS.border}`,
+                        }}
+                      >
                         <input
                           value={row.freetimeDEM}
-                          onChange={(e) => updateCell(setOceanRows, i, "freetimeDEM", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setOceanRows,
+                              i,
+                              "freetimeDEM",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
-                      <td style={{ padding: "8px", borderRight: `1px solid ${WICE_COLORS.border}` }}>
+                      <td
+                        style={{
+                          padding: "8px",
+                          borderRight: `1px solid ${WICE_COLORS.border}`,
+                        }}
+                      >
                         <input
                           value={row.freetimeDET}
-                          onChange={(e) => updateCell(setOceanRows, i, "freetimeDET", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setOceanRows,
+                              i,
+                              "freetimeDET",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
-                      <td style={{ padding: "8px", borderRight: `1px solid ${WICE_COLORS.border}` }}>
+                      <td
+                        style={{
+                          padding: "8px",
+                          borderRight: `1px solid ${WICE_COLORS.border}`,
+                        }}
+                      >
                         <input
                           type="date"
                           value={row.effectiveRate}
-                          onChange={(e) => updateCell(setOceanRows, i, "effectiveRate", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setOceanRows,
+                              i,
+                              "effectiveRate",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
-                      <td style={{ padding: "8px", borderRight: `1px solid ${WICE_COLORS.border}` }}>
+                      <td
+                        style={{
+                          padding: "8px",
+                          borderRight: `1px solid ${WICE_COLORS.border}`,
+                        }}
+                      >
                         <input
                           type="date"
                           value={row.validityRate}
-                          onChange={(e) => updateCell(setOceanRows, i, "validityRate", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setOceanRows,
+                              i,
+                              "validityRate",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
-                      <td style={{ padding: "8px", borderRight: `1px solid ${WICE_COLORS.border}` }}>
+                      <td
+                        style={{
+                          padding: "8px",
+                          borderRight: `1px solid ${WICE_COLORS.border}`,
+                        }}
+                      >
                         <input
                           value={row.inquiryNo}
-                          onChange={(e) => updateCell(setOceanRows, i, "inquiryNo", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setOceanRows,
+                              i,
+                              "inquiryNo",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
-                      <td style={{ padding: "8px", borderRight: `1px solid ${WICE_COLORS.border}` }}>
+                      <td
+                        style={{
+                          padding: "8px",
+                          borderRight: `1px solid ${WICE_COLORS.border}`,
+                        }}
+                      >
                         <input
                           value={row.remarks}
-                          onChange={(e) => updateCell(setOceanRows, i, "remarks", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setOceanRows,
+                              i,
+                              "remarks",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                           placeholder="Remarks"
                         />
@@ -1435,13 +2241,20 @@ export default function SeaTriangleQuotationForm() {
                           onClick={() => removeRow(setOceanRows, i)}
                           disabled={oceanRows.length === 1}
                           style={{
-                            background: oceanRows.length === 1 ? "#f5f5f5" : "#fff",
-                            color: oceanRows.length === 1 ? "#999" : WICE_COLORS.error,
+                            background:
+                              oceanRows.length === 1 ? "#f5f5f5" : "#fff",
+                            color:
+                              oceanRows.length === 1
+                                ? "#999"
+                                : WICE_COLORS.error,
                             border: `1px solid ${oceanRows.length === 1 ? "#ddd" : WICE_COLORS.error}`,
                             padding: "4px 12px",
                             borderRadius: 4,
-                            cursor: oceanRows.length === 1 ? "not-allowed" : "pointer",
-                            fontSize: 13
+                            cursor:
+                              oceanRows.length === 1
+                                ? "not-allowed"
+                                : "pointer",
+                            fontSize: 13,
                           }}
                         >
                           Remove
@@ -1454,37 +2267,50 @@ export default function SeaTriangleQuotationForm() {
             </div>
 
             {/* Ocean Freight Remarks */}
-            <div style={{
-              marginTop: 16,
-              padding: 16,
-              background: "#F8FBFF",
-              border: `1px solid ${WICE_COLORS.border}`,
-              borderRadius: 8,
-              fontSize: 14
-            }}>
-              <div style={{ fontWeight: 600, marginBottom: 8, color: WICE_COLORS.primary }}>
+            <div
+              style={{
+                marginTop: 16,
+                padding: 16,
+                background: "#F8FBFF",
+                border: `1px solid ${WICE_COLORS.border}`,
+                borderRadius: 8,
+                fontSize: 14,
+              }}
+            >
+              <div
+                style={{
+                  fontWeight: 600,
+                  marginBottom: 8,
+                  color: WICE_COLORS.primary,
+                }}
+              >
                 Remarks:
               </div>
               <div>
-                ***Any cancellation/ amend/ no show is subject to additional charges once booking is made***
+                ***Any cancellation/ amend/ no show is subject to additional
+                charges once booking is made***
               </div>
             </div>
           </div>
 
           {/* Local Charge Table */}
           <div style={{ marginBottom: 32 }}>
-            <div style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: 16
-            }}>
-              <h3 style={{
-                color: WICE_COLORS.primary,
-                fontWeight: 600,
-                fontSize: 20,
-                margin: 0
-              }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: 16,
+              }}
+            >
+              <h3
+                style={{
+                  color: WICE_COLORS.primary,
+                  fontWeight: 600,
+                  fontSize: 20,
+                  margin: 0,
+                }}
+              >
                 2) Local Charge
               </h3>
               <button
@@ -1501,95 +2327,163 @@ export default function SeaTriangleQuotationForm() {
                   display: "flex",
                   alignItems: "center",
                   gap: "8px",
-                  fontSize: 14
+                  fontSize: 14,
                 }}
-                onMouseOver={(e) => e.target.style.background = WICE_COLORS.secondary}
-                onMouseOut={(e) => e.target.style.background = WICE_COLORS.primary}
+                onMouseOver={(e) =>
+                  (e.target.style.background = WICE_COLORS.secondary)
+                }
+                onMouseOut={(e) =>
+                  (e.target.style.background = WICE_COLORS.primary)
+                }
               >
-                <svg style={{ width: 16, height: 16 }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
+                <svg
+                  style={{ width: 16, height: 16 }}
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M12 4v16m8-8H4"
+                  />
                 </svg>
                 Add Row
               </button>
             </div>
 
-            <div style={{ overflowX: "auto", border: `1px solid ${WICE_COLORS.border}`, borderRadius: 8 }}>
-              <table style={{ minWidth: 1200, width: "100%", borderCollapse: "collapse" }}>
+            <div
+              style={{
+                overflowX: "auto",
+                border: `1px solid ${WICE_COLORS.border}`,
+                borderRadius: 8,
+              }}
+            >
+              <table
+                style={{
+                  minWidth: 1200,
+                  width: "100%",
+                  borderCollapse: "collapse",
+                }}
+              >
                 <thead>
-                  <tr style={{
-                    background: "linear-gradient(135deg, #005BAC 0%, #00ADEF 100%)",
-                    color: "#fff",
-                    fontSize: 12,
-                    fontWeight: 600,
-                    textTransform: "uppercase",
-                    letterSpacing: 0.5
-                  }}>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Code</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Name</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Currency</th>
+                  <tr
+                    style={{
+                      background:
+                        "linear-gradient(135deg, #005BAC 0%, #00ADEF 100%)",
+                      color: "#fff",
+                      fontSize: 12,
+                      fontWeight: 600,
+                      textTransform: "uppercase",
+                      letterSpacing: 0.5,
+                    }}
+                  >
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Item Charge Code
+                    </th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Item Charge Name
+                    </th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Currency
+                    </th>
                     <th style={{ padding: "12px", textAlign: "left" }}>20'</th>
                     <th style={{ padding: "12px", textAlign: "left" }}>40'</th>
                     <th style={{ padding: "12px", textAlign: "left" }}>45'</th>
                     <th style={{ padding: "12px", textAlign: "left" }}>LCL</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Container Type</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Container Type
+                    </th>
                     <th style={{ padding: "12px", textAlign: "left" }}>Unit</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Remarks</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Actions</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Remarks
+                    </th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Actions
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {localRows.map((row, i) => (
-                    <tr key={i} style={{
-                      borderBottom: `1px solid ${WICE_COLORS.border}`,
-                      background: i % 2 === 0 ? "#fff" : "#F9FAFC"
-                    }}>
+                    <tr
+                      key={i}
+                      style={{
+                        borderBottom: `1px solid ${WICE_COLORS.border}`,
+                        background: i % 2 === 0 ? "#fff" : "#F9FAFC",
+                      }}
+                    >
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.code}
-                          onChange={(e) => updateCell(setLocalRows, i, "code", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(setLocalRows, i, "code", e.target.value)
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.name}
-                          onChange={(e) => updateCell(setLocalRows, i, "name", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(setLocalRows, i, "name", e.target.value)
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
-                      <td style={{ padding: "8px" }}>
-                        <input
+                      <td
+                        style={{
+                          padding: "8px",
+                          borderRight: `1px solid ${WICE_COLORS.border}`,
+                        }}
+                      >
+                        <select
                           value={row.currency}
-                          onChange={(e) => updateCell(setLocalRows, i, "currency", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setLocalRows,
+                              i,
+                              "currency",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
-                        />
+                        >
+                          {CURRENCIES.map((currency) => (
+                            <option key={currency} value={currency}>
+                              {currency}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
                           value={row.rates["20"]}
-                          onChange={(e) => updateRate(setLocalRows, i, "20", e.target.value)}
+                          onChange={(e) =>
+                            updateRate(setLocalRows, i, "20", e.target.value)
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -1597,7 +2491,7 @@ export default function SeaTriangleQuotationForm() {
                             borderRadius: 4,
                             fontSize: 13,
                             textAlign: "right",
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
@@ -1605,7 +2499,9 @@ export default function SeaTriangleQuotationForm() {
                         <input
                           type="number"
                           value={row.rates["40"]}
-                          onChange={(e) => updateRate(setLocalRows, i, "40", e.target.value)}
+                          onChange={(e) =>
+                            updateRate(setLocalRows, i, "40", e.target.value)
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -1613,7 +2509,7 @@ export default function SeaTriangleQuotationForm() {
                             borderRadius: 4,
                             fontSize: 13,
                             textAlign: "right",
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
@@ -1621,7 +2517,9 @@ export default function SeaTriangleQuotationForm() {
                         <input
                           type="number"
                           value={row.rates["45"]}
-                          onChange={(e) => updateRate(setLocalRows, i, "45", e.target.value)}
+                          onChange={(e) =>
+                            updateRate(setLocalRows, i, "45", e.target.value)
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -1629,7 +2527,7 @@ export default function SeaTriangleQuotationForm() {
                             borderRadius: 4,
                             fontSize: 13,
                             textAlign: "right",
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
@@ -1637,7 +2535,9 @@ export default function SeaTriangleQuotationForm() {
                         <input
                           type="number"
                           value={row.rates["LCL"]}
-                          onChange={(e) => updateRate(setLocalRows, i, "LCL", e.target.value)}
+                          onChange={(e) =>
+                            updateRate(setLocalRows, i, "LCL", e.target.value)
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -1645,49 +2545,65 @@ export default function SeaTriangleQuotationForm() {
                             borderRadius: 4,
                             fontSize: 13,
                             textAlign: "right",
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.containerType}
-                          onChange={(e) => updateCell(setLocalRows, i, "containerType", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setLocalRows,
+                              i,
+                              "containerType",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.unit}
-                          onChange={(e) => updateCell(setLocalRows, i, "unit", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(setLocalRows, i, "unit", e.target.value)
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.remarks || ""}
-                          onChange={(e) => updateCell(setLocalRows, i, "remarks", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setLocalRows,
+                              i,
+                              "remarks",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                           placeholder="Remarks"
                         />
@@ -1698,13 +2614,20 @@ export default function SeaTriangleQuotationForm() {
                           onClick={() => removeRow(setLocalRows, i)}
                           disabled={localRows.length === 1}
                           style={{
-                            background: localRows.length === 1 ? "#f5f5f5" : "#fff",
-                            color: localRows.length === 1 ? "#999" : WICE_COLORS.error,
+                            background:
+                              localRows.length === 1 ? "#f5f5f5" : "#fff",
+                            color:
+                              localRows.length === 1
+                                ? "#999"
+                                : WICE_COLORS.error,
                             border: `1px solid ${localRows.length === 1 ? "#ddd" : WICE_COLORS.error}`,
                             padding: "4px 12px",
                             borderRadius: 4,
-                            cursor: localRows.length === 1 ? "not-allowed" : "pointer",
-                            fontSize: 13
+                            cursor:
+                              localRows.length === 1
+                                ? "not-allowed"
+                                : "pointer",
+                            fontSize: 13,
                           }}
                         >
                           Remove
@@ -1717,15 +2640,23 @@ export default function SeaTriangleQuotationForm() {
             </div>
 
             {/* Local Charge Remarks */}
-            <div style={{
-              marginTop: 16,
-              padding: 16,
-              background: "#F8FBFF",
-              border: `1px solid ${WICE_COLORS.border}`,
-              borderRadius: 8,
-              fontSize: 14
-            }}>
-              <div style={{ fontWeight: 600, marginBottom: 8, color: WICE_COLORS.primary }}>
+            <div
+              style={{
+                marginTop: 16,
+                padding: 16,
+                background: "#F8FBFF",
+                border: `1px solid ${WICE_COLORS.border}`,
+                borderRadius: 8,
+                fontSize: 14,
+              }}
+            >
+              <div
+                style={{
+                  fontWeight: 600,
+                  marginBottom: 8,
+                  color: WICE_COLORS.primary,
+                }}
+              >
                 Remarks:
               </div>
               <div>***Subject to VAT 7%***</div>
@@ -1734,18 +2665,22 @@ export default function SeaTriangleQuotationForm() {
 
           {/* Customs Clearance Charge Table */}
           <div style={{ marginBottom: 32 }}>
-            <div style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: 16
-            }}>
-              <h3 style={{
-                color: WICE_COLORS.primary,
-                fontWeight: 600,
-                fontSize: 20,
-                margin: 0
-              }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: 16,
+              }}
+            >
+              <h3
+                style={{
+                  color: WICE_COLORS.primary,
+                  fontWeight: 600,
+                  fontSize: 20,
+                  margin: 0,
+                }}
+              >
                 3) Customs Clearance Charge
               </h3>
               <button
@@ -1762,95 +2697,173 @@ export default function SeaTriangleQuotationForm() {
                   display: "flex",
                   alignItems: "center",
                   gap: "8px",
-                  fontSize: 14
+                  fontSize: 14,
                 }}
-                onMouseOver={(e) => e.target.style.background = WICE_COLORS.secondary}
-                onMouseOut={(e) => e.target.style.background = WICE_COLORS.primary}
+                onMouseOver={(e) =>
+                  (e.target.style.background = WICE_COLORS.secondary)
+                }
+                onMouseOut={(e) =>
+                  (e.target.style.background = WICE_COLORS.primary)
+                }
               >
-                <svg style={{ width: 16, height: 16 }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
+                <svg
+                  style={{ width: 16, height: 16 }}
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M12 4v16m8-8H4"
+                  />
                 </svg>
                 Add Row
               </button>
             </div>
 
-            <div style={{ overflowX: "auto", border: `1px solid ${WICE_COLORS.border}`, borderRadius: 8 }}>
-              <table style={{ minWidth: 1200, width: "100%", borderCollapse: "collapse" }}>
+            <div
+              style={{
+                overflowX: "auto",
+                border: `1px solid ${WICE_COLORS.border}`,
+                borderRadius: 8,
+              }}
+            >
+              <table
+                style={{
+                  minWidth: 1200,
+                  width: "100%",
+                  borderCollapse: "collapse",
+                }}
+              >
                 <thead>
-                  <tr style={{
-                    background: "linear-gradient(135deg, #005BAC 0%, #00ADEF 100%)",
-                    color: "#fff",
-                    fontSize: 12,
-                    fontWeight: 600,
-                    textTransform: "uppercase",
-                    letterSpacing: 0.5
-                  }}>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Code</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Name</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Currency</th>
+                  <tr
+                    style={{
+                      background:
+                        "linear-gradient(135deg, #005BAC 0%, #00ADEF 100%)",
+                      color: "#fff",
+                      fontSize: 12,
+                      fontWeight: 600,
+                      textTransform: "uppercase",
+                      letterSpacing: 0.5,
+                    }}
+                  >
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Item Charge Code
+                    </th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Item Charge Name
+                    </th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Currency
+                    </th>
                     <th style={{ padding: "12px", textAlign: "left" }}>20'</th>
                     <th style={{ padding: "12px", textAlign: "left" }}>40'</th>
                     <th style={{ padding: "12px", textAlign: "left" }}>45'</th>
                     <th style={{ padding: "12px", textAlign: "left" }}>LCL</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Container Type</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Container Type
+                    </th>
                     <th style={{ padding: "12px", textAlign: "left" }}>Unit</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Remarks</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Actions</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Remarks
+                    </th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Actions
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {customsRows.map((row, i) => (
-                    <tr key={i} style={{
-                      borderBottom: `1px solid ${WICE_COLORS.border}`,
-                      background: i % 2 === 0 ? "#fff" : "#F9FAFC"
-                    }}>
+                    <tr
+                      key={i}
+                      style={{
+                        borderBottom: `1px solid ${WICE_COLORS.border}`,
+                        background: i % 2 === 0 ? "#fff" : "#F9FAFC",
+                      }}
+                    >
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.code}
-                          onChange={(e) => updateCell(setCustomsRows, i, "code", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setCustomsRows,
+                              i,
+                              "code",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.name}
-                          onChange={(e) => updateCell(setCustomsRows, i, "name", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setCustomsRows,
+                              i,
+                              "name",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
-                      <td style={{ padding: "8px" }}>
-                        <input
+                      <td
+                        style={{
+                          padding: "8px",
+                          borderRight: `1px solid ${WICE_COLORS.border}`,
+                        }}
+                      >
+                        <select
                           value={row.currency}
-                          onChange={(e) => updateCell(setCustomsRows, i, "currency", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setCustomsRows,
+                              i,
+                              "currency",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
-                        />
+                        >
+                          {CURRENCIES.map((currency) => (
+                            <option key={currency} value={currency}>
+                              {currency}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
                           value={row.rates["20"]}
-                          onChange={(e) => updateRate(setCustomsRows, i, "20", e.target.value)}
+                          onChange={(e) =>
+                            updateRate(setCustomsRows, i, "20", e.target.value)
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -1858,7 +2871,7 @@ export default function SeaTriangleQuotationForm() {
                             borderRadius: 4,
                             fontSize: 13,
                             textAlign: "right",
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
@@ -1866,7 +2879,9 @@ export default function SeaTriangleQuotationForm() {
                         <input
                           type="number"
                           value={row.rates["40"]}
-                          onChange={(e) => updateRate(setCustomsRows, i, "40", e.target.value)}
+                          onChange={(e) =>
+                            updateRate(setCustomsRows, i, "40", e.target.value)
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -1874,7 +2889,7 @@ export default function SeaTriangleQuotationForm() {
                             borderRadius: 4,
                             fontSize: 13,
                             textAlign: "right",
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
@@ -1882,7 +2897,9 @@ export default function SeaTriangleQuotationForm() {
                         <input
                           type="number"
                           value={row.rates["45"]}
-                          onChange={(e) => updateRate(setCustomsRows, i, "45", e.target.value)}
+                          onChange={(e) =>
+                            updateRate(setCustomsRows, i, "45", e.target.value)
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -1890,7 +2907,7 @@ export default function SeaTriangleQuotationForm() {
                             borderRadius: 4,
                             fontSize: 13,
                             textAlign: "right",
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
@@ -1898,7 +2915,9 @@ export default function SeaTriangleQuotationForm() {
                         <input
                           type="number"
                           value={row.rates["LCL"]}
-                          onChange={(e) => updateRate(setCustomsRows, i, "LCL", e.target.value)}
+                          onChange={(e) =>
+                            updateRate(setCustomsRows, i, "LCL", e.target.value)
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -1906,49 +2925,70 @@ export default function SeaTriangleQuotationForm() {
                             borderRadius: 4,
                             fontSize: 13,
                             textAlign: "right",
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.containerType}
-                          onChange={(e) => updateCell(setCustomsRows, i, "containerType", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setCustomsRows,
+                              i,
+                              "containerType",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.unit}
-                          onChange={(e) => updateCell(setCustomsRows, i, "unit", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setCustomsRows,
+                              i,
+                              "unit",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.remarks || ""}
-                          onChange={(e) => updateCell(setCustomsRows, i, "remarks", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setCustomsRows,
+                              i,
+                              "remarks",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                           placeholder="Remarks"
                         />
@@ -1959,13 +2999,20 @@ export default function SeaTriangleQuotationForm() {
                           onClick={() => removeRow(setCustomsRows, i)}
                           disabled={customsRows.length === 1}
                           style={{
-                            background: customsRows.length === 1 ? "#f5f5f5" : "#fff",
-                            color: customsRows.length === 1 ? "#999" : WICE_COLORS.error,
+                            background:
+                              customsRows.length === 1 ? "#f5f5f5" : "#fff",
+                            color:
+                              customsRows.length === 1
+                                ? "#999"
+                                : WICE_COLORS.error,
                             border: `1px solid ${customsRows.length === 1 ? "#ddd" : WICE_COLORS.error}`,
                             padding: "4px 12px",
                             borderRadius: 4,
-                            cursor: customsRows.length === 1 ? "not-allowed" : "pointer",
-                            fontSize: 13
+                            cursor:
+                              customsRows.length === 1
+                                ? "not-allowed"
+                                : "pointer",
+                            fontSize: 13,
                           }}
                         >
                           Remove
@@ -1980,18 +3027,22 @@ export default function SeaTriangleQuotationForm() {
 
           {/* Transport Charge Table */}
           <div style={{ marginBottom: 32 }}>
-            <div style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: 16
-            }}>
-              <h3 style={{
-                color: WICE_COLORS.primary,
-                fontWeight: 600,
-                fontSize: 20,
-                margin: 0
-              }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: 16,
+              }}
+            >
+              <h3
+                style={{
+                  color: WICE_COLORS.primary,
+                  fontWeight: 600,
+                  fontSize: 20,
+                  margin: 0,
+                }}
+              >
                 4) Transport Charge
               </h3>
               <button
@@ -2008,160 +3059,336 @@ export default function SeaTriangleQuotationForm() {
                   display: "flex",
                   alignItems: "center",
                   gap: "8px",
-                  fontSize: 14
+                  fontSize: 14,
                 }}
-                onMouseOver={(e) => e.target.style.background = WICE_COLORS.secondary}
-                onMouseOut={(e) => e.target.style.background = WICE_COLORS.primary}
+                onMouseOver={(e) =>
+                  (e.target.style.background = WICE_COLORS.secondary)
+                }
+                onMouseOut={(e) =>
+                  (e.target.style.background = WICE_COLORS.primary)
+                }
               >
-                <svg style={{ width: 16, height: 16 }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
+                <svg
+                  style={{ width: 16, height: 16 }}
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M12 4v16m8-8H4"
+                  />
                 </svg>
                 Add Row
               </button>
             </div>
 
-            <div style={{ overflowX: "auto", border: `1px solid ${WICE_COLORS.border}`, borderRadius: 8 }}>
-              <table style={{ minWidth: 1600, width: "100%", borderCollapse: "collapse" }}>
+            <div
+              style={{
+                overflowX: "auto",
+                border: `1px solid ${WICE_COLORS.border}`,
+                borderRadius: 8,
+              }}
+            >
+              <table
+                style={{
+                  minWidth: 1600,
+                  width: "100%",
+                  borderCollapse: "collapse",
+                }}
+              >
                 <thead>
-                  <tr style={{
-                    background: "linear-gradient(135deg, #005BAC 0%, #00ADEF 100%)",
-                    color: "#fff",
-                    fontSize: 12,
-                    fontWeight: 600,
-                    textTransform: "uppercase",
-                    letterSpacing: 0.5
-                  }}>
-                    <th rowSpan={2} style={{ padding: "12px", textAlign: "left" }}>Item Charge Code</th>
-                    <th rowSpan={2} style={{ padding: "12px", textAlign: "left" }}>Item Charge Name</th>
-                    <th colSpan={2} style={{ padding: "12px", textAlign: "center" }}>Origin</th>
-                    <th colSpan={2} style={{ padding: "12px", textAlign: "center" }}>Destination</th>
-                    <th rowSpan={2} style={{ padding: "12px", textAlign: "left" }}>Currency</th>
-                    <th rowSpan={2} style={{ padding: "12px", textAlign: "left" }}>4 Wheels</th>
-                    <th rowSpan={2} style={{ padding: "12px", textAlign: "left" }}>6 Wheels</th>
-                    <th rowSpan={2} style={{ padding: "12px", textAlign: "left" }}>10 Wheels</th>
-                    <th colSpan={2} style={{ padding: "12px", textAlign: "center" }}>Trailer</th>
-                    <th rowSpan={2} style={{ padding: "12px", textAlign: "left" }}>Container Type</th>
-                    <th rowSpan={2} style={{ padding: "12px", textAlign: "left" }}>Unit</th>
-                    <th rowSpan={2} style={{ padding: "12px", textAlign: "left" }}>Remarks</th>
-                    <th rowSpan={2} style={{ padding: "12px", textAlign: "left" }}>Actions</th>
+                  <tr
+                    style={{
+                      background:
+                        "linear-gradient(135deg, #005BAC 0%, #00ADEF 100%)",
+                      color: "#fff",
+                      fontSize: 12,
+                      fontWeight: 600,
+                      textTransform: "uppercase",
+                      letterSpacing: 0.5,
+                    }}
+                  >
+                    <th
+                      rowSpan={2}
+                      style={{ padding: "12px", textAlign: "left" }}
+                    >
+                      Item Charge Code
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{ padding: "12px", textAlign: "left" }}
+                    >
+                      Item Charge Name
+                    </th>
+                    <th
+                      colSpan={2}
+                      style={{ padding: "12px", textAlign: "center" }}
+                    >
+                      Origin
+                    </th>
+                    <th
+                      colSpan={2}
+                      style={{ padding: "12px", textAlign: "center" }}
+                    >
+                      Destination
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{ padding: "12px", textAlign: "left" }}
+                    >
+                      Currency
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{ padding: "12px", textAlign: "left" }}
+                    >
+                      4 Wheels
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{ padding: "12px", textAlign: "left" }}
+                    >
+                      6 Wheels
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{ padding: "12px", textAlign: "left" }}
+                    >
+                      10 Wheels
+                    </th>
+                    <th
+                      colSpan={2}
+                      style={{ padding: "12px", textAlign: "center" }}
+                    >
+                      Trailer
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{ padding: "12px", textAlign: "left" }}
+                    >
+                      Container Type
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{ padding: "12px", textAlign: "left" }}
+                    >
+                      Unit
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{ padding: "12px", textAlign: "left" }}
+                    >
+                      Remarks
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{ padding: "12px", textAlign: "left" }}
+                    >
+                      Actions
+                    </th>
                   </tr>
                   <tr>
-                    <th style={{ padding: "8px 12px", textAlign: "center" }}>Origin City (Pick up)</th>
-                    <th style={{ padding: "8px 12px", textAlign: "center" }}>Place of receive (Address)</th>
-                    <th style={{ padding: "8px 12px", textAlign: "center" }}>Destination City (Delivery)</th>
-                    <th style={{ padding: "8px 12px", textAlign: "center" }}>Place of Delivery (Address)</th>
-                    <th style={{ padding: "8px 12px", textAlign: "center" }}>20'</th>
-                    <th style={{ padding: "8px 12px", textAlign: "center" }}>40'</th>
+                    <th style={{ padding: "8px 12px", textAlign: "center" }}>
+                      Origin City (Pick up)
+                    </th>
+                    <th style={{ padding: "8px 12px", textAlign: "center" }}>
+                      Place of receive (Address)
+                    </th>
+                    <th style={{ padding: "8px 12px", textAlign: "center" }}>
+                      Destination City (Delivery)
+                    </th>
+                    <th style={{ padding: "8px 12px", textAlign: "center" }}>
+                      Place of Delivery (Address)
+                    </th>
+                    <th style={{ padding: "8px 12px", textAlign: "center" }}>
+                      20'
+                    </th>
+                    <th style={{ padding: "8px 12px", textAlign: "center" }}>
+                      40'
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {transportRows.map((row, i) => (
-                    <tr key={i} style={{
-                      borderBottom: `1px solid ${WICE_COLORS.border}`,
-                      background: i % 2 === 0 ? "#fff" : "#F9FAFC"
-                    }}>
+                    <tr
+                      key={i}
+                      style={{
+                        borderBottom: `1px solid ${WICE_COLORS.border}`,
+                        background: i % 2 === 0 ? "#fff" : "#F9FAFC",
+                      }}
+                    >
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.code}
-                          onChange={(e) => updateCell(setTransportRows, i, "code", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setTransportRows,
+                              i,
+                              "code",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.name}
-                          onChange={(e) => updateCell(setTransportRows, i, "name", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setTransportRows,
+                              i,
+                              "name",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.originCity}
-                          onChange={(e) => updateCell(setTransportRows, i, "originCity", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setTransportRows,
+                              i,
+                              "originCity",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.pickupAddress}
-                          onChange={(e) => updateCell(setTransportRows, i, "pickupAddress", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setTransportRows,
+                              i,
+                              "pickupAddress",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.destinationCity}
-                          onChange={(e) => updateCell(setTransportRows, i, "destinationCity", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setTransportRows,
+                              i,
+                              "destinationCity",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.deliveryAddress}
-                          onChange={(e) => updateCell(setTransportRows, i, "deliveryAddress", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setTransportRows,
+                              i,
+                              "deliveryAddress",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
-                      <td style={{ padding: "8px" }}>
-                        <input
+                      <td
+                        style={{
+                          padding: "8px",
+                          borderRight: `1px solid ${WICE_COLORS.border}`,
+                        }}
+                      >
+                        <select
                           value={row.currency}
-                          onChange={(e) => updateCell(setTransportRows, i, "currency", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setTransportRows,
+                              i,
+                              "currency",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
-                        />
+                        >
+                          {CURRENCIES.map((currency) => (
+                            <option key={currency} value={currency}>
+                              {currency}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.wheels4}
-                          onChange={(e) => updateCell(setTransportRows, i, "wheels4", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setTransportRows,
+                              i,
+                              "wheels4",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -2169,14 +3396,21 @@ export default function SeaTriangleQuotationForm() {
                             borderRadius: 4,
                             fontSize: 13,
                             textAlign: "right",
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.wheels6}
-                          onChange={(e) => updateCell(setTransportRows, i, "wheels6", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setTransportRows,
+                              i,
+                              "wheels6",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -2184,14 +3418,21 @@ export default function SeaTriangleQuotationForm() {
                             borderRadius: 4,
                             fontSize: 13,
                             textAlign: "right",
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.wheels10}
-                          onChange={(e) => updateCell(setTransportRows, i, "wheels10", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setTransportRows,
+                              i,
+                              "wheels10",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -2199,14 +3440,21 @@ export default function SeaTriangleQuotationForm() {
                             borderRadius: 4,
                             fontSize: 13,
                             textAlign: "right",
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.trailer20}
-                          onChange={(e) => updateCell(setTransportRows, i, "trailer20", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setTransportRows,
+                              i,
+                              "trailer20",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -2214,14 +3462,21 @@ export default function SeaTriangleQuotationForm() {
                             borderRadius: 4,
                             fontSize: 13,
                             textAlign: "right",
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.trailer40}
-                          onChange={(e) => updateCell(setTransportRows, i, "trailer40", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setTransportRows,
+                              i,
+                              "trailer40",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -2229,49 +3484,70 @@ export default function SeaTriangleQuotationForm() {
                             borderRadius: 4,
                             fontSize: 13,
                             textAlign: "right",
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.containerType}
-                          onChange={(e) => updateCell(setTransportRows, i, "containerType", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setTransportRows,
+                              i,
+                              "containerType",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.unit}
-                          onChange={(e) => updateCell(setTransportRows, i, "unit", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setTransportRows,
+                              i,
+                              "unit",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.remarks || ""}
-                          onChange={(e) => updateCell(setTransportRows, i, "remarks", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setTransportRows,
+                              i,
+                              "remarks",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                           placeholder="Remarks"
                         />
@@ -2282,13 +3558,20 @@ export default function SeaTriangleQuotationForm() {
                           onClick={() => removeRow(setTransportRows, i)}
                           disabled={transportRows.length === 1}
                           style={{
-                            background: transportRows.length === 1 ? "#f5f5f5" : "#fff",
-                            color: transportRows.length === 1 ? "#999" : WICE_COLORS.error,
+                            background:
+                              transportRows.length === 1 ? "#f5f5f5" : "#fff",
+                            color:
+                              transportRows.length === 1
+                                ? "#999"
+                                : WICE_COLORS.error,
                             border: `1px solid ${transportRows.length === 1 ? "#ddd" : WICE_COLORS.error}`,
                             padding: "4px 12px",
                             borderRadius: 4,
-                            cursor: transportRows.length === 1 ? "not-allowed" : "pointer",
-                            fontSize: 13
+                            cursor:
+                              transportRows.length === 1
+                                ? "not-allowed"
+                                : "pointer",
+                            fontSize: 13,
                           }}
                         >
                           Remove
@@ -2301,38 +3584,52 @@ export default function SeaTriangleQuotationForm() {
             </div>
 
             {/* Transport Charge Notes */}
-            <div style={{
-              marginTop: 16,
-              padding: 16,
-              background: "#F8FBFF",
-              border: `1px solid ${WICE_COLORS.border}`,
-              borderRadius: 8,
-              fontSize: 14
-            }}>
-              <div style={{ fontWeight: 600, marginBottom: 8, color: WICE_COLORS.primary }}>
+            <div
+              style={{
+                marginTop: 16,
+                padding: 16,
+                background: "#F8FBFF",
+                border: `1px solid ${WICE_COLORS.border}`,
+                borderRadius: 8,
+                fontSize: 14,
+              }}
+            >
+              <div
+                style={{
+                  fontWeight: 600,
+                  marginBottom: 8,
+                  color: WICE_COLORS.primary,
+                }}
+              >
                 If Any:
               </div>
               <div style={{ marginBottom: 4 }}>Chassis Detention</div>
               <div>
-                *** Exclude any customs inspection, inspection for lift on/off and any additional charges if incurred which will be advised case by case or as per official receipt***
+                *** Exclude any customs inspection, inspection for lift on/off
+                and any additional charges if incurred which will be advised
+                case by case or as per official receipt***
               </div>
             </div>
           </div>
 
           {/* Others Charge Table */}
           <div style={{ marginBottom: 32 }}>
-            <div style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: 16
-            }}>
-              <h3 style={{
-                color: WICE_COLORS.primary,
-                fontWeight: 600,
-                fontSize: 20,
-                margin: 0
-              }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: 16,
+              }}
+            >
+              <h3
+                style={{
+                  color: WICE_COLORS.primary,
+                  fontWeight: 600,
+                  fontSize: 20,
+                  margin: 0,
+                }}
+              >
                 5) Others Charge
               </h3>
               <button
@@ -2349,95 +3646,163 @@ export default function SeaTriangleQuotationForm() {
                   display: "flex",
                   alignItems: "center",
                   gap: "8px",
-                  fontSize: 14
+                  fontSize: 14,
                 }}
-                onMouseOver={(e) => e.target.style.background = WICE_COLORS.secondary}
-                onMouseOut={(e) => e.target.style.background = WICE_COLORS.primary}
+                onMouseOver={(e) =>
+                  (e.target.style.background = WICE_COLORS.secondary)
+                }
+                onMouseOut={(e) =>
+                  (e.target.style.background = WICE_COLORS.primary)
+                }
               >
-                <svg style={{ width: 16, height: 16 }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
+                <svg
+                  style={{ width: 16, height: 16 }}
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M12 4v16m8-8H4"
+                  />
                 </svg>
                 Add Row
               </button>
             </div>
 
-            <div style={{ overflowX: "auto", border: `1px solid ${WICE_COLORS.border}`, borderRadius: 8 }}>
-              <table style={{ minWidth: 1200, width: "100%", borderCollapse: "collapse" }}>
+            <div
+              style={{
+                overflowX: "auto",
+                border: `1px solid ${WICE_COLORS.border}`,
+                borderRadius: 8,
+              }}
+            >
+              <table
+                style={{
+                  minWidth: 1200,
+                  width: "100%",
+                  borderCollapse: "collapse",
+                }}
+              >
                 <thead>
-                  <tr style={{
-                    background: "linear-gradient(135deg, #005BAC 0%, #00ADEF 100%)",
-                    color: "#fff",
-                    fontSize: 12,
-                    fontWeight: 600,
-                    textTransform: "uppercase",
-                    letterSpacing: 0.5
-                  }}>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Code</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Name</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Currency</th>
+                  <tr
+                    style={{
+                      background:
+                        "linear-gradient(135deg, #005BAC 0%, #00ADEF 100%)",
+                      color: "#fff",
+                      fontSize: 12,
+                      fontWeight: 600,
+                      textTransform: "uppercase",
+                      letterSpacing: 0.5,
+                    }}
+                  >
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Item Charge Code
+                    </th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Item Charge Name
+                    </th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Currency
+                    </th>
                     <th style={{ padding: "12px", textAlign: "left" }}>20'</th>
                     <th style={{ padding: "12px", textAlign: "left" }}>40'</th>
                     <th style={{ padding: "12px", textAlign: "left" }}>45'</th>
                     <th style={{ padding: "12px", textAlign: "left" }}>LCL</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Container Type</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Container Type
+                    </th>
                     <th style={{ padding: "12px", textAlign: "left" }}>Unit</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Remarks</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Actions</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Remarks
+                    </th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Actions
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {otherRows.map((row, i) => (
-                    <tr key={i} style={{
-                      borderBottom: `1px solid ${WICE_COLORS.border}`,
-                      background: i % 2 === 0 ? "#fff" : "#F9FAFC"
-                    }}>
+                    <tr
+                      key={i}
+                      style={{
+                        borderBottom: `1px solid ${WICE_COLORS.border}`,
+                        background: i % 2 === 0 ? "#fff" : "#F9FAFC",
+                      }}
+                    >
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.code}
-                          onChange={(e) => updateCell(setOtherRows, i, "code", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(setOtherRows, i, "code", e.target.value)
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.name}
-                          onChange={(e) => updateCell(setOtherRows, i, "name", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(setOtherRows, i, "name", e.target.value)
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
-                      <td style={{ padding: "8px" }}>
-                        <input
+                      <td
+                        style={{
+                          padding: "8px",
+                          borderRight: `1px solid ${WICE_COLORS.border}`,
+                        }}
+                      >
+                        <select
                           value={row.currency}
-                          onChange={(e) => updateCell(setOtherRows, i, "currency", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setOtherRows,
+                              i,
+                              "currency",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
-                        />
+                        >
+                          {CURRENCIES.map((currency) => (
+                            <option key={currency} value={currency}>
+                              {currency}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
                           value={row.rates["20"]}
-                          onChange={(e) => updateRate(setOtherRows, i, "20", e.target.value)}
+                          onChange={(e) =>
+                            updateRate(setOtherRows, i, "20", e.target.value)
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -2445,7 +3810,7 @@ export default function SeaTriangleQuotationForm() {
                             borderRadius: 4,
                             fontSize: 13,
                             textAlign: "right",
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
@@ -2453,7 +3818,9 @@ export default function SeaTriangleQuotationForm() {
                         <input
                           type="number"
                           value={row.rates["40"]}
-                          onChange={(e) => updateRate(setOtherRows, i, "40", e.target.value)}
+                          onChange={(e) =>
+                            updateRate(setOtherRows, i, "40", e.target.value)
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -2461,7 +3828,7 @@ export default function SeaTriangleQuotationForm() {
                             borderRadius: 4,
                             fontSize: 13,
                             textAlign: "right",
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
@@ -2469,7 +3836,9 @@ export default function SeaTriangleQuotationForm() {
                         <input
                           type="number"
                           value={row.rates["45"]}
-                          onChange={(e) => updateRate(setOtherRows, i, "45", e.target.value)}
+                          onChange={(e) =>
+                            updateRate(setOtherRows, i, "45", e.target.value)
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -2477,7 +3846,7 @@ export default function SeaTriangleQuotationForm() {
                             borderRadius: 4,
                             fontSize: 13,
                             textAlign: "right",
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
@@ -2485,7 +3854,9 @@ export default function SeaTriangleQuotationForm() {
                         <input
                           type="number"
                           value={row.rates["LCL"]}
-                          onChange={(e) => updateRate(setOtherRows, i, "LCL", e.target.value)}
+                          onChange={(e) =>
+                            updateRate(setOtherRows, i, "LCL", e.target.value)
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -2493,21 +3864,28 @@ export default function SeaTriangleQuotationForm() {
                             borderRadius: 4,
                             fontSize: 13,
                             textAlign: "right",
-                            background: "#fff"
+                            background: "#fff",
                           }}
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.containerType || ""}
-                          onChange={(e) => updateCell(setOtherRows, i, "containerType", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setOtherRows,
+                              i,
+                              "containerType",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                           placeholder="Container Type"
                         />
@@ -2515,14 +3893,16 @@ export default function SeaTriangleQuotationForm() {
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.unit || ""}
-                          onChange={(e) => updateCell(setOtherRows, i, "unit", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(setOtherRows, i, "unit", e.target.value)
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                           placeholder="Unit"
                         />
@@ -2530,14 +3910,21 @@ export default function SeaTriangleQuotationForm() {
                       <td style={{ padding: "8px" }}>
                         <input
                           value={row.remarks || ""}
-                          onChange={(e) => updateCell(setOtherRows, i, "remarks", e.target.value)}
+                          onChange={(e) =>
+                            updateCell(
+                              setOtherRows,
+                              i,
+                              "remarks",
+                              e.target.value,
+                            )
+                          }
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff"
+                            background: "#fff",
                           }}
                           placeholder="Remarks"
                         />
@@ -2548,13 +3935,20 @@ export default function SeaTriangleQuotationForm() {
                           onClick={() => removeRow(setOtherRows, i)}
                           disabled={otherRows.length === 1}
                           style={{
-                            background: otherRows.length === 1 ? "#f5f5f5" : "#fff",
-                            color: otherRows.length === 1 ? "#999" : WICE_COLORS.error,
+                            background:
+                              otherRows.length === 1 ? "#f5f5f5" : "#fff",
+                            color:
+                              otherRows.length === 1
+                                ? "#999"
+                                : WICE_COLORS.error,
                             border: `1px solid ${otherRows.length === 1 ? "#ddd" : WICE_COLORS.error}`,
                             padding: "4px 12px",
                             borderRadius: 4,
-                            cursor: otherRows.length === 1 ? "not-allowed" : "pointer",
-                            fontSize: 13
+                            cursor:
+                              otherRows.length === 1
+                                ? "not-allowed"
+                                : "pointer",
+                            fontSize: 13,
                           }}
                         >
                           Remove
@@ -2568,48 +3962,66 @@ export default function SeaTriangleQuotationForm() {
           </div>
 
           {/* Footer Section */}
-          <div style={{
-            border: `1px solid ${WICE_COLORS.border}`,
-            borderRadius: 12,
-            padding: 24,
-            marginBottom: 32,
-            background: "#F8FBFF"
-          }}>
+          <div
+            style={{
+              border: `1px solid ${WICE_COLORS.border}`,
+              borderRadius: 12,
+              padding: 24,
+              marginBottom: 32,
+              background: "#F8FBFF",
+            }}
+          >
             <div style={{ marginBottom: 24 }}>
-              <div style={{ display: "flex", alignItems: "center", marginBottom: 16 }}>
-                <span style={{
-                  fontWeight: 600,
-                  color: WICE_COLORS.primary,
-                  marginRight: 12,
-                  fontSize: 16
-                }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  marginBottom: 16,
+                }}
+              >
+                <span
+                  style={{
+                    fontWeight: 600,
+                    color: WICE_COLORS.primary,
+                    marginRight: 12,
+                    fontSize: 16,
+                  }}
+                >
                   Credit Term:
                 </span>
-                <input
-                  type="number"
+                <select
                   value={creditTermDays}
                   onChange={(e) => setCreditTermDays(e.target.value)}
                   style={{
-                    width: 80,
+                    width: 100,
                     padding: "8px 12px",
                     border: `1px solid ${WICE_COLORS.border}`,
                     borderRadius: 6,
                     marginRight: 8,
                     fontSize: 14,
-                    background: "#FFF8E1"
+                    background: "#FFF8E1",
                   }}
-                  min={0}
-                />
-                <span style={{ color: WICE_COLORS.text, fontSize: 14 }}>Days</span>
+                >
+                  {Array.from({ length: 100 }, (_, i) => i + 1).map((num) => (
+                    <option key={num} value={num}>
+                      {num}
+                    </option>
+                  ))}
+                </select>
+                <span style={{ color: WICE_COLORS.text, fontSize: 14 }}>
+                  Days
+                </span>
               </div>
 
               <div style={{ marginBottom: 16 }}>
-                <div style={{
-                  fontWeight: 600,
-                  color: WICE_COLORS.primary,
-                  marginBottom: 8,
-                  fontSize: 16
-                }}>
+                <div
+                  style={{
+                    fontWeight: 600,
+                    color: WICE_COLORS.primary,
+                    marginBottom: 8,
+                    fontSize: 16,
+                  }}
+                >
                   Footer Remark:
                 </div>
                 <textarea
@@ -2623,41 +4035,47 @@ export default function SeaTriangleQuotationForm() {
                     fontSize: 14,
                     background: "#fff",
                     minHeight: 80,
-                    resize: "vertical"
+                    resize: "vertical",
                   }}
                   rows={2}
                 />
               </div>
 
-              <div style={{
-                background: "#F4F8FB",
-                border: `1px solid ${WICE_COLORS.border}`,
-                borderRadius: 8,
-                padding: 16,
-                fontSize: 14,
-                color: WICE_COLORS.text,
-                lineHeight: 1.6
-              }}>
-                Hope the above offer is of interest to you and should you have any
-                inquiry, please feel free to contact us. Look forward to serving you
-                soon.
+              <div
+                style={{
+                  background: "#F4F8FB",
+                  border: `1px solid ${WICE_COLORS.border}`,
+                  borderRadius: 8,
+                  padding: 16,
+                  fontSize: 14,
+                  color: WICE_COLORS.text,
+                  lineHeight: 1.6,
+                }}
+              >
+                Hope the above offer is of interest to you and should you have
+                any inquiry, please feel free to contact us. Look forward to
+                serving you soon.
               </div>
             </div>
 
-            <div style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: 32,
-              borderTop: `1px solid ${WICE_COLORS.border}`,
-              paddingTop: 24
-            }}>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: 32,
+                borderTop: `1px solid ${WICE_COLORS.border}`,
+                paddingTop: 24,
+              }}
+            >
               <div>
-                <div style={{
-                  fontWeight: 600,
-                  color: WICE_COLORS.primary,
-                  marginBottom: 16,
-                  fontSize: 16
-                }}>
+                <div
+                  style={{
+                    fontWeight: 600,
+                    color: WICE_COLORS.primary,
+                    marginBottom: 16,
+                    fontSize: 16,
+                  }}
+                >
                   Proposed by
                 </div>
                 <div style={{ marginBottom: 12 }}>
@@ -2676,7 +4094,7 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   />
                 </div>
@@ -2696,7 +4114,7 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   />
                 </div>
@@ -2716,7 +4134,7 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   />
                 </div>
@@ -2736,7 +4154,7 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   />
                 </div>
@@ -2756,19 +4174,21 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   />
                 </div>
               </div>
 
               <div>
-                <div style={{
-                  fontWeight: 600,
-                  color: WICE_COLORS.primary,
-                  marginBottom: 16,
-                  fontSize: 16
-                }}>
+                <div
+                  style={{
+                    fontWeight: 600,
+                    color: WICE_COLORS.primary,
+                    marginBottom: 16,
+                    fontSize: 16,
+                  }}
+                >
                   Approved by
                 </div>
                 <div style={{ marginBottom: 12 }}>
@@ -2787,7 +4207,7 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   />
                 </div>
@@ -2807,7 +4227,7 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   />
                 </div>
@@ -2827,7 +4247,7 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   />
                 </div>
@@ -2847,7 +4267,7 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   />
                 </div>
@@ -2867,7 +4287,7 @@ export default function SeaTriangleQuotationForm() {
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff"
+                      background: "#fff",
                     }}
                   />
                 </div>
@@ -2881,7 +4301,9 @@ export default function SeaTriangleQuotationForm() {
               type="submit"
               disabled={loading}
               style={{
-                background: loading ? "#ccc" : "linear-gradient(135deg, #005BAC 0%, #00ADEF 100%)",
+                background: loading
+                  ? "#ccc"
+                  : "linear-gradient(135deg, #005BAC 0%, #00ADEF 100%)",
                 color: "#fff",
                 border: "none",
                 padding: "16px 48px",
@@ -2891,20 +4313,57 @@ export default function SeaTriangleQuotationForm() {
                 cursor: loading ? "not-allowed" : "pointer",
                 transition: "all 0.3s",
                 minWidth: 200,
-                letterSpacing: 0.5
+                letterSpacing: 0.5,
               }}
-              onMouseOver={(e) => !loading && (e.target.style.transform = "translateY(-2px)", e.target.style.boxShadow = "0 8px 25px rgba(0, 91, 172, 0.3)")}
-              onMouseOut={(e) => !loading && (e.target.style.transform = "translateY(0)", e.target.style.boxShadow = "none")}
+              onMouseOver={(e) =>
+                !loading &&
+                ((e.target.style.transform = "translateY(-2px)"),
+                (e.target.style.boxShadow = "0 8px 25px rgba(0, 91, 172, 0.3)"))
+              }
+              onMouseOut={(e) =>
+                !loading &&
+                ((e.target.style.transform = "translateY(0)"),
+                (e.target.style.boxShadow = "none"))
+              }
             >
               {loading ? (
-                <span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
-                  <svg style={{ width: 20, height: 20, animation: "spin 1s linear infinite" }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <circle style={{ opacity: 0.25 }} cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path style={{ opacity: 0.75 }} fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                <span
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: "8px",
+                  }}
+                >
+                  <svg
+                    style={{
+                      width: 20,
+                      height: 20,
+                      animation: "spin 1s linear infinite",
+                    }}
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <circle
+                      style={{ opacity: 0.25 }}
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    ></circle>
+                    <path
+                      style={{ opacity: 0.75 }}
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                    ></path>
                   </svg>
                   Saving...
                 </span>
-              ) : "Create Quotation"}
+              ) : (
+                "Create Quotation"
+              )}
             </button>
           </div>
         </form>
