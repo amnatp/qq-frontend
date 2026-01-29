@@ -1,8 +1,19 @@
 
-
 import QuotationHeader from "../components/QuotationHeader";
 import React, { useState } from "react";
 import { getToken } from "../auth";
+
+// Wice Logistics color palette and font
+const WICE_COLORS = {
+  primary: "#005BAC",
+  secondary: "#00ADEF",
+  accent: "#F9B233",
+  background: "#F4F8FB",
+  border: "#E0E6ED",
+  text: "#222B45",
+  error: "#E53935",
+};
+const FONT_FAMILY = 'Inter, "Segoe UI", Arial, sans-serif';
 
 const emptyHeader = {
   dateOfIssue: "",
@@ -120,9 +131,40 @@ export default function AirExportQuotationPage() {
   const updateRow = (rows, setRows, idx, field, value) => setRows(rows.map((row, i) => i === idx ? { ...row, [field]: value } : row));
 
   return (
-    <form className="p-8 max-w-5xl mx-auto" onSubmit={handleSubmit}>
-      <h1 className="text-2xl font-bold mb-4">Air Export Quotation</h1>
-      <QuotationHeader header={header} setHeader={setHeader} />
+    <div
+      style={{
+        background: WICE_COLORS.background,
+        minHeight: "100vh",
+        fontFamily: FONT_FAMILY,
+        padding: "32px 0",
+      }}
+    >
+      <div
+        style={{
+          maxWidth: 1200,
+          margin: "0 auto",
+          background: "#fff",
+          borderRadius: 18,
+          boxShadow: "0 4px 24px 0 rgba(0,0,0,0.07)",
+          padding: 40,
+          border: `1px solid ${WICE_COLORS.border}`,
+        }}
+      >
+        <h1
+          style={{
+            color: WICE_COLORS.primary,
+            fontWeight: 700,
+            fontSize: 30,
+            marginBottom: 32,
+            letterSpacing: 0.5,
+            textAlign: "center",
+            fontFamily: FONT_FAMILY,
+          }}
+        >
+          Air Export Quotation Form
+        </h1>
+        <form className="max-w-full p-4" onSubmit={handleSubmit}>
+          <QuotationHeader header={header} setHeader={setHeader} />
 
       {/* Air Freight Table */}
       <div className="overflow-x-auto mb-8">
@@ -284,11 +326,74 @@ export default function AirExportQuotationPage() {
         </div>
       </div>
 
-      <button type="submit" className="px-4 py-2 bg-blue-600 text-white rounded" disabled={loading}>
-        {loading ? "Saving..." : "Create Quotation"}
-      </button>
-      {error && <div className="text-red-600 mt-2">{error}</div>}
-      {success && <div className="text-green-600 mt-2">{success}</div>}
-    </form>
+          <button
+            type="submit"
+            style={{
+              width: "100%",
+              padding: "16px 0",
+              marginTop: 32,
+              borderRadius: 10,
+              fontWeight: 700,
+              letterSpacing: 0.5,
+              fontSize: 20,
+              color: "#fff",
+              background: `linear-gradient(90deg, ${WICE_COLORS.primary} 0%, ${WICE_COLORS.secondary} 100%)`,
+              boxShadow: "0 2px 8px 0 rgba(0,91,172,0.08)",
+              border: "none",
+              cursor: loading ? "not-allowed" : "pointer",
+              fontFamily: FONT_FAMILY,
+              transition: "background 0.2s, box-shadow 0.2s",
+            }}
+            disabled={loading}
+          >
+            {loading ? "Saving..." : "Create Quotation"}
+          </button>
+          {error && <div className="text-red-600 mt-2">{error}</div>}
+          {success && <div className="text-green-600 mt-2">{success}</div>}
+        </form>
+      </div>
+      <style>{`
+        .max-w-full input,
+        .max-w-full select,
+        .max-w-full textarea {
+          font-family: ${FONT_FAMILY};
+          border: 1px solid ${WICE_COLORS.border};
+          border-radius: 7px;
+          font-size: 1rem;
+          background: #f9fbfd;
+          color: ${WICE_COLORS.text};
+          margin-bottom: 2px;
+          transition: border 0.2s;
+        }
+        .max-w-full input:focus,
+        .max-w-full select:focus,
+        .max-w-full textarea:focus {
+          border-color: ${WICE_COLORS.primary};
+          outline: none;
+        }
+        .max-w-full label {
+          color: ${WICE_COLORS.text};
+          font-weight: 500;
+          font-size: 1rem;
+          font-family: ${FONT_FAMILY};
+        }
+        .max-w-full .font-semibold {
+          color: ${WICE_COLORS.primary};
+        }
+        .max-w-full .text-red-500,
+        .max-w-full .text-red-600 {
+          color: ${WICE_COLORS.error} !important;
+        }
+        .max-w-full .bg-blue-50 {
+          background: ${WICE_COLORS.background} !important;
+        }
+        .max-w-full .border-blue-200 {
+          border-color: ${WICE_COLORS.border} !important;
+        }
+        .max-w-full .bg-blue-100 {
+          background: #eaf3fb !important;
+        }
+      `}</style>
+    </div>
   );
 }
