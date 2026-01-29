@@ -6,14 +6,44 @@ const emptyOceanRow = {
   destinationPortCode: "",
   destinationPortName: "",
   via: "",
+  placeOfReceive: "",
   currency: "USD",
-  rates: { "20": "", "40": "", "45": "", "LCL": "" }
+  rates: { "20": "", "40": "", "45": "", "LCL": "" },
+  containerType: "",
+  shippingLine: "",
+  transitTime: "",
+  freetimeDEM: "",
+  freetimeDET: "",
+  effectiveRateDate: "",
+  validityRateDate: "",
+  inquiryNo: ""
 };
 const emptyChargeRow = {
   code: "",
   name: "",
   currency: "THB",
-  rates: { "20": "", "40": "", "45": "", "LCL": "" }
+  rates: { "20": "", "40": "", "45": "", "LCL": "" },
+  containerType: "",
+  unit: "",
+  remarks: ""
+};
+
+const emptyTransportRow = {
+  code: "",
+  name: "",
+  originCity: "",
+  pickupAddress: "",
+  destinationCity: "",
+  deliveryAddress: "",
+  currency: "THB",
+  wheels4: "",
+  wheels6: "",
+  wheels10: "",
+  trailer20: "",
+  trailer40: "",
+  containerType: "",
+  unit: "",
+  remarks: ""
 };
 
 function RatesCells({ rates, onChange }) {
@@ -69,10 +99,12 @@ export default function SeaImportQuotationForm() {
     return `${hours.toString().padStart(2, '0')}.${minutes} ${ampm}`;
   }
   const [importHeader, setImportHeader] = useState({
+    dateOfIssue: "",
     timeOfIssue: getCurrentTimeString(),
     quotationNo: "",
     subQuotationNo: "",
     quotationStatus: "Pending",
+    incoterm: "",
     quotationEffective: "",
     quotationValid: "",
     shipmentType: "",
@@ -94,12 +126,16 @@ export default function SeaImportQuotationForm() {
   const [oceanRows, setOceanRows] = useState([{ ...emptyOceanRow }]);
   const [localRows, setLocalRows] = useState([{ ...emptyChargeRow }]);
   const [customsRows, setCustomsRows] = useState([{ ...emptyChargeRow }]);
+  const [transportRows, setTransportRows] = useState([{ ...emptyTransportRow }]);
   const [otherRows, setOtherRows] = useState([{ ...emptyChargeRow }]);
   const [remarksOceanFreight, setRemarksOceanFreight] = useState("");
   const [remarksLocalCharge, setRemarksLocalCharge] = useState("");
   const [remarksCustomsCharge, setRemarksCustomsCharge] = useState("");
   const [remarksOthersCharge, setRemarksOthersCharge] = useState("");
-  const [footer, setFooter] = useState({ creditTermDays: 30, proposedBy: {}, approvedBy: {} });
+  const [creditTermDays, setCreditTermDays] = useState(30);
+  const [footerRemark, setFooterRemark] = useState("");
+  const [signatureProposed, setSignatureProposed] = useState({ name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
+  const [signatureApproved, setSignatureApproved] = useState({ name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
   const [success, setSuccess] = useState("");
   const [fail, setFail] = useState("");
 
@@ -146,15 +182,15 @@ export default function SeaImportQuotationForm() {
     // Compose payload for backend
     const payload = {
       importHeader,
-      oceanFreightRows: oceanRows,
-      localChargeRows: localRows,
-      customsTransportRows: customsRows,
-      otherChargeRows: otherRows,
-      remarksOceanFreight,
-      remarksLocalCharge,
-      remarksCustomsTransport: remarksCustomsCharge,
-      remarksOtherCharge: remarksOthersCharge,
-      footer
+      oceanFreight: { rows: oceanRows, remarks: remarksOceanFreight },
+      localCharge: { rows: localRows, remarks: remarksLocalCharge },
+      customsClearance: { rows: customsRows },
+      transportCharge: { rows: transportRows, notes: remarksCustomsCharge },
+      othersCharge: { rows: otherRows },
+      creditTermDays,
+      footerRemark,
+      signatureProposed,
+      signatureApproved
     };
     try {
       const { getToken } = await import("../auth");
@@ -219,6 +255,11 @@ export default function SeaImportQuotationForm() {
           <label className="block text-xs font-semibold">Quotation Valid *</label>
           <input type="date" name="quotationValid" value={importHeader.quotationValid} onChange={e => setImportHeader(h => ({ ...h, quotationValid: e.target.value }))} className="border px-2 py-1 w-full" />
           {errors.quotationValid && <span className="text-red-500 text-xs">{errors.quotationValid}</span>}
+        </div>
+        <div>
+          <label className="block text-xs font-semibold">Incoterm *</label>
+          <input name="incoterm" value={importHeader.incoterm} onChange={e => setImportHeader(h => ({ ...h, incoterm: e.target.value }))} className="border px-2 py-1 w-full" placeholder="e.g. FOB, CIF, EXW" />
+          {errors.incoterm && <span className="text-red-500 text-xs">{errors.incoterm}</span>}
         </div>
         <div>
           <label className="block text-xs font-semibold">Shipment Type *</label>
@@ -298,48 +339,76 @@ export default function SeaImportQuotationForm() {
       </div>
       {/* Ocean Freight Table */}
       <section className="mb-6">
-        <h3 className="font-semibold text-lg mb-2">Ocean Freight Charge (Import)</h3>
+        <div className="flex justify-between items-center mb-2">
+          <h3 className="font-semibold text-lg mb-0">Ocean Freight Charge (Import)</h3>
+          <button type="button" onClick={() => addRow(setOceanRows, emptyOceanRow)} className="px-3 py-1 bg-[#1a237e] text-white rounded hover:bg-wice-accent">+ Add Row</button>
+        </div>
         <div className="overflow-x-auto">
-          <table className="w-full border border-gray-300 text-sm" style={{ tableLayout: "fixed", borderCollapse: "collapse", minWidth: 900 }}>
+          <table className="w-full border border-gray-300 text-sm" style={{ tableLayout: "fixed", borderCollapse: "collapse", minWidth: 1600 }}>
             <thead className="bg-blue-100 sticky top-0 z-10">
               <tr>
-                <th style={{ width: 100 }}>Origin Port Code</th>
-                <th style={{ width: 120 }}>Origin Port Name</th>
-                <th style={{ width: 100 }}>Destination Port Code</th>
-                <th style={{ width: 120 }}>Destination Port Name</th>
-                <th style={{ width: 80 }}>Via</th>
-                <th style={{ width: 80 }}>Currency</th>
-                <th style={{ width: 80 }}>20'</th>
-                <th style={{ width: 80 }}>40'</th>
-                <th style={{ width: 80 }}>45'</th>
-                <th style={{ width: 80 }}>LCL</th>
-                <th style={{ width: 50 }}></th>
+                <th>Origin Port Code</th>
+                <th>Origin Port Name</th>
+                <th>Destination Port Code</th>
+                <th>Destination Port Name</th>
+                <th>Via</th>
+                <th>Place of Receive</th>
+                <th>Currency</th>
+                <th>20'</th>
+                <th>40'</th>
+                <th>45'</th>
+                <th>LCL</th>
+                <th>Container Type</th>
+                <th>Shipping Line</th>
+                <th>Transit Time</th>
+                <th>DEM</th>
+                <th>DET</th>
+                <th>Effective Rate</th>
+                <th>Validity Rate</th>
+                <th>Inquiry No.</th>
+                <th>Remarks</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
               {oceanRows.map((row, i) => (
-                <OceanFreightRow
-                  key={i}
-                  row={row}
-                  canRemove={oceanRows.length > 1}
-                  onChange={(field, value) => updateCell(setOceanRows, i, field, value)}
-                  onRemove={() => removeRow(setOceanRows, i)}
-                />
+                <tr key={i}>
+                  <td><input value={row.originPortCode} onChange={e => updateCell(setOceanRows, i, "originPortCode", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.originPortName} onChange={e => updateCell(setOceanRows, i, "originPortName", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.destinationPortCode} onChange={e => updateCell(setOceanRows, i, "destinationPortCode", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.destinationPortName} onChange={e => updateCell(setOceanRows, i, "destinationPortName", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.via} onChange={e => updateCell(setOceanRows, i, "via", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.placeOfReceive} onChange={e => updateCell(setOceanRows, i, "placeOfReceive", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.currency} onChange={e => updateCell(setOceanRows, i, "currency", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input type="number" value={row.rates["20"]} onChange={e => updateCell(setOceanRows, i, "rates", { ...row.rates, "20": e.target.value })} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600 text-right" /></td>
+                  <td><input type="number" value={row.rates["40"]} onChange={e => updateCell(setOceanRows, i, "rates", { ...row.rates, "40": e.target.value })} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600 text-right" /></td>
+                  <td><input type="number" value={row.rates["45"]} onChange={e => updateCell(setOceanRows, i, "rates", { ...row.rates, "45": e.target.value })} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600 text-right" /></td>
+                  <td><input type="number" value={row.rates["LCL"]} onChange={e => updateCell(setOceanRows, i, "rates", { ...row.rates, "LCL": e.target.value })} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600 text-right" /></td>
+                  <td><input value={row.containerType} onChange={e => updateCell(setOceanRows, i, "containerType", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.shippingLine} onChange={e => updateCell(setOceanRows, i, "shippingLine", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.transitTime} onChange={e => updateCell(setOceanRows, i, "transitTime", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.freetimeDEM} onChange={e => updateCell(setOceanRows, i, "freetimeDEM", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.freetimeDET} onChange={e => updateCell(setOceanRows, i, "freetimeDET", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input type="date" value={row.effectiveRateDate} onChange={e => updateCell(setOceanRows, i, "effectiveRateDate", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input type="date" value={row.validityRateDate} onChange={e => updateCell(setOceanRows, i, "validityRateDate", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.inquiryNo} onChange={e => updateCell(setOceanRows, i, "inquiryNo", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.remarks || ''} onChange={e => updateCell(setOceanRows, i, "remarks", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" placeholder="Remarks" /></td>
+                  <td><button type="button" onClick={() => removeRow(setOceanRows, i)} disabled={oceanRows.length === 1} className="px-2 py-1 bg-red-100 text-red-600 rounded hover:bg-red-200 disabled:opacity-50">🗑</button></td>
+                </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <button type="button" onClick={() => addRow(setOceanRows, emptyOceanRow)} className="mt-2 px-3 py-1 bg-[#1a237e] text-white rounded hover:bg-wice-accent">+ Add Row</button>
-        <div className="mt-2">
-          <label className="font-semibold">Remarks:</label>
-          <textarea value={remarksOceanFreight} onChange={e => setRemarksOceanFreight(e.target.value)} className="w-full border border-blue-300 rounded px-2 py-1 mt-1" rows={2} />
-        </div>
+        {/* Add Row button moved to header */}
       </section>
       {/* Local Charge Table */}
       <section className="mb-6">
-        <h3 className="font-semibold text-lg mb-2">Local Charge</h3>
+        <div className="flex justify-between items-center mb-2">
+          <h3 className="font-semibold text-lg mb-0">Local Charge</h3>
+          <button type="button" onClick={() => addRow(setLocalRows, emptyChargeRow)} className="px-3 py-1 bg-[#1a237e] text-white rounded hover:bg-wice-accent">+ Add Row</button>
+        </div>
         <div className="overflow-x-auto">
-          <table className="w-full border border-gray-300 text-sm" style={{ tableLayout: "fixed", borderCollapse: "collapse", minWidth: 800 }}>
+          <table className="w-full border border-gray-300 text-sm" style={{ tableLayout: "fixed", borderCollapse: "collapse", minWidth: 950 }}>
             <thead className="bg-blue-100 sticky top-0 z-10">
               <tr>
                 <th style={{ width: 120 }}>Item Charge Code</th>
@@ -349,33 +418,37 @@ export default function SeaImportQuotationForm() {
                 <th style={{ width: 80 }}>40'</th>
                 <th style={{ width: 80 }}>45'</th>
                 <th style={{ width: 80 }}>LCL</th>
+                <th style={{ width: 180 }}>Remarks</th>
                 <th style={{ width: 50 }}></th>
               </tr>
             </thead>
             <tbody>
               {localRows.map((row, i) => (
-                <ChargeRow
-                  key={i}
-                  row={row}
-                  canRemove={localRows.length > 1}
-                  onChange={(field, value) => updateCell(setLocalRows, i, field, value)}
-                  onRemove={() => removeRow(setLocalRows, i)}
-                />
+                <tr key={i}>
+                  <td><input value={row.code} onChange={e => updateCell(setLocalRows, i, "code", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.name} onChange={e => updateCell(setLocalRows, i, "name", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.currency} onChange={e => updateCell(setLocalRows, i, "currency", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input type="number" value={row.rates["20"]} onChange={e => updateCell(setLocalRows, i, "rates", { ...row.rates, "20": e.target.value })} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600 text-right" /></td>
+                  <td><input type="number" value={row.rates["40"]} onChange={e => updateCell(setLocalRows, i, "rates", { ...row.rates, "40": e.target.value })} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600 text-right" /></td>
+                  <td><input type="number" value={row.rates["45"]} onChange={e => updateCell(setLocalRows, i, "rates", { ...row.rates, "45": e.target.value })} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600 text-right" /></td>
+                  <td><input type="number" value={row.rates["LCL"]} onChange={e => updateCell(setLocalRows, i, "rates", { ...row.rates, "LCL": e.target.value })} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600 text-right" /></td>
+                  <td><input value={row.remarks || ''} onChange={e => updateCell(setLocalRows, i, "remarks", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" placeholder="Remarks" /></td>
+                  <td><button type="button" onClick={() => removeRow(setLocalRows, i)} disabled={localRows.length === 1} className="px-2 py-1 bg-red-100 text-red-600 rounded hover:bg-red-200 disabled:opacity-50">🗑</button></td>
+                </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <button type="button" onClick={() => addRow(setLocalRows, emptyChargeRow)} className="mt-2 px-3 py-1 bg-[#1a237e] text-white rounded hover:bg-wice-accent">+ Add Row</button>
-        <div className="mt-2">
-          <label className="font-semibold">Remarks:</label>
-          <textarea value={remarksLocalCharge} onChange={e => setRemarksLocalCharge(e.target.value)} className="w-full border border-blue-300 rounded px-2 py-1 mt-1" rows={2} />
-        </div>
+        {/* Add Row button moved to header */}
       </section>
-      {/* Customs Broker & Transport Charge Table */}
+      {/* Customs Clearance Charge Table */}
       <section className="mb-6">
-        <h3 className="font-semibold text-lg mb-2">Customs Broker & Transport Charge</h3>
+        <div className="flex justify-between items-center mb-2">
+          <h3 className="font-semibold text-lg">Customs Clearance Charge</h3>
+          <button type="button" onClick={() => addRow(setCustomsRows, emptyChargeRow)} className="px-3 py-1 bg-[#1a237e] text-white rounded hover:bg-wice-accent">+ Add Row</button>
+        </div>
         <div className="overflow-x-auto">
-          <table className="w-full border border-gray-300 text-sm" style={{ tableLayout: "fixed", borderCollapse: "collapse", minWidth: 800 }}>
+          <table className="w-full border border-black text-sm" style={{ tableLayout: "fixed", borderCollapse: "collapse", minWidth: 1300 }}>
             <thead className="bg-blue-100 sticky top-0 z-10">
               <tr>
                 <th style={{ width: 120 }}>Item Charge Code</th>
@@ -385,33 +458,93 @@ export default function SeaImportQuotationForm() {
                 <th style={{ width: 80 }}>40'</th>
                 <th style={{ width: 80 }}>45'</th>
                 <th style={{ width: 80 }}>LCL</th>
+                <th style={{ width: 100 }}>Container Type</th>
+                <th style={{ width: 120 }}>Unit</th>
+                <th style={{ width: 180 }}>Remarks</th>
                 <th style={{ width: 50 }}></th>
               </tr>
             </thead>
             <tbody>
               {customsRows.map((row, i) => (
-                <ChargeRow
-                  key={i}
-                  row={row}
-                  canRemove={customsRows.length > 1}
-                  onChange={(field, value) => updateCell(setCustomsRows, i, field, value)}
-                  onRemove={() => removeRow(setCustomsRows, i)}
-                />
+                <tr key={i}>
+                  <td><input value={row.code} onChange={e => updateCell(setCustomsRows, i, "code", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.name} onChange={e => updateCell(setCustomsRows, i, "name", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.currency} onChange={e => updateCell(setCustomsRows, i, "currency", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input type="number" value={row.rates["20"]} onChange={e => updateCell(setCustomsRows, i, "rates", { ...row.rates, "20": e.target.value })} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600 text-right" /></td>
+                  <td><input type="number" value={row.rates["40"]} onChange={e => updateCell(setCustomsRows, i, "rates", { ...row.rates, "40": e.target.value })} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600 text-right" /></td>
+                  <td><input type="number" value={row.rates["45"]} onChange={e => updateCell(setCustomsRows, i, "rates", { ...row.rates, "45": e.target.value })} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600 text-right" /></td>
+                  <td><input type="number" value={row.rates["LCL"]} onChange={e => updateCell(setCustomsRows, i, "rates", { ...row.rates, "LCL": e.target.value })} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600 text-right" /></td>
+                  <td><input value={row.containerType} onChange={e => updateCell(setCustomsRows, i, "containerType", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.unit} onChange={e => updateCell(setCustomsRows, i, "unit", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.remarks || ''} onChange={e => updateCell(setCustomsRows, i, "remarks", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" placeholder="Remarks" /></td>
+                  <td><button type="button" onClick={() => removeRow(setCustomsRows, i)} disabled={customsRows.length === 1} className="px-2 py-1 bg-red-100 text-red-600 rounded hover:bg-red-200 disabled:opacity-50">🗑</button></td>
+                </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <button type="button" onClick={() => addRow(setCustomsRows, emptyChargeRow)} className="mt-2 px-3 py-1 bg-[#1a237e] text-white rounded hover:bg-wice-accent">+ Add Row</button>
-        <div className="mt-2">
-          <label className="font-semibold">Remarks:</label>
-          <textarea value={remarksCustomsCharge} onChange={e => setRemarksCustomsCharge(e.target.value)} className="w-full border border-blue-300 rounded px-2 py-1 mt-1" rows={2} />
+      </section>
+      {/* Transport Charge Table */}
+      <section className="mb-6">
+        <div className="flex justify-between items-center mb-2">
+          <h3 className="font-semibold text-lg">Transport Charge</h3>
+          <button type="button" onClick={() => addRow(setTransportRows, emptyTransportRow)} className="px-3 py-1 bg-[#1a237e] text-white rounded hover:bg-wice-accent">+ Add Row</button>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full border border-black text-sm" style={{ tableLayout: "fixed", borderCollapse: "collapse", minWidth: 1400 }}>
+            <thead className="bg-blue-100 sticky top-0 z-10">
+              <tr>
+                <th style={{ width: 120 }}>Item Charge Code</th>
+                <th style={{ width: 180 }}>Item Charge Name</th>
+                <th style={{ width: 120 }}>Origin City</th>
+                <th style={{ width: 180 }}>Pickup Address</th>
+                <th style={{ width: 120 }}>Destination City</th>
+                <th style={{ width: 180 }}>Delivery Address</th>
+                <th style={{ width: 80 }}>Currency</th>
+                <th style={{ width: 80 }}>4 Wheels</th>
+                <th style={{ width: 80 }}>6 Wheels</th>
+                <th style={{ width: 80 }}>10 Wheels</th>
+                <th style={{ width: 100 }}>Trailer 20'</th>
+                <th style={{ width: 100 }}>Trailer 40'</th>
+                <th style={{ width: 100 }}>Container Type</th>
+                <th style={{ width: 120 }}>Unit</th>
+                <th style={{ width: 180 }}>Remarks</th>
+                <th style={{ width: 50 }}></th>
+              </tr>
+            </thead>
+            <tbody>
+              {transportRows.map((row, i) => (
+                <tr key={i}>
+                  <td><input value={row.code} onChange={e => updateCell(setTransportRows, i, "code", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.name} onChange={e => updateCell(setTransportRows, i, "name", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.originCity} onChange={e => updateCell(setTransportRows, i, "originCity", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.pickupAddress} onChange={e => updateCell(setTransportRows, i, "pickupAddress", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.destinationCity} onChange={e => updateCell(setTransportRows, i, "destinationCity", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.deliveryAddress} onChange={e => updateCell(setTransportRows, i, "deliveryAddress", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.currency} onChange={e => updateCell(setTransportRows, i, "currency", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.wheels4} onChange={e => updateCell(setTransportRows, i, "wheels4", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.wheels6} onChange={e => updateCell(setTransportRows, i, "wheels6", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.wheels10} onChange={e => updateCell(setTransportRows, i, "wheels10", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.trailer20} onChange={e => updateCell(setTransportRows, i, "trailer20", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.trailer40} onChange={e => updateCell(setTransportRows, i, "trailer40", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.containerType} onChange={e => updateCell(setTransportRows, i, "containerType", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.unit} onChange={e => updateCell(setTransportRows, i, "unit", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.remarks || ''} onChange={e => updateCell(setTransportRows, i, "remarks", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" placeholder="Remarks" /></td>
+                  <td><button type="button" onClick={() => removeRow(setTransportRows, i)} disabled={transportRows.length === 1} className="px-2 py-1 bg-red-100 text-red-600 rounded hover:bg-red-200 disabled:opacity-50">🗑</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
       {/* Others Charge Table */}
       <section className="mb-6">
-        <h3 className="font-semibold text-lg mb-2">Others Charge</h3>
+        <div className="flex justify-between items-center mb-2">
+          <h3 className="font-semibold text-lg mb-0">Others Charge</h3>
+          <button type="button" onClick={() => addRow(setOtherRows, emptyChargeRow)} className="px-3 py-1 bg-[#1a237e] text-white rounded hover:bg-wice-accent">+ Add Row</button>
+        </div>
         <div className="overflow-x-auto">
-          <table className="w-full border border-gray-300 text-sm" style={{ tableLayout: "fixed", borderCollapse: "collapse", minWidth: 800 }}>
+          <table className="w-full border border-gray-300 text-sm" style={{ tableLayout: "fixed", borderCollapse: "collapse", minWidth: 950 }}>
             <thead className="bg-blue-100 sticky top-0 z-10">
               <tr>
                 <th style={{ width: 120 }}>Item Charge Code</th>
@@ -421,52 +554,56 @@ export default function SeaImportQuotationForm() {
                 <th style={{ width: 80 }}>40'</th>
                 <th style={{ width: 80 }}>45'</th>
                 <th style={{ width: 80 }}>LCL</th>
+                <th style={{ width: 180 }}>Remarks</th>
                 <th style={{ width: 50 }}></th>
               </tr>
             </thead>
             <tbody>
               {otherRows.map((row, i) => (
-                <ChargeRow
-                  key={i}
-                  row={row}
-                  canRemove={otherRows.length > 1}
-                  onChange={(field, value) => updateCell(setOtherRows, i, field, value)}
-                  onRemove={() => removeRow(setOtherRows, i)}
-                />
+                <tr key={i}>
+                  <td><input value={row.code} onChange={e => updateCell(setOtherRows, i, "code", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.name} onChange={e => updateCell(setOtherRows, i, "name", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input value={row.currency} onChange={e => updateCell(setOtherRows, i, "currency", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
+                  <td><input type="number" value={row.rates["20"]} onChange={e => updateCell(setOtherRows, i, "rates", { ...row.rates, "20": e.target.value })} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600 text-right" /></td>
+                  <td><input type="number" value={row.rates["40"]} onChange={e => updateCell(setOtherRows, i, "rates", { ...row.rates, "40": e.target.value })} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600 text-right" /></td>
+                  <td><input type="number" value={row.rates["45"]} onChange={e => updateCell(setOtherRows, i, "rates", { ...row.rates, "45": e.target.value })} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600 text-right" /></td>
+                  <td><input type="number" value={row.rates["LCL"]} onChange={e => updateCell(setOtherRows, i, "rates", { ...row.rates, "LCL": e.target.value })} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600 text-right" /></td>
+                  <td><input value={row.remarks || ''} onChange={e => updateCell(setOtherRows, i, "remarks", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" placeholder="Remarks" /></td>
+                  <td><button type="button" onClick={() => removeRow(setOtherRows, i)} disabled={otherRows.length === 1} className="px-2 py-1 bg-red-100 text-red-600 rounded hover:bg-red-200 disabled:opacity-50">🗑</button></td>
+                </tr>
               ))}
             </tbody>
           </table>
-        </div>
-        <button type="button" onClick={() => addRow(setOtherRows, emptyChargeRow)} className="mt-2 px-3 py-1 bg-[#1a237e] text-white rounded hover:bg-wice-accent">+ Add Row</button>
-        <div className="mt-2">
-          <label className="font-semibold">Remarks:</label>
-          <textarea value={remarksOthersCharge} onChange={e => setRemarksOthersCharge(e.target.value)} className="w-full border border-blue-300 rounded px-2 py-1 mt-1" rows={2} />
         </div>
       </section>
       {/* Footer block */}
       <section className="w-full bg-blue-50 border border-blue-200 rounded-xl p-4 mt-6 shadow">
         <div className="mb-4 flex items-center gap-4">
           <label className="font-semibold">Credit Term:</label>
-          <input type="number" name="creditTermDays" value={footer.creditTermDays || 30} onChange={e => setFooter({ ...footer, creditTermDays: e.target.value })} className="w-24 px-2 py-1 border border-blue-300 rounded" min={0} />
+          <input type="number" name="creditTermDays" value={creditTermDays} onChange={e => setCreditTermDays(e.target.value)} className="w-24 px-2 py-1 border border-blue-300 rounded" min={0} />
           <span>Days</span>
+        </div>
+        <div className="mb-4">
+          <label className="font-semibold">Footer Remark:</label>
+          <textarea name="footerRemark" value={footerRemark} onChange={e => setFooterRemark(e.target.value)} className="w-full border border-blue-300 rounded px-2 py-1 mt-1" rows={2} />
         </div>
         <p className="mb-4 text-gray-700">Hope the above offer is of interest to you and should you have any inquiry, please feel free to contact us. Look forward to serving you soon.</p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <div>
             <h4 className="font-semibold mb-2">Proposed by</h4>
-            <input name="proposedBy.name" placeholder="Name" value={footer.proposedBy?.name || ""} onChange={e => setFooter({ ...footer, proposedBy: { ...footer.proposedBy, name: e.target.value } })} className="w-full mb-1 px-2 py-1 border border-blue-300 rounded" />
-            <input name="proposedBy.company" placeholder="Company" value={footer.proposedBy?.company || ""} onChange={e => setFooter({ ...footer, proposedBy: { ...footer.proposedBy, company: e.target.value } })} className="w-full mb-1 px-2 py-1 border border-blue-300 rounded" />
-            <input name="proposedBy.phone" placeholder="Phone No." value={footer.proposedBy?.phone || ""} onChange={e => setFooter({ ...footer, proposedBy: { ...footer.proposedBy, phone: e.target.value } })} className="w-full mb-1 px-2 py-1 border border-blue-300 rounded" />
-            <input name="proposedBy.officeNo" placeholder="Office No." value={footer.proposedBy?.officeNo || ""} onChange={e => setFooter({ ...footer, proposedBy: { ...footer.proposedBy, officeNo: e.target.value } })} className="w-full mb-1 px-2 py-1 border border-blue-300 rounded" />
-            <input name="proposedBy.ext" placeholder="Ext." value={footer.proposedBy?.ext || ""} onChange={e => setFooter({ ...footer, proposedBy: { ...footer.proposedBy, ext: e.target.value } })} className="w-full px-2 py-1 border border-blue-300 rounded" />
+            <input name="proposedBy.name" placeholder="Name" value={signatureProposed.name} onChange={e => setSignatureProposed({ ...signatureProposed, name: e.target.value })} className="w-full mb-1 px-2 py-1 border border-blue-300 rounded" />
+            <input name="proposedBy.company" placeholder="Company" value={signatureProposed.company} onChange={e => setSignatureProposed({ ...signatureProposed, company: e.target.value })} className="w-full mb-1 px-2 py-1 border border-blue-300 rounded" />
+            <input name="proposedBy.phoneNo" placeholder="Phone No." value={signatureProposed.phoneNo} onChange={e => setSignatureProposed({ ...signatureProposed, phoneNo: e.target.value })} className="w-full mb-1 px-2 py-1 border border-blue-300 rounded" />
+            <input name="proposedBy.officeNo" placeholder="Office No." value={signatureProposed.officeNo} onChange={e => setSignatureProposed({ ...signatureProposed, officeNo: e.target.value })} className="w-full mb-1 px-2 py-1 border border-blue-300 rounded" />
+            <input name="proposedBy.ext" placeholder="Ext." value={signatureProposed.ext} onChange={e => setSignatureProposed({ ...signatureProposed, ext: e.target.value })} className="w-full px-2 py-1 border border-blue-300 rounded" />
           </div>
           <div>
             <h4 className="font-semibold mb-2">Approved by</h4>
-            <input name="approvedBy.name" placeholder="Name" value={footer.approvedBy?.name || ""} onChange={e => setFooter({ ...footer, approvedBy: { ...footer.approvedBy, name: e.target.value } })} className="w-full mb-1 px-2 py-1 border border-blue-300 rounded" />
-            <input name="approvedBy.company" placeholder="Company" value={footer.approvedBy?.company || ""} onChange={e => setFooter({ ...footer, approvedBy: { ...footer.approvedBy, company: e.target.value } })} className="w-full mb-1 px-2 py-1 border border-blue-300 rounded" />
-            <input name="approvedBy.phone" placeholder="Phone No." value={footer.approvedBy?.phone || ""} onChange={e => setFooter({ ...footer, approvedBy: { ...footer.approvedBy, phone: e.target.value } })} className="w-full mb-1 px-2 py-1 border border-blue-300 rounded" />
-            <input name="approvedBy.officeNo" placeholder="Office No." value={footer.approvedBy?.officeNo || ""} onChange={e => setFooter({ ...footer, approvedBy: { ...footer.approvedBy, officeNo: e.target.value } })} className="w-full mb-1 px-2 py-1 border border-blue-300 rounded" />
-            <input name="approvedBy.ext" placeholder="Ext." value={footer.approvedBy?.ext || ""} onChange={e => setFooter({ ...footer, approvedBy: { ...footer.approvedBy, ext: e.target.value } })} className="w-full px-2 py-1 border border-blue-300 rounded" />
+            <input name="approvedBy.name" placeholder="Name" value={signatureApproved.name} onChange={e => setSignatureApproved({ ...signatureApproved, name: e.target.value })} className="w-full mb-1 px-2 py-1 border border-blue-300 rounded" />
+            <input name="approvedBy.company" placeholder="Company" value={signatureApproved.company} onChange={e => setSignatureApproved({ ...signatureApproved, company: e.target.value })} className="w-full mb-1 px-2 py-1 border border-blue-300 rounded" />
+            <input name="approvedBy.phoneNo" placeholder="Phone No." value={signatureApproved.phoneNo} onChange={e => setSignatureApproved({ ...signatureApproved, phoneNo: e.target.value })} className="w-full mb-1 px-2 py-1 border border-blue-300 rounded" />
+            <input name="approvedBy.officeNo" placeholder="Office No." value={signatureApproved.officeNo} onChange={e => setSignatureApproved({ ...signatureApproved, officeNo: e.target.value })} className="w-full mb-1 px-2 py-1 border border-blue-300 rounded" />
+            <input name="approvedBy.ext" placeholder="Ext." value={signatureApproved.ext} onChange={e => setSignatureApproved({ ...signatureApproved, ext: e.target.value })} className="w-full px-2 py-1 border border-blue-300 rounded" />
           </div>
         </div>
       </section>
