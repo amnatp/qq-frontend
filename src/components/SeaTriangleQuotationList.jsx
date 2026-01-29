@@ -56,7 +56,7 @@ export default function SeaTriangleQuotationsList() {
             </button>
             <button
               className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
-              onClick={() => window.open(`/api/sea-triangle-quotations/${q._id}/download`, "_blank")}
+              onClick={() => window.open(`http://localhost:4000/api/sea-triangle-quotations/${q._id}/download`, "_blank")}
             >
               Download
             </button>
