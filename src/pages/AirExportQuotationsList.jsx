@@ -34,14 +34,32 @@ export default function AirExportQuotationsList() {
           <div className="text-lg font-bold mb-2">Quotation No: {q.airHeader?.quotationNo}</div>
           <div className="flex gap-4 mt-4">
             <Link to={`/air-export-quotations/${q._id}`} className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">View</Link>
-            <a
+            <button
               className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
-              href={`/api/air-export-quotations/${q._id}/download`}
-              target="_blank"
-              rel="noopener noreferrer"
+              onClick={async (e) => {
+                e.preventDefault();
+                const token = getToken();
+                try {
+                  const res = await fetch(`http://localhost:4000/api/air-export-quotations/${q._id}/download`, {
+                    headers: token ? { "Authorization": `Bearer ${token}` } : {}
+                  });
+                  if (!res.ok) throw new Error("Failed to download");
+                  const blob = await res.blob();
+                  const url = window.URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `AirExportQuotation_${q.airHeader?.quotationNo || q._id}.xlsx`;
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                  window.URL.revokeObjectURL(url);
+                } catch (err) {
+                  alert("Download failed: " + err.message);
+                }
+              }}
             >
               Download
-            </a>
+            </button>
           </div>
         </div>
       ))}
