@@ -89,12 +89,12 @@ export default function AirImportQuotationsList() {
 
           {/* Buttons Section */}
           <div className="flex gap-4 mt-auto pt-4 border-t">
-            <Link
+            {/* <Link
               to={`/air-import-quotations/${q._id?.$oid || q._id || q.id}`}
               className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors flex-1 text-center"
             >
               View Details
-            </Link>
+            </Link> */}
             <button
               className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition-colors flex-1 flex items-center justify-center gap-2"
               onClick={async (e) => {
