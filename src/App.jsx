@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useParams } from "react-router-dom";
 import { getToken } from "./auth";
 import { clearToken } from "./auth";
 import Login from "./Login";
@@ -24,6 +25,9 @@ import SeaTriangleQuotationPage from "./pages/SeaTriangleQuotationPage";
 import Quotations from "./pages/Quotations";
 import QuotationPreviewPage from "./components/QuotationPreviewPage";
 import SeaExportQuotationPreview from "./pages/SeaExportQuotationPreview";
+import SeaTriangleQuotationMenuPage from "./pages/SeaTriangleQuotationMenuPage";
+import SeaTriangleQuotationView from "./components/SeaTriangleQuotationView";
+// (duplicate imports removed)
 import { BrowserRouter as Router, Routes, Route, useNavigate, Link, useLocation } from "react-router-dom";
 
 const { Header, Content, Footer, Sider } = Layout;
@@ -64,6 +68,43 @@ const items = [
   getItem("Logout", "logout", <LogoutOutlined />),
 ];
 
+// Add the SeaTriangleQuotationViewWrapper component definition here (outside the main App component)
+function SeaTriangleQuotationViewWrapper() {
+  const { id } = useParams();
+  const [loading, setLoading] = useState(true);
+  const [quotation, setQuotation] = useState(null);
+
+  function handleDownload(id) {
+    axios.get(`/api/sea-triangle-quotations/${id}/excel`, { responseType: "blob" })
+      .then(res => {
+        const url = window.URL.createObjectURL(new Blob([res.data]));
+        const link = document.createElement("a");
+        link.href = url;
+        link.setAttribute("download", `SeaTriangleQuotation_${id}.xlsx`);
+        document.body.appendChild(link);
+        link.click();
+        link.parentNode.removeChild(link);
+      })
+      .catch(() => alert("Failed to download Excel file."));
+  }
+
+  useEffect(() => {
+    async function fetchQuotation() {
+      setLoading(true);
+      try {
+        const res = await axios.get(`/api/sea-triangle-quotations/${id}`);
+        setQuotation(res.data);
+      } catch (err) {
+        setQuotation(null);
+      }
+      setLoading(false);
+    }
+    fetchQuotation();
+  }, [id]);
+
+  if (loading) return <div className="p-8 text-center">Loading...</div>;
+  return <SeaTriangleQuotationView quotation={quotation} onDownload={() => handleDownload(id)} />;
+}
 
 const App = () => {
   const [collapsed, setCollapsed] = useState(false);
@@ -81,6 +122,8 @@ const App = () => {
     if (!token && location.pathname !== "/login") {
       navigate("/login");
     }
+
+    // REMOVED THE DUPLICATE IMPORTS FROM HERE
     if (token) {
       getProfile(token).then((profile) => {
         if (profile && !profile.error) setUser(profile);
@@ -143,10 +186,11 @@ const App = () => {
               <Route path="/sea-export" element={<SeaExportQuotationForm />} />
               <Route path="/sea-export-list" element={<SeaExportQuotationsList />} />
               <Route path="/sea-import" element={<SeaImportQuotationForm />} />
-              <Route path="/sea-triangle" element={<SeaTriangleQuotationPage />} />
+              <Route path="/sea-triangle" element={<SeaTriangleQuotationMenuPage />} />
               <Route path="/quotations" element={<Quotations />} />
               <Route path="/sea-export-quotations/:id" element={<SeaExportQuotationPreview />} />
               {/* Add more routes as needed */}
+              <Route path="/sea-triangle-quotation/:id" element={<SeaTriangleQuotationViewWrapper />} />
             </Routes>
           </div>
         </Content>
@@ -164,4 +208,5 @@ const AppWithRouter = () => (
     <App />
   </Router>
 );
+
 export default AppWithRouter;
