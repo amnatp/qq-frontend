@@ -16,7 +16,7 @@ import {
   ImportOutlined,
   ExportOutlined,
   SwapOutlined,
-  FileTextOutlined
+  FileTextOutlined,
 } from "@ant-design/icons";
 import { Breadcrumb, Layout, Menu, theme } from "antd";
 import SeaExportQuotationForm from "./components/SeaExportQuotationForm";
@@ -38,7 +38,14 @@ import TriangleAirFreightQuotationPage from "./pages/TriangleAirFreightQuotation
 import TriangleAirFreightQuotationsList from "./pages/TriangleAirFreightQuotationsList";
 import TriangleAirFreightQuotationPreview from "./pages/TriangleAirFreightQuotationPreview";
 // (duplicate imports removed)
-import { BrowserRouter as Router, Routes, Route, useNavigate, Link, useLocation } from "react-router-dom";
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  useNavigate,
+  Link,
+  useLocation,
+} from "react-router-dom";
 
 const { Header, Content, Footer, Sider } = Layout;
 
@@ -51,29 +58,26 @@ function getItem(label, key, icon, children) {
   };
 }
 
+
 const items = [
   getItem("Home", "home", <HomeOutlined />),
 
-  getItem("Air", "air", <CloudOutlined />, [
-    getItem("Import", "air-import", <ImportOutlined />),
-    getItem("Export", "air-export", <ExportOutlined />),
-    getItem("Triangle", "air-triangle", <SwapOutlined />),
+  getItem("Forms", "forms", <FileTextOutlined />, [
+    getItem("Sea Import Form", "sea-import-form", <ImportOutlined />),
+    getItem("Sea Export Form", "sea-export-form", <ExportOutlined />),
+    getItem("Sea Triangle Form", "sea-triangle-form", <SwapOutlined />),
+    getItem("Air Import Form", "air-import-form", <ImportOutlined />),
+    getItem("Air Export Form", "air-export-form", <ExportOutlined />),
+    getItem("Air Triangle Form", "air-triangle-form", <SwapOutlined />),
   ]),
-
-  getItem("Sea", "sea", <GlobalOutlined />, [
-    getItem("Import", "sea-import", <ImportOutlined />),
-    getItem("Export", "sea-export", <ExportOutlined />),
-    getItem("Triangle", "sea-triangle", <SwapOutlined />),
-  ]),
-  // getItem("Quotations", "quotations", <FileTextOutlined  />),
 
   getItem("Quotations", "quotations", <GlobalOutlined />, [
-    getItem("Sea Import", "sea-import", <ImportOutlined />),
-    getItem("Sea Export", "sea-export-list", <ExportOutlined />),
-    getItem("Sea Triangle", "sea-triangle", <SwapOutlined />),
-    getItem("Air Export", "air-export-list", <ExportOutlined />),
-    getItem("Air Import", "air-import-list", <ImportOutlined />),
-    getItem("Air Triangle", "air-triangle-list", <SwapOutlined />),
+    getItem("Sea Import List", "sea-import-list", <ImportOutlined />),
+    getItem("Sea Export List", "sea-export-list", <ExportOutlined />),
+    getItem("Sea Triangle List", "sea-triangle-list", <SwapOutlined />),
+    getItem("Air Import List", "air-import-list", <ImportOutlined />),
+    getItem("Air Export List", "air-export-list", <ExportOutlined />),
+    getItem("Air Triangle List", "air-triangle-list", <SwapOutlined />),
   ]),
 
   getItem("Profile", "profile", <UserOutlined />),
@@ -88,8 +92,9 @@ function SeaTriangleQuotationViewWrapper() {
   const [quotation, setQuotation] = useState(null);
 
   function handleDownload(id) {
-    axios.get(`/api/sea-triangle-quotations/${id}/excel`, { responseType: "blob" })
-      .then(res => {
+    axios
+      .get(`/api/sea-triangle-quotations/${id}/excel`, { responseType: "blob" })
+      .then((res) => {
         const url = window.URL.createObjectURL(new Blob([res.data]));
         const link = document.createElement("a");
         link.href = url;
@@ -116,7 +121,12 @@ function SeaTriangleQuotationViewWrapper() {
   }, [id]);
 
   if (loading) return <div className="p-8 text-center">Loading...</div>;
-  return <SeaTriangleQuotationView quotation={quotation} onDownload={() => handleDownload(id)} />;
+  return (
+    <SeaTriangleQuotationView
+      quotation={quotation}
+      onDownload={() => handleDownload(id)}
+    />
+  );
 }
 
 const App = () => {
@@ -155,17 +165,21 @@ const App = () => {
     const keyToRoute = {
       home: "/",
       profile: "/profile",
-      "sea-export": "/sea-export",
+      // Forms
+      "sea-import-form": "/sea-import",
+      "sea-export-form": "/sea-export",
+      "sea-triangle-form": "/sea-triangle",
+      "air-import-form": "/air-import",
+      "air-export-form": "/air-export",
+      "air-triangle-form": "/air-triangle",
+      // Lists/Quotations
+      "sea-import-list": "/sea-import-list",
       "sea-export-list": "/sea-export-list",
-      "sea-import": "/sea-import",
-      "sea-triangle": "/sea-triangle",
-      quotations: "/quotations",
-      "air-export": "/air-export",
-      "air-export-list": "/air-export-list",
-      "air-import": "/air-import",
+      "sea-triangle-list": "/sea-triangle-list",
       "air-import-list": "/air-import-list",
-      "air-triangle": "/air-triangle",
+      "air-export-list": "/air-export-list",
       "air-triangle-list": "/air-triangle-list",
+      quotations: "/quotations",
     };
     if (keyToRoute[key]) {
       navigate(keyToRoute[key]);
@@ -183,7 +197,11 @@ const App = () => {
         <div className="demo-logo-vertical" />
         <Menu
           theme="dark"
-          selectedKeys={[location.pathname === "/" ? "home" : location.pathname.replace("/", "")]} // crude mapping
+          selectedKeys={[
+            location.pathname === "/"
+              ? "home"
+              : location.pathname.replace("/", ""),
+          ]} // crude mapping
           mode="inline"
           items={items}
           onClick={handleMenuClick}
@@ -201,23 +219,63 @@ const App = () => {
           >
             <Routes>
               <Route path="/" element={<Home name={user?.name || "User"} />} />
-              <Route path="/profile" element={<Profile onLogout={handleMenuClick} />} />
+              <Route
+                path="/profile"
+                element={<Profile onLogout={handleMenuClick} />}
+              />
+              {/* Sea */}
+              <Route path="/sea-import" element={<SeaImportQuotationForm />} />
+              <Route path="/sea-import-list" element={<SeaImportQuotationsMenuPage />} />
               <Route path="/sea-export" element={<SeaExportQuotationForm />} />
               <Route path="/sea-export-list" element={<SeaExportQuotationsList />} />
-              <Route path="/sea-import" element={<SeaImportQuotationsMenuPage />} />
-              <Route path="/sea-triangle" element={<SeaTriangleQuotationMenuPage />} />
-              <Route path="/quotations" element={<Quotations />} />
-              <Route path="/sea-export-quotations/:id" element={<SeaExportQuotationPreview />} />
-              <Route path="/sea-triangle-quotation/:id" element={<SeaTriangleQuotationViewWrapper />} />
-              <Route path="/air-export" element={<AirExportQuotationPage />} />
-              <Route path="/air-export-list" element={<AirExportQuotationsList />} />
-              <Route path="/air-export-quotations/:id" element={<AirExportQuotationPreview />} />
+              <Route path="/sea-triangle" element={<SeaTriangleQuotationPage />} />
+              <Route path="/sea-triangle-list" element={<SeaTriangleQuotationMenuPage />} />
+              {/* Air */}
               <Route path="/air-import" element={<AirImportQuotationPage />} />
               <Route path="/air-import-list" element={<AirImportQuotationsList />} />
-              <Route path="/air-import-quotations/:id" element={<AirImportQuotationPreview />} />
+              <Route path="/air-export" element={<AirExportQuotationPage />} />
+              <Route path="/air-export-list" element={<AirExportQuotationsList />} />
               <Route path="/air-triangle" element={<TriangleAirFreightQuotationPage />} />
               <Route path="/air-triangle-list" element={<TriangleAirFreightQuotationsList />} />
-              <Route path="/air-triangle-quotations/:id" element={<TriangleAirFreightQuotationPreview />} />
+              <Route path="/quotations" element={<Quotations />} />
+              <Route
+                path="/sea-export-quotations/:id"
+                element={<SeaExportQuotationPreview />}
+              />
+              <Route
+                path="/sea-triangle-quotation/:id"
+                element={<SeaTriangleQuotationViewWrapper />}
+              />
+              <Route path="/air-export" element={<AirExportQuotationPage />} />
+              <Route
+                path="/air-export-list"
+                element={<AirExportQuotationsList />}
+              />
+              <Route
+                path="/air-export-quotations/:id"
+                element={<AirExportQuotationPreview />}
+              />
+              <Route path="/air-import" element={<AirImportQuotationPage />} />
+              <Route
+                path="/air-import-list"
+                element={<AirImportQuotationsList />}
+              />
+              <Route
+                path="/air-import-quotations/:id"
+                element={<AirImportQuotationPreview />}
+              />
+              <Route
+                path="/air-triangle"
+                element={<TriangleAirFreightQuotationPage />}
+              />
+              <Route
+                path="/air-triangle-list"
+                element={<TriangleAirFreightQuotationsList />}
+              />
+              <Route
+                path="/air-triangle-quotations/:id"
+                element={<TriangleAirFreightQuotationPreview />}
+              />
             </Routes>
           </div>
         </Content>
