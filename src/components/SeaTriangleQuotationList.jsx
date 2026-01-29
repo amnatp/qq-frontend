@@ -25,6 +25,17 @@ export default function SeaTriangleQuotationsList() {
       .finally(() => setLoading(false));
   }, []);
 
+  // Format date function
+  const formatDate = (dateString) => {
+    if (!dateString) return "N/A";
+    const date = new Date(dateString);
+    return date.toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  };
+
   if (loading) {
     return <div className="p-8 text-center">Loading...</div>;
   }
@@ -34,31 +45,112 @@ export default function SeaTriangleQuotationsList() {
   }
 
   if (!quotations.length) {
-    return <div className="p-8 text-center text-gray-500">No quotations found.</div>;
+    return (
+      <div className="p-8 text-center text-gray-500">No quotations found.</div>
+    );
   }
 
   return (
     <div className="p-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {quotations.map((q) => (
         <div
-          key={q._id}
-          className="bg-white rounded-xl shadow border p-6 flex flex-col items-center"
+          key={q._id?.$oid || q._id || q.id}
+          className="bg-white rounded-xl shadow border p-6 flex flex-col"
         >
-          <div className="text-lg font-bold mb-2">
-            Quotation No: {q.header?.quotationNo || q.quotationNo}
+          {/* Quotation Header */}
+          <div className="mb-6">
+            <div className="text-lg font-bold text-blue-600 mb-2">
+              {q.triangleHeader?.quotationNo || "No Quotation Number"}
+            </div>
+            <div className="text-sm text-gray-600 mb-4">
+              Customer: <span className="font-medium text-gray-800">{q.triangleHeader?.customerName || "N/A"}</span>
+            </div>
+            {/* Dates Information */}
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-gray-600">Effective Date:</span>
+                <span className="font-medium">{formatDate(q.triangleHeader?.quotationEffective)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-600">Valid Until:</span>
+                <span className="font-medium">{formatDate(q.triangleHeader?.quotationValid)}</span>
+              </div>
+            </div>
           </div>
-          <div className="flex gap-4 mt-4">
-            <button
-              className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-              onClick={() => window.location.href = `/sea-triangle-quotations/${q._id}`}
+
+          {/* Status Badge */}
+          {q.triangleHeader?.quotationStatus && (
+            <div className="mb-6">
+              <span
+                className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${
+                  q.triangleHeader.quotationStatus === "Confirmed"
+                    ? "bg-green-100 text-green-800"
+                    : q.triangleHeader.quotationStatus === "Pending"
+                    ? "bg-yellow-100 text-yellow-800"
+                    : "bg-gray-100 text-gray-800"
+                }`}
+              >
+                {q.triangleHeader.quotationStatus}
+              </span>
+            </div>
+          )}
+
+          {/* Buttons Section */}
+          <div className="flex gap-4 mt-auto pt-4 border-t">
+            {/* <button
+              className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors flex-1"
+              onClick={() =>
+                (window.location.href = `/sea-triangle-quotations/${
+                  q._id?.$oid || q._id || q.id
+                }`)
+              }
             >
-              View
-            </button>
+              View Details
+            </button> */}
             <button
-              className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
-              onClick={() => window.open(`http://localhost:4000/api/sea-triangle-quotations/${q._id}/download`, "_blank")}
+              className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition-colors flex-1 flex items-center justify-center gap-2"
+              onClick={async () => {
+                try {
+                  const res = await fetch(
+                    `http://localhost:4000/api/sea-triangle-quotations/${
+                      q._id?.$oid || q._id || q.id
+                    }/download`,
+                    {
+                      headers: {
+                        Authorization: `Bearer ${getToken()}`,
+                      },
+                    }
+                  );
+                  if (!res.ok) throw new Error("Failed to download file");
+                  const blob = await res.blob();
+                  const url = window.URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `triangle_quotation_${q.triangleHeader?.quotationNo || q._id?.$oid || q.id}.xlsx`;
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                  window.URL.revokeObjectURL(url);
+                } catch (err) {
+                  alert("Download failed: " + err.message);
+                }
+              }}
             >
-              Download
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                />
+              </svg>
+              Download Excel
             </button>
           </div>
         </div>
