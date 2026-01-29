@@ -1,4 +1,16 @@
 import React from "react";
+
+// Wice Logistics color palette and font
+const WICE_COLORS = {
+  primary: "#005BAC",
+  secondary: "#00ADEF",
+  accent: "#F9B233",
+  background: "#F4F8FB",
+  border: "#E0E6ED",
+  text: "#222B45",
+  error: "#E53935",
+};
+const FONT_FAMILY = 'Inter, "Segoe UI", Arial, sans-serif';
 // --- Section: Header ---
 import QuotationHeaderTriangle from "../components/QuotationHeaderTriangle.jsx";
 
@@ -351,30 +363,132 @@ export default function SeaTriangleQuotationPage() {
   }
 
   return (
-    <form className="max-w-full p-4 relative" onSubmit={handleSubmit}>
-      <div className="flex flex-row gap-4">
-        <div className="flex-1">
-          <QuotationHeaderTriangle header={triangleHeader} setHeader={setTriangleHeader} />
-        </div>
+    <div
+      style={{
+        background: WICE_COLORS.background,
+        minHeight: "100vh",
+        fontFamily: FONT_FAMILY,
+        padding: "32px 0",
+      }}
+    >
+      <div
+        style={{
+          maxWidth: 1200,
+          margin: "0 auto",
+          background: "#fff",
+          borderRadius: 18,
+          boxShadow: "0 4px 24px 0 rgba(0,0,0,0.07)",
+          padding: 40,
+          border: `1px solid ${WICE_COLORS.border}`,
+        }}
+      >
+        <h1
+          style={{
+            color: WICE_COLORS.primary,
+            fontWeight: 700,
+            fontSize: 30,
+            marginBottom: 32,
+            letterSpacing: 0.5,
+            textAlign: "center",
+            fontFamily: FONT_FAMILY,
+          }}
+        >
+          Sea Triangle Quotation Form
+        </h1>
+        <form className="max-w-full p-4 relative" onSubmit={handleSubmit}>
+          <div className="flex flex-row gap-4">
+            <div className="flex-1">
+              <QuotationHeaderTriangle header={triangleHeader} setHeader={setTriangleHeader} />
+            </div>
+          </div>
+          <div
+            className="w-full text-center font-semibold text-lg mb-2"
+            style={{ color: WICE_COLORS.secondary, fontFamily: FONT_FAMILY }}
+          >
+            Import Sea Freight's Quotation
+          </div>
+          <div
+            className="w-full text-left text-base mb-3 mt-4"
+            style={{ color: WICE_COLORS.text, fontFamily: FONT_FAMILY }}
+          >
+            Firstly, we really appreciate you so much for your inquiry. We would like to offer you our import rate as per the following details:
+          </div>
+          <OceanFreightTriangleTable data={triangleOceanFreight} setData={setTriangleOceanFreight} />
+          <ChargeTableTriangle title="Local Charge" data={triangleLocalCharge} setData={setTriangleLocalCharge} showContainerType={true} showUnit={true} remarksDefault={"***Subject to VAT 7%***"} />
+          <ChargeTableTriangle title="Customs Clearance Charge" data={triangleCustomsClearance} setData={setTriangleCustomsClearance} showContainerType={true} showUnit={true} />
+          <TransportChargeTable data={triangleTransportCharge} setData={setTriangleTransportCharge} />
+          <ChargeTableTriangle title="Others Charge" data={triangleOthersCharge} setData={setTriangleOthersCharge} showContainerType={true} showUnit={true} />
+          <QuotationFooterTriangle
+            footer={footer}
+            setFooter={setFooter}
+          />
+          {success && <div className="mt-4 text-green-600 font-semibold text-center">{success}</div>}
+          {fail && <div className="mt-4 text-red-600 font-semibold text-center">{fail}</div>}
+          <button
+            type="submit"
+            style={{
+              width: "100%",
+              padding: "16px 0",
+              marginTop: 32,
+              borderRadius: 10,
+              fontWeight: 700,
+              letterSpacing: 0.5,
+              fontSize: 20,
+              color: "#fff",
+              background: `linear-gradient(90deg, ${WICE_COLORS.primary} 0%, ${WICE_COLORS.secondary} 100%)`,
+              boxShadow: "0 2px 8px 0 rgba(0,91,172,0.08)",
+              border: "none",
+              cursor: "pointer",
+              fontFamily: FONT_FAMILY,
+              transition: "background 0.2s, box-shadow 0.2s",
+            }}
+          >
+            Create Quotation
+          </button>
+        </form>
       </div>
-      <div className="w-full text-center font-bold text-white text-2xl py-4 mb-2" style={{ background: "#0d1566", borderRadius: "0.75rem" }}>
-        Import Sea Freight's Quotation
-      </div>
-      <div className="w-full text-left text-base text-black mb-3 mt-4">
-        Firstly, we really appreciate you so much for your inquiry. We would like to offer you our import rate as per the following details:
-      </div>
-      <OceanFreightTriangleTable data={triangleOceanFreight} setData={setTriangleOceanFreight} />
-      <ChargeTableTriangle title="Local Charge" data={triangleLocalCharge} setData={setTriangleLocalCharge} showContainerType={true} showUnit={true} remarksDefault={"***Subject to VAT 7%***"} />
-      <ChargeTableTriangle title="Customs Clearance Charge" data={triangleCustomsClearance} setData={setTriangleCustomsClearance} showContainerType={true} showUnit={true} />
-      <TransportChargeTable data={triangleTransportCharge} setData={setTriangleTransportCharge} />
-      <ChargeTableTriangle title="Others Charge" data={triangleOthersCharge} setData={setTriangleOthersCharge} showContainerType={true} showUnit={true} />
-      <QuotationFooterTriangle
-        footer={footer}
-        setFooter={setFooter}
-      />
-      {success && <div className="mt-4 text-green-600 font-semibold text-center">{success}</div>}
-      {fail && <div className="mt-4 text-red-600 font-semibold text-center">{fail}</div>}
-      <button type="submit" className="w-full py-3 mt-6 rounded-xl font-bold tracking-wide text-white bg-gradient-to-r from-[#0d1566] to-[#1a237e] shadow-lg hover:from-[#1a237e] hover:to-[#0d1566] transition-all text-lg">Create Quotation</button>
-    </form>
+      <style>{`
+        .max-w-full input,
+        .max-w-full select,
+        .max-w-full textarea {
+          font-family: ${FONT_FAMILY};
+          border: 1px solid ${WICE_COLORS.border};
+          border-radius: 7px;
+          font-size: 1rem;
+          background: #f9fbfd;
+          color: ${WICE_COLORS.text};
+          margin-bottom: 2px;
+          transition: border 0.2s;
+        }
+        .max-w-full input:focus,
+        .max-w-full select:focus,
+        .max-w-full textarea:focus {
+          border-color: ${WICE_COLORS.primary};
+          outline: none;
+        }
+        .max-w-full label {
+          color: ${WICE_COLORS.text};
+          font-weight: 500;
+          font-size: 1rem;
+          font-family: ${FONT_FAMILY};
+        }
+        .max-w-full .font-semibold {
+          color: ${WICE_COLORS.primary};
+        }
+        .max-w-full .text-red-500,
+        .max-w-full .text-red-600 {
+          color: ${WICE_COLORS.error} !important;
+        }
+        .max-w-full .bg-blue-50 {
+          background: ${WICE_COLORS.background} !important;
+        }
+        .max-w-full .border-blue-200 {
+          border-color: ${WICE_COLORS.border} !important;
+        }
+        .max-w-full .bg-blue-100 {
+          background: #eaf3fb !important;
+        }
+      `}</style>
+    </div>
   );
 }
