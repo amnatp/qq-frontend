@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { getToken } from "../auth";
 
 export default function AirExportQuotationsList() {
   const [quotations, setQuotations] = useState([]);
@@ -9,7 +10,10 @@ export default function AirExportQuotationsList() {
   useEffect(() => {
     setLoading(true);
     setError("");
-    fetch("/api/air-export-quotations")
+    const token = getToken();
+    fetch("http://localhost:4000/api/air-export-quotations", {
+      headers: token ? { "Authorization": `Bearer ${token}` } : {}
+    })
       .then((res) => {
         if (!res.ok) throw new Error("Failed to fetch quotations");
         return res.json();

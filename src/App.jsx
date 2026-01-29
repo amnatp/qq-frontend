@@ -65,6 +65,7 @@ const items = [
     getItem("Sea Import", "sea-import", <ImportOutlined />),
     getItem("Sea Export", "sea-export-list", <ExportOutlined />),
     getItem("Sea Triangle", "sea-triangle", <SwapOutlined />),
+    getItem("Air Export", "air-export-list", <ExportOutlined />),
   ]),
 
   getItem("Profile", "profile", <UserOutlined />),
@@ -152,6 +153,7 @@ const App = () => {
       "sea-triangle": "/sea-triangle",
       quotations: "/quotations",
       "air-export": "/air-export",
+      "air-export-list": "/air-export-list",
     };
     if (keyToRoute[key]) {
       navigate(keyToRoute[key]);
