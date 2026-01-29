@@ -28,6 +28,9 @@ import QuotationPreviewPage from "./components/QuotationPreviewPage";
 import SeaExportQuotationPreview from "./pages/SeaExportQuotationPreview";
 import SeaTriangleQuotationMenuPage from "./pages/SeaTriangleQuotationMenuPage";
 import SeaTriangleQuotationView from "./components/SeaTriangleQuotationView";
+import AirExportQuotationPage from "./pages/AirExportQuotationPage";
+import AirExportQuotationsList from "./pages/AirExportQuotationsList";
+import AirExportQuotationPreview from "./pages/AirExportQuotationPreview";
 // (duplicate imports removed)
 import { BrowserRouter as Router, Routes, Route, useNavigate, Link, useLocation } from "react-router-dom";
 
@@ -148,6 +151,7 @@ const App = () => {
       "sea-import": "/sea-import",
       "sea-triangle": "/sea-triangle",
       quotations: "/quotations",
+      "air-export": "/air-export",
     };
     if (keyToRoute[key]) {
       navigate(keyToRoute[key]);
@@ -190,8 +194,10 @@ const App = () => {
               <Route path="/sea-triangle" element={<SeaTriangleQuotationMenuPage />} />
               <Route path="/quotations" element={<Quotations />} />
               <Route path="/sea-export-quotations/:id" element={<SeaExportQuotationPreview />} />
-              {/* Add more routes as needed */}
               <Route path="/sea-triangle-quotation/:id" element={<SeaTriangleQuotationViewWrapper />} />
+              <Route path="/air-export" element={<AirExportQuotationPage />} />
+              <Route path="/air-export-list" element={<AirExportQuotationsList />} />
+              <Route path="/air-export-quotations/:id" element={<AirExportQuotationPreview />} />
             </Routes>
           </div>
         </Content>
