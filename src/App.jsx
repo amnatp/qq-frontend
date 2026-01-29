@@ -1,3 +1,4 @@
+import SeaImportQuotationsMenuPage from "./pages/SeaImportQuotationsMenuPage";
 import React, { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { getToken } from "./auth";
@@ -185,7 +186,7 @@ const App = () => {
               <Route path="/profile" element={<Profile onLogout={handleMenuClick} />} />
               <Route path="/sea-export" element={<SeaExportQuotationForm />} />
               <Route path="/sea-export-list" element={<SeaExportQuotationsList />} />
-              <Route path="/sea-import" element={<SeaImportQuotationForm />} />
+              <Route path="/sea-import" element={<SeaImportQuotationsMenuPage />} />
               <Route path="/sea-triangle" element={<SeaTriangleQuotationMenuPage />} />
               <Route path="/quotations" element={<Quotations />} />
               <Route path="/sea-export-quotations/:id" element={<SeaExportQuotationPreview />} />
