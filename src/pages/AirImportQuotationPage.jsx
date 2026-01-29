@@ -450,7 +450,7 @@ export default function AirImportQuotationPage() {
             }}
             disabled={loading}
           >
-            {loading ? "Saving..." : "Submit Quotation"}
+            {loading ? "Saving..." : "Create Quotation"}
           </button>
           {error && <div className="text-red-600 mt-2">{error}</div>}
           {success && <div className="text-green-600 mt-2">{success}</div>}

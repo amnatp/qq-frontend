@@ -52,6 +52,19 @@ const emptyCustomsRow = { code: "", name: "", currency: "", chargeRate: "", unit
 const emptyTransportRow = { code: "", name: "", currency: "", wheels4: "", wheels6: "", wheels10: "", trailer20: "", trailer40: "", containerType: "", unit: "", remarks: "" };
 const emptyOthersRow = { code: "", name: "", currency: "", chargeRate: "", unit: "", remarks: "" };
 
+// Wice Logistics color palette and font
+const COLORS = {
+  primary: '#1A237E', // Navy blue
+  secondary: '#00B8D9', // Teal
+  background: '#F4F6F8', // Light gray
+  border: '#E0E3E7',
+  text: '#222B45',
+  accent: '#FFB300', // Amber
+  white: '#FFFFFF',
+  error: '#D32F2F',
+};
+const FONT_FAMILY = 'Inter, Segoe UI, Arial, sans-serif';
+
 export default function TriangleAirFreightQuotationPage() {
   const [header, setHeader] = useState(defaultHeader);
   const [airFreightRows, setAirFreightRows] = useState([{ ...emptyAirFreightRow }]);
@@ -159,7 +172,7 @@ export default function TriangleAirFreightQuotationPage() {
         Triangle Air Freight's Quotation
       </div>
       {/* Intro sentence */}
-      <div className="mb-4 text-center italic">Please fill in the details as per the quotation template below.</div>
+      {/* <div className="mb-4 text-center italic">Please fill in the details as per the quotation template below.</div> */}
       {/* Header Block */}
       <div className="border border-black mb-6 p-4 bg-[#f8fbff]">
         <div className="grid grid-cols-2 gap-4 mb-2">
@@ -180,20 +193,16 @@ export default function TriangleAirFreightQuotationPage() {
           </div>
           <div>
             {/* Customer Name + Vertical */}
-            <div className="flex mb-1 items-center"><span className="font-semibold w-48">Customer Name:</span><input className="border-b border-black flex-1 px-1 mr-2" value={header.customerName} onChange={e => setHeader({ ...header, customerName: e.target.value })} /><span className="font-semibold mx-2">Vertical:</span><input className="border-b border-black flex-1 px-1" value={header.verticalCustomer} onChange={e => setHeader({ ...header, verticalCustomer: e.target.value })} /></div>
-            <div className="flex mb-1 items-center"><span className="font-semibold w-48">Consigned Shipment By:</span><input className="border-b border-black flex-1 px-1 mr-2" value={header.consignedShipmentBy} onChange={e => setHeader({ ...header, consignedShipmentBy: e.target.value })} /><span className="font-semibold mx-2">Vertical:</span><input className="border-b border-black flex-1 px-1" value={header.verticalConsigned} onChange={e => setHeader({ ...header, verticalConsigned: e.target.value })} /></div>
-            <div className="flex mb-1 items-center"><span className="font-semibold w-48">Actual Customer:</span><input className="border-b border-black flex-1 px-1 mr-2" value={header.actualCustomer} onChange={e => setHeader({ ...header, actualCustomer: e.target.value })} /><span className="font-semibold mx-2">Vertical:</span><input className="border-b border-black flex-1 px-1" value={header.verticalActual} onChange={e => setHeader({ ...header, verticalActual: e.target.value })} /></div>
-            {/* Attention to row */}
-            <div className="flex mb-1 items-center">
-              <span className="font-semibold w-32">Attention Title:</span>
-              <input className="border-b border-black flex-1 px-1 mr-2" value={header.attentionTitle} onChange={e => setHeader({ ...header, attentionTitle: e.target.value })} />
-              <span className="font-semibold w-20">Name:</span>
-              <input className="border-b border-black flex-1 px-1 mr-2" value={header.attentionName} onChange={e => setHeader({ ...header, attentionName: e.target.value })} />
-              <span className="font-semibold w-24">Surname:</span>
-              <input className="border-b border-black flex-1 px-1 mr-2" value={header.attentionSurname} onChange={e => setHeader({ ...header, attentionSurname: e.target.value })} />
-              <span className="font-semibold w-24">Nickname:</span>
-              <input className="border-b border-black flex-1 px-1" value={header.attentionNickname} onChange={e => setHeader({ ...header, attentionNickname: e.target.value })} />
-            </div>
+            <div className="flex flex-col sm:flex-row mb-1"><span className="font-semibold w-48 min-w-[10rem]">Customer Name:</span><input className="border-b border-black flex-1 px-1" value={header.customerName} onChange={e => setHeader({ ...header, customerName: e.target.value })} /></div>
+            <div className="flex flex-col sm:flex-row mb-1"><span className="font-semibold w-48 min-w-[10rem]">Vertical:</span><input className="border-b border-black flex-1 px-1" value={header.verticalCustomer} onChange={e => setHeader({ ...header, verticalCustomer: e.target.value })} /></div>
+            <div className="flex flex-col sm:flex-row mb-1"><span className="font-semibold w-48 min-w-[10rem]">Consigned Shipment By:</span><input className="border-b border-black flex-1 px-1" value={header.consignedShipmentBy} onChange={e => setHeader({ ...header, consignedShipmentBy: e.target.value })} /></div>
+            <div className="flex flex-col sm:flex-row mb-1"><span className="font-semibold w-48 min-w-[10rem]">Vertical:</span><input className="border-b border-black flex-1 px-1" value={header.verticalConsigned} onChange={e => setHeader({ ...header, verticalConsigned: e.target.value })} /></div>
+            <div className="flex flex-col sm:flex-row mb-1"><span className="font-semibold w-48 min-w-[10rem]">Actual Customer:</span><input className="border-b border-black flex-1 px-1" value={header.actualCustomer} onChange={e => setHeader({ ...header, actualCustomer: e.target.value })} /></div>
+            <div className="flex flex-col sm:flex-row mb-1"><span className="font-semibold w-48 min-w-[10rem]">Vertical:</span><input className="border-b border-black flex-1 px-1" value={header.verticalActual} onChange={e => setHeader({ ...header, verticalActual: e.target.value })} /></div>
+            <div className="flex flex-col sm:flex-row mb-1"><span className="font-semibold w-48 min-w-[10rem]">Attention Title:</span><input className="border-b border-black flex-1 px-1" value={header.attentionTitle} onChange={e => setHeader({ ...header, attentionTitle: e.target.value })} /></div>
+            <div className="flex flex-col sm:flex-row mb-1"><span className="font-semibold w-48 min-w-[10rem]">Attention Name:</span><input className="border-b border-black flex-1 px-1" value={header.attentionName} onChange={e => setHeader({ ...header, attentionName: e.target.value })} /></div>
+            <div className="flex flex-col sm:flex-row mb-1"><span className="font-semibold w-48 min-w-[10rem]">Attention Surname:</span><input className="border-b border-black flex-1 px-1" value={header.attentionSurname} onChange={e => setHeader({ ...header, attentionSurname: e.target.value })} /></div>
+            <div className="flex flex-col sm:flex-row mb-1"><span className="font-semibold w-48 min-w-[10rem]">Attention Nickname:</span><input className="border-b border-black flex-1 px-1" value={header.attentionNickname} onChange={e => setHeader({ ...header, attentionNickname: e.target.value })} /></div>
             {/* Contact Info */}
             <div className="flex mb-1 items-center"><span className="font-semibold w-48">Phone Number:</span><input className="border-b border-black flex-1 px-1" value={header.phoneNumber} onChange={e => setHeader({ ...header, phoneNumber: e.target.value })} /></div>
             <div className="flex mb-1 items-center"><span className="font-semibold w-48">Office Number:</span><input className="border-b border-black flex-1 px-1 mr-2" value={header.officeNumber} onChange={e => setHeader({ ...header, officeNumber: e.target.value })} /><span className="font-semibold mx-2">Ext:</span><input className="border-b border-black w-16 px-1" value={header.ext} onChange={e => setHeader({ ...header, ext: e.target.value })} /></div>
@@ -430,7 +439,7 @@ export default function TriangleAirFreightQuotationPage() {
         </div>
       </div>
       <button type="submit" className="mt-8 px-6 py-2 bg-blue-700 text-white rounded" disabled={loading}>
-        {loading ? "Saving..." : "Submit Quotation"}
+        {loading ? "Saving..." : "Create Quotation"}
       </button>
       {error && <div className="text-red-600 mt-2">{error}</div>}
       {success && <div className="text-green-600 mt-2">{success}</div>}
