@@ -43,6 +43,11 @@ export default function QuotationHeaderTriangle({ header = {}, setHeader, errors
         {errors.quotationStatus && <span className="text-red-500 text-xs">{errors.quotationStatus}</span>}
       </div>
       <div>
+        <label className="block text-xs font-semibold">Incoterm *</label>
+        <input name="incoterm" value={header.incoterm || ""} onChange={e => setHeader(h => ({ ...h, incoterm: e.target.value }))} className="border px-2 py-1 w-full" />
+        {errors.incoterm && <span className="text-red-500 text-xs">{errors.incoterm}</span>}
+      </div>
+      <div>
         <label className="block text-xs font-semibold">Quotation Effective *</label>
         <input type="date" name="quotationEffective" value={header.quotationEffective || ""} onChange={e => setHeader(h => ({ ...h, quotationEffective: e.target.value }))} className="border px-2 py-1 w-full" />
         {errors.quotationEffective && <span className="text-red-500 text-xs">{errors.quotationEffective}</span>}

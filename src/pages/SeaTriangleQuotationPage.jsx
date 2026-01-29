@@ -105,7 +105,6 @@ function OceanFreightTriangleTable({ data, setData }) {
         </table>
       </div>
       <div className="mt-2 text-sm text-gray-700">Remarks: <span className="font-normal">***Any cancellation/ amend/ no show is subject to additional charges once booking is made***</span></div>
-      <input type="text" value={data.remarks || ""} onChange={e => setData(d => ({ ...d, remarks: e.target.value }))} className="w-full border border-blue-200 rounded px-2 py-1 mt-1" placeholder="Section remarks (optional)" />
     </section>
   );
 }
@@ -176,8 +175,6 @@ function ChargeTableTriangle({ title, data, setData, showContainerType = false, 
           </tbody>
         </table>
       </div>
-      {/* <div className="mt-2 text-sm text-gray-700">Remarks: <span className="font-normal">{remarksDefault}</span></div> */}
-      {/* <input type="text" value={data.remarks || ""} onChange={e => setData(d => ({ ...d, remarks: e.target.value }))} className="w-full border border-blue-200 rounded px-2 py-1 mt-1" placeholder="Section remarks (optional)" /> */}
     </section>
   );
 }
@@ -274,7 +271,6 @@ function TransportChargeTable({ data, setData }) {
         <div className="">
           *** Exclude any customs inspection, inspection for lift on/off and any additional charges if incurred which will be advised case by case or as per official receipt***
         </div>
-        <input type="text" value={data.notes || ""} onChange={e => setData(d => ({ ...d, notes: e.target.value }))} className="w-full border border-blue-200 rounded px-2 py-1 mt-1" placeholder="Section notes (optional)" />
       </div>
     </section>
   );
@@ -309,9 +305,11 @@ export default function SeaTriangleQuotationPage() {
   const [triangleCustomsClearance, setTriangleCustomsClearance] = React.useState({ rows: [{ code: "", name: "", currency: "THB", rates: { "20": "", "40": "", "45": "", "LCL": "" }, containerType: "", unit: "", remarks: "" }] });
   const [triangleTransportCharge, setTriangleTransportCharge] = React.useState({ rows: [{ code: "", name: "", originCity: "", pickupAddress: "", destinationCity: "", deliveryAddress: "", currency: "THB", wheels4: "", wheels6: "", wheels10: "", trailer20: "", trailer40: "", containerType: "", unit: "", remarks: "" }], notes: "" });
   const [triangleOthersCharge, setTriangleOthersCharge] = React.useState({ rows: [{ code: "", name: "", currency: "THB", rates: { "20": "", "40": "", "45": "", "LCL": "" }, containerType: "", unit: "", remarks: "" }] });
-  const [creditTermDays, setCreditTermDays] = React.useState(30);
-  const [signatureProposed, setSignatureProposed] = React.useState({});
-  const [signatureApproved, setSignatureApproved] = React.useState({});
+  const [footer, setFooter] = React.useState({
+    creditTermDays: 30,
+    signatureProposed: { name: '', company: '', phoneNo: '', officeNo: '', ext: '' },
+    signatureApproved: { name: '', company: '', phoneNo: '', officeNo: '', ext: '' }
+  });
   const [success, setSuccess] = React.useState("");
   const [fail, setFail] = React.useState("");
 
@@ -327,9 +325,9 @@ export default function SeaTriangleQuotationPage() {
       triangleCustomsClearance,
       triangleTransportCharge,
       triangleOthersCharge,
-      creditTermDays,
-      signatureProposed,
-      signatureApproved
+      creditTermDays: Number(footer.creditTermDays),
+      signatureProposed: footer.signatureProposed,
+      signatureApproved: footer.signatureApproved
     };
     try {
       const { getToken } = await import("../auth");
@@ -371,12 +369,8 @@ export default function SeaTriangleQuotationPage() {
       <TransportChargeTable data={triangleTransportCharge} setData={setTriangleTransportCharge} />
       <ChargeTableTriangle title="Others Charge" data={triangleOthersCharge} setData={setTriangleOthersCharge} showContainerType={true} showUnit={true} />
       <QuotationFooterTriangle
-        creditTermDays={creditTermDays}
-        setCreditTermDays={setCreditTermDays}
-        signatureProposed={signatureProposed}
-        setSignatureProposed={setSignatureProposed}
-        signatureApproved={signatureApproved}
-        setSignatureApproved={setSignatureApproved}
+        footer={footer}
+        setFooter={setFooter}
       />
       {success && <div className="mt-4 text-green-600 font-semibold text-center">{success}</div>}
       {fail && <div className="mt-4 text-red-600 font-semibold text-center">{fail}</div>}
