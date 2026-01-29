@@ -56,7 +56,27 @@ export default function SeaImportQuotationsList() {
             </button>
             <button
               className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
-              onClick={() => window.open(`http://localhost:4000/api/quotations/import/${q.id}/download`, "_blank")}
+              onClick={async () => {
+                try {
+                  const res = await fetch(`http://localhost:4000/api/quotations/import/${q.id}/download`, {
+                    headers: {
+                      Authorization: `Bearer ${getToken()}`,
+                    },
+                  });
+                  if (!res.ok) throw new Error("Failed to download file");
+                  const blob = await res.blob();
+                  const url = window.URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `import_quotation_${q.quotationNo || q.id}.xlsx`;
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                  window.URL.revokeObjectURL(url);
+                } catch (err) {
+                  alert("Download failed: " + err.message);
+                }
+              }}
             >
               Download
             </button>
