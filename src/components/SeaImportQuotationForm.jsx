@@ -65,32 +65,36 @@ function OceanFreightRow({ row, onChange, onRemove, canRemove }) {
   return (
     <tr>
       <td>
-        <input
-          value={row.originPortCode}
-          onChange={(e) => onChange("originPortCode", e.target.value)}
-          className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600"
-        />
+          <input
+            value={row.originPortCode}
+            onChange={e => updateCell(setOceanRows, i, "originPortCode", e.target.value)}
+            className="w-full px-4 py-2 border border-blue-400 focus:border-blue-600 rounded-lg bg-blue-50 focus:bg-white transition-all duration-150"
+            placeholder="Origin Port Code"
+          />
       </td>
       <td>
-        <input
-          value={row.originPortName}
-          onChange={(e) => onChange("originPortName", e.target.value)}
-          className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600"
-        />
+          <input
+            value={row.originPortName}
+            onChange={e => updateCell(setOceanRows, i, "originPortName", e.target.value)}
+            className="w-full px-4 py-2 border border-blue-400 focus:border-blue-600 rounded-lg bg-blue-50 focus:bg-white transition-all duration-150"
+            placeholder="Origin Port Name"
+          />
       </td>
       <td>
-        <input
-          value={row.destinationPortCode}
-          onChange={(e) => onChange("destinationPortCode", e.target.value)}
-          className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600"
-        />
+          <input
+            value={row.destinationPortCode}
+            onChange={e => updateCell(setOceanRows, i, "destinationPortCode", e.target.value)}
+            className="w-full px-4 py-2 border border-blue-400 focus:border-blue-600 rounded-lg bg-blue-50 focus:bg-white transition-all duration-150"
+            placeholder="Destination Port Code"
+          />
       </td>
       <td>
-        <input
-          value={row.destinationPortName}
-          onChange={(e) => onChange("destinationPortName", e.target.value)}
-          className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600"
-        />
+          <input
+            value={row.destinationPortName}
+            onChange={e => updateCell(setOceanRows, i, "destinationPortName", e.target.value)}
+            className="w-full px-4 py-2 border border-blue-400 focus:border-blue-600 rounded-lg bg-blue-50 focus:bg-white transition-all duration-150"
+            placeholder="Destination Port Name"
+          />
       </td>
       <td>
         <input
@@ -705,27 +709,27 @@ export default function SeaImportQuotationForm() {
           >
             <thead className="bg-blue-100 sticky top-0 z-10">
               <tr>
-                <th>Origin Port Code</th>
-                <th>Origin Port Name</th>
-                <th>Destination Port Code</th>
-                <th>Destination Port Name</th>
-                <th>Via</th>
-                <th>Place of Receive</th>
-                <th>Currency</th>
-                <th>20'</th>
-                <th>40'</th>
-                <th>45'</th>
-                <th>LCL</th>
-                <th>Container Type</th>
-                <th>Shipping Line</th>
-                <th>Transit Time</th>
-                <th>DEM</th>
-                <th>DET</th>
-                <th>Effective Rate</th>
-                <th>Validity Rate</th>
-                <th>Inquiry No.</th>
-                <th>Remarks</th>
-                <th></th>
+                <th style={{ width: 110, padding: '10px 8px' }}>Origin Port Code</th>
+                <th style={{ width: 160, padding: '10px 8px' }}>Origin Port Name</th>
+                <th style={{ width: 110, padding: '10px 8px' }}>Destination Port Code</th>
+                <th style={{ width: 160, padding: '10px 8px' }}>Destination Port Name</th>
+                <th style={{ width: 90, padding: '10px 8px' }}>Via</th>
+                <th style={{ width: 140, padding: '10px 8px' }}>Place of Receive</th>
+                <th style={{ width: 80, padding: '10px 8px' }}>Currency</th>
+                <th style={{ width: 70, padding: '10px 8px' }}>20'</th>
+                <th style={{ width: 70, padding: '10px 8px' }}>40'</th>
+                <th style={{ width: 70, padding: '10px 8px' }}>45'</th>
+                <th style={{ width: 70, padding: '10px 8px' }}>LCL</th>
+                <th style={{ width: 120, padding: '10px 8px' }}>Container Type</th>
+                <th style={{ width: 140, padding: '10px 8px' }}>Shipping Line</th>
+                <th style={{ width: 110, padding: '10px 8px' }}>Transit Time</th>
+                <th style={{ width: 70, padding: '10px 8px' }}>DEM</th>
+                <th style={{ width: 70, padding: '10px 8px' }}>DET</th>
+                <th style={{ width: 120, padding: '10px 8px' }}>Effective Rate</th>
+                <th style={{ width: 120, padding: '10px 8px' }}>Validity Rate</th>
+                <th style={{ width: 120, padding: '10px 8px' }}>Inquiry No.</th>
+                <th style={{ width: 180, padding: '10px 8px' }}>Remarks</th>
+                <th style={{ width: 50 }}></th>
               </tr>
             </thead>
             <tbody>
