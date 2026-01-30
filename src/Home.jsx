@@ -269,7 +269,7 @@ export default function Home({ name }) {
                 fontWeight: 500,
               }}
             >
-              WICE Logistics Global Dashboard
+              Quotation - WICE Logistics
             </Text>
           </div>
         </div>
