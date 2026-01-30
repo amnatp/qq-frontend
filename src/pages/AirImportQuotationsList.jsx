@@ -11,7 +11,7 @@ export default function AirImportQuotationsList() {
     setLoading(true);
     setError("");
     const token = getToken();
-    fetch("http://localhost:4000/api/air-import-quotations", {
+    fetch("https://online-quotation-backend.vercel.app/api/air-import-quotations", {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     })
       .then((res) => {
@@ -102,7 +102,7 @@ export default function AirImportQuotationsList() {
                 const token = getToken();
                 try {
                   const res = await fetch(
-                    `http://localhost:4000/api/air-import-quotations/${
+                    `https://online-quotation-backend.vercel.app/api/air-import-quotations/${
                       q._id?.$oid || q._id || q.id
                     }/download`,
                     {

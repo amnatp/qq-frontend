@@ -442,7 +442,7 @@ export default function SeaTriangleQuotationForm() {
       }
       const payloadWithOwner = { ...payload, ...(owner ? { owner } : {}) };
       const res = await fetch(
-        "http://localhost:4000/api/sea-triangle-quotations",
+        "https://online-quotation-backend.vercel.app/api/sea-triangle-quotations",
         {
           method: "POST",
           headers: {

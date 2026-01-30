@@ -453,7 +453,7 @@ export default function SeaExportQuotationForm() {
         }
       }
       const payloadWithOwner = { ...payload, ...(owner ? { owner } : {}) };
-      const res = await fetch("http://localhost:4000/api/quotations/export", {
+      const res = await fetch("https://online-quotation-backend.vercel.app/api/quotations/export", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

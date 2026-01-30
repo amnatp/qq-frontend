@@ -168,7 +168,7 @@ export default function AirExportQuotationPage() {
         }
       }
       const payloadWithOwner = { ...payload, ...(owner ? { owner } : {}) };
-      const res = await fetch("http://localhost:4000/api/air-export-quotations", {
+      const res = await fetch("https://online-quotation-backend.vercel.app/api/air-export-quotations", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

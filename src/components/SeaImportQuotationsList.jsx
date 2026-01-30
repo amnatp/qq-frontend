@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { getToken } from "../auth";
 
-const API_URL = "http://localhost:4000/api/sea-import-quotations?type=IMPORT";
+const API_URL = "https://online-quotation-backend.vercel.app/api/sea-import-quotations?type=IMPORT";
 
 export default function SeaImportQuotationsList() {
   const [quotations, setQuotations] = useState([]);
@@ -114,7 +114,7 @@ export default function SeaImportQuotationsList() {
               onClick={async () => {
                 try {
                   const res = await fetch(
-                    `http://localhost:4000/api/quotations/import/${q._id?.$oid || q.id}/download`,
+                    `https://online-quotation-backend.vercel.app/api/quotations/import/${q._id?.$oid || q.id}/download`,
                     {
                       headers: {
                         Authorization: `Bearer ${getToken()}`,

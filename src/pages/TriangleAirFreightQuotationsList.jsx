@@ -11,7 +11,7 @@ export default function TriangleAirFreightQuotationsList() {
     setLoading(true);
     setError("");
     const token = getToken();
-    fetch("http://localhost:4000/api/air-triangle-quotations", {
+    fetch("https://online-quotation-backend.vercel.app/api/air-triangle-quotations", {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     })
       .then((res) => {
@@ -146,7 +146,7 @@ export default function TriangleAirFreightQuotationsList() {
                 const token = getToken();
                 try {
                   const res = await fetch(
-                    `http://localhost:4000/api/air-triangle-quotations/${
+                    `https://online-quotation-backend.vercel.app/api/air-triangle-quotations/${
                       q._id?.$oid || q._id || q.id
                     }/download`,
                     {

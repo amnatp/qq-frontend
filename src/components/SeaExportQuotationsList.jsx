@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { getToken } from "../auth";
 
-const API_URL = "http://localhost:4000/api/quotations?type=EXPORT";
+const API_URL = "https://online-quotation-backend.vercel.app/api/quotations?type=EXPORT";
 
 export default function SeaExportQuotationsList() {
   const [quotations, setQuotations] = useState([]);
@@ -131,7 +131,7 @@ export default function SeaExportQuotationsList() {
               onClick={async () => {
                 try {
                   const res = await fetch(
-                    `http://localhost:4000/api/quotations/export/${
+                    `https://online-quotation-backend.vercel.app/api/quotations/export/${
                       q._id?.$oid || q._id || q.id
                     }/download`,
                     {

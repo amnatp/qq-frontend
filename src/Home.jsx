@@ -28,12 +28,12 @@ const COLORS = {
 };
 
 const API_CONFIG = {
-  airExport: "http://localhost:4000/api/air-export-quotations",
-  airImport: "http://localhost:4000/api/air-import-quotations",
-  airTriangle: "http://localhost:4000/api/air-triangle-quotations",
-  seaTriangle: "http://localhost:4000/api/sea-triangle-quotations?type=TRIANGLE",
-  seaExport: "http://localhost:4000/api/quotations?type=EXPORT",
-  seaImport: "http://localhost:4000/api/sea-import-quotations?type=IMPORT",
+  airExport: "https://online-quotation-backend.vercel.app/api/air-export-quotations",
+  airImport: "https://online-quotation-backend.vercel.app/api/air-import-quotations",
+  airTriangle: "https://online-quotation-backend.vercel.app/api/air-triangle-quotations",
+  seaTriangle: "https://online-quotation-backend.vercel.app/api/sea-triangle-quotations?type=TRIANGLE",
+  seaExport: "https://online-quotation-backend.vercel.app/api/quotations?type=EXPORT",
+  seaImport: "https://online-quotation-backend.vercel.app/api/sea-import-quotations?type=IMPORT",
 };
 
 // Helper function to get token
