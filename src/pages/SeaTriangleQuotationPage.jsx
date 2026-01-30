@@ -425,6 +425,22 @@ export default function SeaTriangleQuotationForm() {
     try {
       const { getToken } = await import("../auth");
       const token = getToken();
+      // Decode JWT to get user id
+      let owner = undefined;
+      if (token) {
+        try {
+          const base64Url = token.split('.')[1];
+          const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+          const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
+            return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+          }).join(''));
+          const payloadObj = JSON.parse(jsonPayload);
+          owner = payloadObj.id || payloadObj._id || payloadObj.userId || payloadObj.sub;
+        } catch (e) {
+          // fallback: owner remains undefined
+        }
+      }
+      const payloadWithOwner = { ...payload, ...(owner ? { owner } : {}) };
       const res = await fetch(
         "http://localhost:4000/api/sea-triangle-quotations",
         {
@@ -434,7 +450,7 @@ export default function SeaTriangleQuotationForm() {
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
           credentials: "include",
-          body: JSON.stringify(payload),
+          body: JSON.stringify(payloadWithOwner),
         },
       );
       if (!res.ok) {

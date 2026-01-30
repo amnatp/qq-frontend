@@ -148,13 +148,29 @@ export default function TriangleAirFreightQuotationPage() {
       signatureApproved,
     };
     try {
+      // Decode JWT to get user id
+      let owner = undefined;
+      if (token) {
+        try {
+          const base64Url = token.split('.')[1];
+          const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+          const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
+            return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+          }).join(''));
+          const payloadObj = JSON.parse(jsonPayload);
+          owner = payloadObj.id || payloadObj._id || payloadObj.userId || payloadObj.sub;
+        } catch (e) {
+          // fallback: owner remains undefined
+        }
+      }
+      const payloadWithOwner = { ...payload, ...(owner ? { owner } : {}) };
       const res = await fetch("http://localhost:4000/api/air-triangle-quotations", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           ...(token ? { "Authorization": `Bearer ${token}` } : {})
         },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payloadWithOwner)
       });
       if (!res.ok) throw new Error("Failed to save");
       setSuccess("Quotation saved successfully!");
