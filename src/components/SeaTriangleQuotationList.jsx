@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { getToken } from "../auth";
 
-const API_URL = "https://online-quotation-backend.vercel.app/api/sea-triangle-quotations?type=TRIANGLE";
+const API_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000') + "/api/sea-triangle-quotations?type=TRIANGLE";
 
 export default function SeaTriangleQuotationsList() {
   const [quotations, setQuotations] = useState([]);
@@ -111,16 +111,12 @@ export default function SeaTriangleQuotationsList() {
               className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition-colors flex-1 flex items-center justify-center gap-2"
               onClick={async () => {
                 try {
-                  const res = await fetch(
-                    `https://online-quotation-backend.vercel.app/api/sea-triangle-quotations/${
-                      q._id?.$oid || q._id || q.id
-                    }/download`,
-                    {
-                      headers: {
-                        Authorization: `Bearer ${getToken()}`,
-                      },
-                    }
-                  );
+                  const apiUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000') + `/api/sea-triangle-quotations/${q._id?.$oid || q._id || q.id}/download`;
+                  const res = await fetch(apiUrl, {
+                    headers: {
+                      Authorization: `Bearer ${getToken()}`,
+                    },
+                  });
                   if (!res.ok) throw new Error("Failed to download file");
                   const blob = await res.blob();
                   const url = window.URL.createObjectURL(blob);

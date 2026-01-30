@@ -12,7 +12,8 @@ export default function AirImportQuotationPreview() {
     setLoading(true);
     setError("");
     const token = getToken();
-    fetch(`https://online-quotation-backend.vercel.app/api/air-import-quotations/${id}`, {
+    const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
+    fetch(`${API_URL}/api/air-import-quotations/${id}`, {
       headers: token ? { "Authorization": `Bearer ${token}` } : {}
     })
       .then((res) => {
@@ -38,7 +39,8 @@ export default function AirImportQuotationPreview() {
         onClick={async () => {
           const token = getToken();
           try {
-            const res = await fetch(`https://online-quotation-backend.vercel.app/api/air-import-quotations/${id}/download`, {
+            const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
+            const res = await fetch(`${API_URL}/api/air-import-quotations/${id}/download`, {
               headers: token ? { "Authorization": `Bearer ${token}` } : {}
             });
             if (!res.ok) throw new Error("Failed to download");

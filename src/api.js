@@ -1,5 +1,5 @@
 // API utility for frontend
-const API_URL = 'https://online-quotation-backend.vercel.app';
+const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
 
 export async function register(data) {
   const res = await fetch(`${API_URL}/register`, {

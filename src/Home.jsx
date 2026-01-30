@@ -27,13 +27,14 @@ const COLORS = {
   danger: "#DC2626",
 };
 
+const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
 const API_CONFIG = {
-  airExport: "https://online-quotation-backend.vercel.app/api/air-export-quotations",
-  airImport: "https://online-quotation-backend.vercel.app/api/air-import-quotations",
-  airTriangle: "https://online-quotation-backend.vercel.app/api/air-triangle-quotations",
-  seaTriangle: "https://online-quotation-backend.vercel.app/api/sea-triangle-quotations?type=TRIANGLE",
-  seaExport: "https://online-quotation-backend.vercel.app/api/quotations?type=EXPORT",
-  seaImport: "https://online-quotation-backend.vercel.app/api/sea-import-quotations?type=IMPORT",
+  airExport: `${API_URL}/api/air-export-quotations`,
+  airImport: `${API_URL}/api/air-import-quotations`,
+  airTriangle: `${API_URL}/api/air-triangle-quotations`,
+  seaTriangle: `${API_URL}/api/sea-triangle-quotations?type=TRIANGLE`,
+  seaExport: `${API_URL}/api/quotations?type=EXPORT`,
+  seaImport: `${API_URL}/api/sea-import-quotations?type=IMPORT`,
 };
 
 // Helper function to get token

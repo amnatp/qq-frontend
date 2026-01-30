@@ -164,7 +164,8 @@ export default function TriangleAirFreightQuotationPage() {
         }
       }
       const payloadWithOwner = { ...payload, ...(owner ? { owner } : {}) };
-      const res = await fetch("https://online-quotation-backend.vercel.app/api/air-triangle-quotations", {
+      const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
+      const res = await fetch(`${API_URL}/api/air-triangle-quotations`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

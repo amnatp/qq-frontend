@@ -11,7 +11,8 @@ export default function AirExportQuotationsList() {
     setLoading(true);
     setError("");
     const token = getToken();
-    fetch("https://online-quotation-backend.vercel.app/api/air-export-quotations", {
+    const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
+    fetch(`${API_URL}/api/air-export-quotations`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     })
       .then((res) => {
@@ -145,10 +146,9 @@ export default function AirExportQuotationsList() {
                 e.preventDefault();
                 const token = getToken();
                 try {
+                  const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
                   const res = await fetch(
-                    `https://online-quotation-backend.vercel.app/api/air-export-quotations/${
-                      q._id?.$oid || q._id || q.id
-                    }/download`,
+                    `${API_URL}/api/air-export-quotations/${q._id?.$oid || q._id || q.id}/download`,
                     {
                       headers: token
                         ? { Authorization: `Bearer ${token}` }

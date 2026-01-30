@@ -1,6 +1,7 @@
 // Utility to download SEA TRIANGLE Excel from backend
+const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
 export async function downloadSeaTriangleExcel(quotationId) {
-  const res = await fetch(`https://online-quotation-backend.vercel.app/api/sea-triangle-quotations/${quotationId}/download`, {
+  const res = await fetch(`${API_URL}/api/sea-triangle-quotations/${quotationId}/download`, {
     method: "GET",
     headers: {
       // Add auth header if needed

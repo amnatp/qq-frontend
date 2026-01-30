@@ -26,7 +26,8 @@ export default function SeaExportQuotationPreview() {
         return;
       }
 
-      const endpoint = `https://online-quotation-backend.vercel.app/api/quotations/${id}`;
+      const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
+      const endpoint = `${API_URL}/api/quotations/${id}`;
       console.log(`Fetching from: ${endpoint}`);
 
       try {
@@ -432,7 +433,10 @@ export default function SeaExportQuotationPreview() {
 
       <div style={{ marginTop: "24px", textAlign: "center" }}>
         <button
-          onClick={() => window.open(`https://online-quotation-backend.vercel.app/api/sea-export-quotations/${id}/download`, "_blank")}
+          onClick={() => {
+            const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
+            window.open(`${API_URL}/api/sea-export-quotations/${id}/download`, "_blank")
+          }}
           style={{
             padding: "12px 24px",
             backgroundColor: "#4CAF50",
