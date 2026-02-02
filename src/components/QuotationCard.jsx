@@ -9,7 +9,7 @@ const typeLabels = {
 export default function QuotationCard({ quotation }) {
   const { id, type, quotationNo, subQuotationNo, status, customerName, shipmentType, effectiveDate, validDate } = quotation;
 
-  const CLIENT_URL = import.meta.env.VITE_CLIENT_URL || 'http://localhost:5174';
+  const CLIENT_URL = import.meta.env.VITE_CLIENT_URL || 'http://localhost:5173';
   const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
   const handlePreview = () => {
     window.open(`${CLIENT_URL}/quotations/${type.toLowerCase().replace("sea_","")}/${id}`, "_blank");

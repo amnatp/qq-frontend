@@ -1,5 +1,6 @@
 import SeaImportQuotationsMenuPage from "./pages/SeaImportQuotationsMenuPage";
 import React, { useState, useEffect } from "react";
+const Register = React.lazy(() => import("./Register"));
 import { useParams } from "react-router-dom";
 import { getToken } from "./auth";
 import { clearToken } from "./auth";
@@ -142,11 +143,11 @@ const App = () => {
   useEffect(() => {
     const token = getToken();
     setAuthenticated(!!token);
-    if (!token && location.pathname !== "/login") {
+    // Allow unauthenticated access to /login and /register
+    if (!token && location.pathname !== "/login" && location.pathname !== "/register") {
       navigate("/login");
     }
 
-    // REMOVED THE DUPLICATE IMPORTS FROM HERE
     if (token) {
       getProfile(token).then((profile) => {
         if (profile && !profile.error) setUser(profile);
@@ -189,6 +190,13 @@ const App = () => {
   if (!authenticated && location.pathname === "/login") {
     return <Login onLoggedIn={() => navigate("/")} />;
   }
+  if (!authenticated && location.pathname === "/register") {
+    return (
+      <React.Suspense fallback={<div>Loading...</div>}>
+        <Register onRegistered={() => navigate("/login")} />
+      </React.Suspense>
+    );
+  }
   if (!authenticated) return null;
 
   return (
@@ -218,6 +226,7 @@ const App = () => {
             }}
           >
             <Routes>
+              <Route path="/register" element={<React.Suspense fallback={<div>Loading...</div>}><Register onRegistered={() => navigate("/login")} /></React.Suspense>} />
               <Route path="/" element={<Home name={user?.name || "User"} />} />
               <Route
                 path="/profile"
