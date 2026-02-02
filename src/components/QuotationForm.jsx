@@ -60,6 +60,7 @@ const emptyChargeRow = {
 };
 
 export default function QuotationForm() {
+  const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
   const [oceanFreightRows, setOceanFreightRows] = useState([ { ...emptyOceanRow } ]);
   const [localChargeRows, setLocalChargeRows] = useState([ { ...emptyChargeRow } ]);
   const [customsTransportRows, setCustomsTransportRows] = useState([ { ...emptyChargeRow } ]);
@@ -108,7 +109,7 @@ export default function QuotationForm() {
       remarksOceanFreight, remarksLocalCharge, remarksCustomsTransport, remarksOtherCharge
     };
     try {
-      const res = await fetch("https://online-quotation-backend.vercel.app/api/quotations", {
+      const res = await fetch(`${API_URL}/api/quotations`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)

@@ -1,3 +1,4 @@
+const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
 import React, { useState } from "react";
 
 // Wice Logistics color palette and font
@@ -453,7 +454,7 @@ export default function SeaExportQuotationForm() {
         }
       }
       const payloadWithOwner = { ...payload, ...(owner ? { owner } : {}) };
-      const res = await fetch("https://online-quotation-backend.vercel.app/api/quotations/export", {
+      const res = await fetch(`${API_URL}/api/quotations/export`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
