@@ -19,7 +19,8 @@ import {
   SwapOutlined,
   FileTextOutlined,
 } from "@ant-design/icons";
-import { Breadcrumb, Layout, Menu, theme } from "antd";
+import { Breadcrumb, Layout, theme } from "antd";
+import Sidebar from "./Sidebar";
 import SeaExportQuotationForm from "./components/SeaExportQuotationForm";
 import SeaExportQuotationsList from "./components/SeaExportQuotationsList";
 import SeaImportQuotationForm from "./components/SeaImportQuotationForm";
@@ -38,7 +39,7 @@ import AirImportQuotationPreview from "./pages/AirImportQuotationPreview";
 import TriangleAirFreightQuotationPage from "./pages/TriangleAirFreightQuotationPage";
 import TriangleAirFreightQuotationsList from "./pages/TriangleAirFreightQuotationsList";
 import TriangleAirFreightQuotationPreview from "./pages/TriangleAirFreightQuotationPreview";
-// (duplicate imports removed)
+import axios from "axios";
 import {
   BrowserRouter as Router,
   Routes,
@@ -48,7 +49,7 @@ import {
   useLocation,
 } from "react-router-dom";
 
-const { Header, Content, Footer, Sider } = Layout;
+const { Header, Content, Footer } = Layout;
 
 function getItem(label, key, icon, children) {
   return {
@@ -59,32 +60,7 @@ function getItem(label, key, icon, children) {
   };
 }
 
-
-const items = [
-  getItem("Home", "home", <HomeOutlined />),
-
-  getItem("Forms", "forms", <FileTextOutlined />, [
-    getItem("Sea Import Form", "sea-import-form", <ImportOutlined />),
-    getItem("Sea Export Form", "sea-export-form", <ExportOutlined />),
-    getItem("Sea Triangle Form", "sea-triangle-form", <SwapOutlined />),
-    getItem("Air Import Form", "air-import-form", <ImportOutlined />),
-    getItem("Air Export Form", "air-export-form", <ExportOutlined />),
-    getItem("Air Triangle Form", "air-triangle-form", <SwapOutlined />),
-  ]),
-
-  getItem("Quotations", "quotations", <GlobalOutlined />, [
-    getItem("Sea Import List", "sea-import-list", <ImportOutlined />),
-    getItem("Sea Export List", "sea-export-list", <ExportOutlined />),
-    getItem("Sea Triangle List", "sea-triangle-list", <SwapOutlined />),
-    getItem("Air Import List", "air-import-list", <ImportOutlined />),
-    getItem("Air Export List", "air-export-list", <ExportOutlined />),
-    getItem("Air Triangle List", "air-triangle-list", <SwapOutlined />),
-  ]),
-
-  getItem("Profile", "profile", <UserOutlined />),
-
-  getItem("Logout", "logout", <LogoutOutlined />),
-];
+// Removed Ant Design menu items, now handled by Sidebar
 
 // Add the SeaTriangleQuotationViewWrapper component definition here (outside the main App component)
 function SeaTriangleQuotationViewWrapper() {
@@ -131,7 +107,7 @@ function SeaTriangleQuotationViewWrapper() {
 }
 
 const App = () => {
-  const [collapsed, setCollapsed] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const {
     token: { colorBgContainer, borderRadiusLG },
   } = theme.useToken();
@@ -143,81 +119,69 @@ const App = () => {
   useEffect(() => {
     const token = getToken();
     setAuthenticated(!!token);
-    // Allow unauthenticated access to /login and /register
+
+    // Fetch user profile if authenticated
+    if (token) {
+      const fetchUser = async () => {
+        try {
+          const profile = await getProfile(token);
+          setUser(profile);
+        } catch (error) {
+          console.error("Failed to fetch user profile:", error);
+        }
+      };
+      fetchUser();
+    }
+
+    // Redirect to login if not authenticated and not on login/register pages
     if (!token && location.pathname !== "/login" && location.pathname !== "/register") {
       navigate("/login");
     }
+  }, [location.pathname, navigate]);
 
-    if (token) {
-      getProfile(token).then((profile) => {
-        if (profile && !profile.error) setUser(profile);
-      });
-    }
-    // eslint-disable-next-line
-  }, []);
-
-  const handleMenuClick = ({ key }) => {
+  const handleMenuClick = (key) => {
     if (key === "logout") {
       clearToken();
-      window.location.reload();
-      return;
-    }
-    // Map menu keys to routes
-    const keyToRoute = {
-      home: "/",
-      profile: "/profile",
-      // Forms
-      "sea-import-form": "/sea-import",
-      "sea-export-form": "/sea-export",
-      "sea-triangle-form": "/sea-triangle",
-      "air-import-form": "/air-import",
-      "air-export-form": "/air-export",
-      "air-triangle-form": "/air-triangle",
-      // Lists/Quotations
-      "sea-import-list": "/sea-import-list",
-      "sea-export-list": "/sea-export-list",
-      "sea-triangle-list": "/sea-triangle-list",
-      "air-import-list": "/air-import-list",
-      "air-export-list": "/air-export-list",
-      "air-triangle-list": "/air-triangle-list",
-      quotations: "/quotations",
-    };
-    if (keyToRoute[key]) {
-      navigate(keyToRoute[key]);
+      setAuthenticated(false);
+      setUser(null);
+      navigate("/login");
     }
   };
 
-  if (!authenticated && location.pathname === "/login") {
-    return <Login onLoggedIn={() => navigate("/")} />;
+  // If not authenticated and not on login/register pages, show nothing (will redirect in useEffect)
+  if (!authenticated && location.pathname !== "/login" && location.pathname !== "/register") {
+    return null;
   }
-  if (!authenticated && location.pathname === "/register") {
+
+  // If on login page and not authenticated
+  if (location.pathname === "/login" && !authenticated) {
+    return <Login onLoginSuccess={() => setAuthenticated(true)} />;
+  }
+
+  // If on register page and not authenticated
+  if (location.pathname === "/register" && !authenticated) {
     return (
       <React.Suspense fallback={<div>Loading...</div>}>
         <Register onRegistered={() => navigate("/login")} />
       </React.Suspense>
     );
   }
-  if (!authenticated) return null;
 
+  // Main app layout for authenticated users
   return (
     <Layout style={{ minHeight: "100vh" }}>
-      <Sider collapsible collapsed={collapsed} onCollapse={setCollapsed}>
-        <div className="demo-logo-vertical" />
-        <Menu
-          theme="dark"
-          selectedKeys={[
-            location.pathname === "/"
-              ? "home"
-              : location.pathname.replace("/", ""),
-          ]} // crude mapping
-          mode="inline"
-          items={items}
-          onClick={handleMenuClick}
-        />
-      </Sider>
+      {/* Drawer Sidebar trigger button */}
+      <button
+        className="fixed top-4 left-4 z-50 p-2 rounded bg-gray-800 text-white shadow-lg focus:outline-none md:hidden"
+        onClick={() => setSidebarOpen(true)}
+        aria-label="Open menu"
+        style={{ display: sidebarOpen ? 'none' : 'block' }}
+      >
+        <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
+      </button>
+      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <Layout>
         <Content style={{ margin: "0 16px" }}>
-          {/* Breadcrumb can be improved to use location.pathname */}
           <div
             style={{
               minHeight: 360,
@@ -226,11 +190,10 @@ const App = () => {
             }}
           >
             <Routes>
-              <Route path="/register" element={<React.Suspense fallback={<div>Loading...</div>}><Register onRegistered={() => navigate("/login")} /></React.Suspense>} />
               <Route path="/" element={<Home name={user?.name || "User"} />} />
               <Route
                 path="/profile"
-                element={<Profile onLogout={handleMenuClick} />}
+                element={<Profile onLogout={() => handleMenuClick("logout")} />}
               />
               {/* Sea */}
               <Route path="/sea-import" element={<SeaImportQuotationForm />} />
@@ -255,31 +218,13 @@ const App = () => {
                 path="/sea-triangle-quotation/:id"
                 element={<SeaTriangleQuotationViewWrapper />}
               />
-              <Route path="/air-export" element={<AirExportQuotationPage />} />
-              <Route
-                path="/air-export-list"
-                element={<AirExportQuotationsList />}
-              />
               <Route
                 path="/air-export-quotations/:id"
                 element={<AirExportQuotationPreview />}
               />
-              <Route path="/air-import" element={<AirImportQuotationPage />} />
-              <Route
-                path="/air-import-list"
-                element={<AirImportQuotationsList />}
-              />
               <Route
                 path="/air-import-quotations/:id"
                 element={<AirImportQuotationPreview />}
-              />
-              <Route
-                path="/air-triangle"
-                element={<TriangleAirFreightQuotationPage />}
-              />
-              <Route
-                path="/air-triangle-list"
-                element={<TriangleAirFreightQuotationsList />}
               />
               <Route
                 path="/air-triangle-quotations/:id"
