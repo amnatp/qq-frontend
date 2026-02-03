@@ -1,4 +1,4 @@
-const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
+const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
 import React, { useState } from "react";
 
 // Wice Logistics color palette and font
@@ -442,13 +442,22 @@ export default function SeaExportQuotationForm() {
       let owner = undefined;
       if (token) {
         try {
-          const base64Url = token.split('.')[1];
-          const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-          const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
-            return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-          }).join(''));
+          const base64Url = token.split(".")[1];
+          const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+          const jsonPayload = decodeURIComponent(
+            atob(base64)
+              .split("")
+              .map(function (c) {
+                return "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2);
+              })
+              .join(""),
+          );
           const payloadObj = JSON.parse(jsonPayload);
-          owner = payloadObj.id || payloadObj._id || payloadObj.userId || payloadObj.sub;
+          owner =
+            payloadObj.id ||
+            payloadObj._id ||
+            payloadObj.userId ||
+            payloadObj.sub;
         } catch (e) {
           // fallback: owner remains undefined
         }
@@ -762,10 +771,15 @@ export default function SeaExportQuotationForm() {
                     }}
                   >
                     <option value="Pending">Pending</option>
-                    <option value="Postponed">Postponed</option>
-                    <option value="Cancelled">Cancelled</option>
-                    <option value="Won">Won</option>
-                    <option value="Lost">Lost</option>
+                    <option value="Postponed">
+                      Postponed – Same status, but production line postponed
+                    </option>
+                    <option value="Cancelled">
+                      Cancelled – No shipment (e.g. for customer logistics cost
+                      or rate update)
+                    </option>
+                    <option value="Won">Won – Got shipment</option>
+                    <option value="Lost">Lost – Lost shipment</option>
                   </select>
                   {errors.quotationStatus && (
                     <span
