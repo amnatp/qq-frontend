@@ -19,7 +19,7 @@ import {
   SwapOutlined,
   FileTextOutlined,
 } from "@ant-design/icons";
-import { Breadcrumb, Layout, theme } from "antd";
+import { Breadcrumb, Layout, theme, Avatar } from "antd";
 import Sidebar from "./Sidebar";
 import SeaExportQuotationForm from "./components/SeaExportQuotationForm";
 import SeaExportQuotationsList from "./components/SeaExportQuotationsList";
@@ -48,138 +48,180 @@ import {
   useNavigate,
   Link,
   useLocation,
+  Navigate,
 } from "react-router-dom";
 
 const { Header, Content, Footer } = Layout;
 
-function getItem(label, key, icon, children) {
-  return {
-    key,
-    icon,
-    children,
-    label,
-  };
-}
-
-// Removed Ant Design menu items, now handled by Sidebar
-
-// Add the SeaTriangleQuotationViewWrapper component definition here (outside the main App component)
-function SeaTriangleQuotationViewWrapper() {
-  const { id } = useParams();
+// Protected Route Component
+function ProtectedRoute({ children }) {
+  const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [quotation, setQuotation] = useState(null);
-
-  function handleDownload(id) {
-    axios
-      .get(`/api/sea-triangle-quotations/${id}/excel`, { responseType: "blob" })
-      .then((res) => {
-        const url = window.URL.createObjectURL(new Blob([res.data]));
-        const link = document.createElement("a");
-        link.href = url;
-        link.setAttribute("download", `SeaTriangleQuotation_${id}.xlsx`);
-        document.body.appendChild(link);
-        link.click();
-        link.parentNode.removeChild(link);
-      })
-      .catch(() => alert("Failed to download Excel file."));
-  }
+  const navigate = useNavigate();
 
   useEffect(() => {
-    async function fetchQuotation() {
-      setLoading(true);
-      try {
-        const res = await axios.get(`/api/sea-triangle-quotations/${id}`);
-        setQuotation(res.data);
-      } catch (err) {
-        setQuotation(null);
+    async function fetchProfile() {
+      const token = getToken();
+      if (!token) {
+        setUser(null);
+        setLoading(false);
+        return;
       }
-      setLoading(false);
+      try {
+        const profile = await getProfile(token);
+        setUser(profile);
+      } catch (err) {
+        setUser(null);
+      } finally {
+        setLoading(false);
+      }
     }
-    fetchQuotation();
-  }, [id]);
+    fetchProfile();
+  }, []);
 
-  if (loading) return <LoadingSpinner />;
-  return (
-    <SeaTriangleQuotationView
-      quotation={quotation}
-      onDownload={() => handleDownload(id)}
-    />
-  );
+  if (loading) {
+    return <LoadingSpinner />;
+  }
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return children;
 }
 
-const App = () => {
+// Main Layout for authenticated users
+function MainLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
   const {
     token: { colorBgContainer, borderRadiusLG },
   } = theme.useToken();
-  const [user, setUser] = useState(null);
-  const [authenticated, setAuthenticated] = useState(false);
-  const navigate = useNavigate();
-  const location = useLocation();
 
   useEffect(() => {
-    const token = getToken();
-    setAuthenticated(!!token);
-
-    // Fetch user profile if authenticated
-    if (token) {
-      const fetchUser = async () => {
-        try {
-          const profile = await getProfile(token);
-          setUser(profile);
-        } catch (error) {
-          console.error("Failed to fetch user profile:", error);
-        }
-      };
-      fetchUser();
+    async function fetchProfile() {
+      const token = getToken();
+      if (!token) {
+        setUser(null);
+        setLoading(false);
+        navigate("/login");
+        return;
+      }
+      try {
+        const profile = await getProfile(token);
+        setUser(profile);
+      } catch (err) {
+        setUser(null);
+        navigate("/login");
+      } finally {
+        setLoading(false);
+      }
     }
-
-    // Redirect to login if not authenticated and not on login/register pages
-    if (!token && location.pathname !== "/login" && location.pathname !== "/register") {
-      navigate("/login");
-    }
-  }, [location.pathname, navigate]);
+    fetchProfile();
+  }, [navigate]);
 
   const handleMenuClick = (key) => {
     if (key === "logout") {
       clearToken();
-      setAuthenticated(false);
-      setUser(null);
       navigate("/login");
     }
   };
 
-  // If not authenticated and not on login/register pages, show nothing (will redirect in useEffect)
-  if (!authenticated && location.pathname !== "/login" && location.pathname !== "/register") {
-    return null;
-  }
+  if (loading) return <LoadingSpinner />;
+  if (!user) return <LoadingSpinner />;
 
-  // If on login page and not authenticated
-  if (location.pathname === "/login" && !authenticated) {
-    return <Login onLoginSuccess={() => setAuthenticated(true)} />;
-  }
-
-  // If on register page and not authenticated
-  if (location.pathname === "/register" && !authenticated) {
-    return (
-      <React.Suspense fallback={<LoadingSpinner />}>
-        <Register onRegistered={() => navigate("/login")} />
-      </React.Suspense>
-    );
-  }
-
-  // Main app layout for authenticated users
   return (
     <Layout style={{ minHeight: "100vh" }}>
-      {/* Drawer Sidebar trigger button */}
-      <button
-        className="fixed top-4 left-4 z-50 p-2 rounded bg-gray-800 text-white shadow-lg focus:outline-none md:hidden"
-        onClick={() => setSidebarOpen(true)}
-        aria-label="Open menu"
-        style={{ display: sidebarOpen ? 'none' : 'block' }}
+      {/* Header Menu only for authenticated users */}
+      <Header
+        style={{
+          padding: "0 16px",
+          background: "#1A2233",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          position: "sticky",
+          top: 0,
+          zIndex: 100,
+          height: "60px",
+          boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+        }}
       >
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
-      </button>
+        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+          <button
+            className="md:hidden"
+            style={{
+              background: "#212529",
+              border: "none",
+              borderRadius: 8,
+              width: 40,
+              height: 40,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: "#fff",
+              fontSize: 22,
+              marginRight: 8,
+              boxShadow: "0 2px 8px rgba(0,0,0,0.10)",
+              cursor: "pointer",
+            }}
+            onClick={() => setSidebarOpen(true)}
+            aria-label="Open menu"
+          >
+            <svg
+              className="w-6 h-6"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M4 6h16M4 12h16M4 18h16"
+              />
+            </svg>
+          </button>
+          <img
+            src="/logo.png"
+            alt="WICE Logo"
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: 8,
+              background: "#fff",
+              objectFit: "contain",
+              marginRight: 12,
+            }}
+          />
+          {/* <span
+            style={{
+              color: "#fff",
+              fontWeight: 700,
+              fontSize: 18,
+              letterSpacing: 1,
+            }}
+          >
+            WICE
+          </span> */}
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          {/* <Avatar
+            style={{
+              background: "#667eea",
+              color: "#fff",
+              fontWeight: 600,
+            }}
+          >
+            {user?.name ? user.name[0].toUpperCase() : "U"}
+          </Avatar> */}
+          <span style={{ color: "#fff", fontWeight: 500, fontSize: 16 }}>
+            Hello{user?.name ? `, ${user.name}` : ""}
+          </span>
+        </div>
+      </Header>
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <Layout>
         <Content style={{ margin: "0 16px" }}>
@@ -198,18 +240,42 @@ const App = () => {
               />
               {/* Sea */}
               <Route path="/sea-import" element={<SeaImportQuotationForm />} />
-              <Route path="/sea-import-list" element={<SeaImportQuotationsMenuPage />} />
+              <Route
+                path="/sea-import-list"
+                element={<SeaImportQuotationsMenuPage />}
+              />
               <Route path="/sea-export" element={<SeaExportQuotationForm />} />
-              <Route path="/sea-export-list" element={<SeaExportQuotationsList />} />
-              <Route path="/sea-triangle" element={<SeaTriangleQuotationPage />} />
-              <Route path="/sea-triangle-list" element={<SeaTriangleQuotationMenuPage />} />
+              <Route
+                path="/sea-export-list"
+                element={<SeaExportQuotationsList />}
+              />
+              <Route
+                path="/sea-triangle"
+                element={<SeaTriangleQuotationPage />}
+              />
+              <Route
+                path="/sea-triangle-list"
+                element={<SeaTriangleQuotationMenuPage />}
+              />
               {/* Air */}
               <Route path="/air-import" element={<AirImportQuotationPage />} />
-              <Route path="/air-import-list" element={<AirImportQuotationsList />} />
+              <Route
+                path="/air-import-list"
+                element={<AirImportQuotationsList />}
+              />
               <Route path="/air-export" element={<AirExportQuotationPage />} />
-              <Route path="/air-export-list" element={<AirExportQuotationsList />} />
-              <Route path="/air-triangle" element={<TriangleAirFreightQuotationPage />} />
-              <Route path="/air-triangle-list" element={<TriangleAirFreightQuotationsList />} />
+              <Route
+                path="/air-export-list"
+                element={<AirExportQuotationsList />}
+              />
+              <Route
+                path="/air-triangle"
+                element={<TriangleAirFreightQuotationPage />}
+              />
+              <Route
+                path="/air-triangle-list"
+                element={<TriangleAirFreightQuotationsList />}
+              />
               <Route path="/quotations" element={<Quotations />} />
               <Route
                 path="/sea-export-quotations/:id"
@@ -217,7 +283,7 @@ const App = () => {
               />
               <Route
                 path="/sea-triangle-quotation/:id"
-                element={<SeaTriangleQuotationViewWrapper />}
+                element={<SeaTriangleQuotationView />}
               />
               <Route
                 path="/air-export-quotations/:id"
@@ -240,7 +306,28 @@ const App = () => {
       </Layout>
     </Layout>
   );
-};
+}
+
+// Main app component
+function App() {
+  return (
+    <Routes>
+      {/* Public routes (no authentication required) */}
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+
+      {/* Protected routes (authentication required) */}
+      <Route
+        path="/*"
+        element={
+          <ProtectedRoute>
+            <MainLayout />
+          </ProtectedRoute>
+        }
+      />
+    </Routes>
+  );
+}
 
 // Wrap App in Router for export
 const AppWithRouter = () => (
