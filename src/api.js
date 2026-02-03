@@ -16,7 +16,13 @@ export async function login(data) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  return res.json();
+  const json = await res.json();
+  if (!res.ok) {
+    const error = new Error(json.error || 'Login failed');
+    error.status = res.status;
+    throw error;
+  }
+  return json;
 }
 
 export async function getProfile(token) {
