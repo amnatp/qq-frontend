@@ -17,7 +17,9 @@
       label: "Home",
       url: "/",
       icon: (
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M3 12l2-2m0 0l7-7 7 7m-9 2v8m4-8v8m5 0a2 2 0 002-2V7a2 2 0 00-2-2h-3.586a1 1 0 00-.707.293l-5.414 5.414a1 1 0 00-.293.707V19a2 2 0 002 2h5.586a1 1 0 00.707-.293l5.414-5.414a1 1 0 00.293-.707V7a2 2 0 00-2-2h-3.586a1 1 0 00-.707.293l-5.414 5.414a1 1 0 00-.293.707V19a2 2 0 002 2z" /></svg>
+        <svg className="w-6 h-6" fill="#fff" viewBox="0 0 24 24">
+          <path d="M3 12l9-9 9 9v8a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2v-4h-4v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+        </svg>
       )
     },
     {

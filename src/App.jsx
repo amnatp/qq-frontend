@@ -30,6 +30,7 @@ import QuotationPreviewPage from "./components/QuotationPreviewPage";
 import SeaExportQuotationPreview from "./pages/SeaExportQuotationPreview";
 import SeaTriangleQuotationMenuPage from "./pages/SeaTriangleQuotationMenuPage";
 import SeaTriangleQuotationView from "./components/SeaTriangleQuotationView";
+import LoadingSpinner from "./components/LoadingSpinner";
 import AirExportQuotationPage from "./pages/AirExportQuotationPage";
 import AirExportQuotationsList from "./pages/AirExportQuotationsList";
 import AirExportQuotationPreview from "./pages/AirExportQuotationPreview";
@@ -97,7 +98,7 @@ function SeaTriangleQuotationViewWrapper() {
     fetchQuotation();
   }, [id]);
 
-  if (loading) return <div className="p-8 text-center">Loading...</div>;
+  if (loading) return <LoadingSpinner />;
   return (
     <SeaTriangleQuotationView
       quotation={quotation}
@@ -161,7 +162,7 @@ const App = () => {
   // If on register page and not authenticated
   if (location.pathname === "/register" && !authenticated) {
     return (
-      <React.Suspense fallback={<div>Loading...</div>}>
+      <React.Suspense fallback={<LoadingSpinner />}>
         <Register onRegistered={() => navigate("/login")} />
       </React.Suspense>
     );
