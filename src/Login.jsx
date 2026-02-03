@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { login } from './api';
 import { setToken } from './auth';
 import { Form, Input, Button } from 'antd';
 import { LockOutlined } from '@ant-design/icons';
 
-const Login = ({ onLoggedIn }) => {
+const Login = ({ onLoginSuccess }) => {
+  const navigate = useNavigate();
   const [form] = Form.useForm();
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -16,7 +18,10 @@ const Login = ({ onLoggedIn }) => {
       const res = await login(values);
       if (res.token) {
         setToken(res.token);
-        onLoggedIn();
+        if (typeof onLoginSuccess === 'function') {
+          onLoginSuccess();
+        }
+        navigate('/');
       }
     } catch (err) {
       setError(err.message || 'Login failed');
