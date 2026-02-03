@@ -9,7 +9,8 @@ import {
   Card,
   Tabs,
   Tag,
-  Space,
+  Divider,
+  Badge,
 } from "antd";
 import {
   UserOutlined,
@@ -21,6 +22,11 @@ import {
   SafetyOutlined,
   EditOutlined,
   CheckCircleOutlined,
+  PhoneOutlined,
+  EnvironmentOutlined,
+  CalendarOutlined,
+  TrophyOutlined,
+  SafetyCertificateOutlined
 } from "@ant-design/icons";
 
 import { getProfile, updatePassword } from "./api";
@@ -28,10 +34,29 @@ import { getToken, clearToken } from "./auth";
 
 const { TabPane } = Tabs;
 
+// Wice Logistics Color Palette
+const WICE_COLORS = {
+  primary: "#0A2463", // Deep Navy Blue
+  secondary: "#FF6B35", // Vibrant Orange
+  accent: "#1B998B", // Teal Green
+  light: "#F8F9FA", // Light Gray
+  dark: "#212529", // Dark Gray
+  success: "#2E7D32", // Green
+  warning: "#F57C00", // Orange
+  error: "#D32F2F", // Red
+};
+
+// Wice Logistics Fonts
+const FONTS = {
+  heading: "'Montserrat', 'Segoe UI', 'Roboto', sans-serif",
+  body: "'Open Sans', 'Helvetica Neue', Arial, sans-serif",
+  mono: "'SF Mono', 'Menlo', 'Monaco', 'Courier New', monospace",
+};
+
 function getAvatarUrl(name) {
   if (!name)
-    return "https://ui-avatars.com/api/?background=667eea&color=fff&name=User&bold=true";
-  return `https://ui-avatars.com/api/?background=667eea&color=fff&name=${encodeURIComponent(name)}&bold=true`;
+    return `https://ui-avatars.com/api/?background=${encodeURIComponent(WICE_COLORS.primary.slice(1))}&color=fff&name=W&bold=true`;
+  return `https://ui-avatars.com/api/?background=${encodeURIComponent(WICE_COLORS.primary.slice(1))}&color=fff&name=${encodeURIComponent(name)}&bold=true`;
 }
 
 export default function Profile({ onLogout }) {
@@ -78,26 +103,66 @@ export default function Profile({ onLogout }) {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center min-h-screen bg-gradient-to-br from-gray-50 to-blue-50">
-        <Spin size="large" />
+      <div style={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        minHeight: '100vh',
+        backgroundColor: WICE_COLORS.light,
+        fontFamily: FONTS.body
+      }}>
+        <Spin size="large" style={{ color: WICE_COLORS.primary }} />
       </div>
     );
   }
 
-  // Profile Information Cards
-  const InfoCard = ({ icon, title, value, color = "blue" }) => (
-    <div
-      className={`bg-white rounded-xl p-5 shadow-lg border-l-4 border-${color}-500 hover:shadow-xl transition-all duration-300 hover:-translate-y-1`}
-    >
-      <div className="flex items-center mb-3">
-        <div className={`p-2 rounded-lg bg-${color}-100 mr-3`}>
-          {React.cloneElement(icon, { className: `text-${color}-600 text-lg` })}
+  // Profile Information Card Component
+  const InfoCard = ({ icon, title, value, color = "primary", bordered = true }) => (
+    <div style={{
+      backgroundColor: 'white',
+      borderRadius: '12px',
+      padding: '20px',
+      marginBottom: '16px',
+      borderLeft: bordered ? `4px solid ${WICE_COLORS[color] || WICE_COLORS.primary}` : 'none',
+      boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+      transition: 'all 0.3s ease',
+      fontFamily: FONTS.body
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', marginBottom: '12px' }}>
+        <div style={{
+          padding: '8px',
+          borderRadius: '8px',
+          backgroundColor: `${WICE_COLORS[color] || WICE_COLORS.primary}15`,
+          marginRight: '12px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center'
+        }}>
+          {React.cloneElement(icon, {
+            style: {
+              color: WICE_COLORS[color] || WICE_COLORS.primary,
+              fontSize: '18px'
+            }
+          })}
         </div>
-        <span className="text-sm font-semibold text-gray-600 uppercase tracking-wide">
+        <span style={{
+          fontSize: '14px',
+          fontWeight: '600',
+          color: WICE_COLORS.dark,
+          textTransform: 'uppercase',
+          letterSpacing: '0.5px'
+        }}>
           {title}
         </span>
       </div>
-      <p className="text-gray-800 text-lg font-semibold pl-11 truncate">
+      <p style={{
+        color: WICE_COLORS.dark,
+        fontSize: '16px',
+        fontWeight: '500',
+        margin: 0,
+        paddingLeft: '52px',
+        fontFamily: FONTS.body
+      }}>
         {value || "Not specified"}
       </p>
     </div>
@@ -105,155 +170,401 @@ export default function Profile({ onLogout }) {
 
   // Profile Header Component
   const ProfileHeader = () => (
-    <div className="text-center mb-10">
-      <div className="relative inline-block mb-4">
-        <div className="absolute -inset-4 bg-gradient-to-r from-purple-500 to-blue-500 rounded-full blur opacity-25"></div>
+    <div style={{
+      textAlign: 'center',
+      marginBottom: '32px',
+      fontFamily: FONTS.heading
+    }}>
+      <div style={{ position: 'relative', display: 'inline-block', marginBottom: '16px' }}>
+        <div style={{
+          position: 'absolute',
+          inset: '-8px',
+          background: `linear-gradient(135deg, ${WICE_COLORS.primary}, ${WICE_COLORS.accent})`,
+          borderRadius: '50%',
+          filter: 'blur(8px)',
+          opacity: 0.15
+        }}></div>
         <Avatar
           size={120}
           src={getAvatarUrl(profile?.name)}
-          className="border-4 border-white shadow-2xl relative"
+          style={{
+            border: `4px solid white`,
+            boxShadow: '0 8px 32px rgba(10, 36, 99, 0.15)',
+            position: 'relative'
+          }}
           icon={<UserOutlined />}
         />
+        <Badge
+          count={
+            <div style={{
+              width: '24px',
+              height: '24px',
+              borderRadius: '50%',
+              backgroundColor: WICE_COLORS.success,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              border: '2px solid white'
+            }}>
+              <CheckCircleOutlined style={{ fontSize: '12px', color: 'white' }} />
+            </div>
+          }
+          offset={[-8, 100]}
+        />
       </div>
-      <h1 className="text-3xl font-bold text-gray-800 mb-2">
+      <h1 style={{
+        fontSize: '28px',
+        fontWeight: '700',
+        color: WICE_COLORS.primary,
+        marginBottom: '8px',
+        fontFamily: FONTS.heading
+      }}>
         {profile?.name || "User"}
       </h1>
-      <Tag color="blue" className="px-4 py-1 rounded-full text-base">
-        {profile?.role || "Employee"}
+      <Tag style={{
+        backgroundColor: `${WICE_COLORS.secondary}15`,
+        color: WICE_COLORS.secondary,
+        border: `1px solid ${WICE_COLORS.secondary}30`,
+        borderRadius: '20px',
+        padding: '4px 16px',
+        fontSize: '14px',
+        fontWeight: '600'
+      }}>
+        {profile?.userRole || "Employee"}
       </Tag>
-      <div className="mt-4 text-gray-600">
-        <MailOutlined className="mr-2" />
+      <div style={{
+        marginTop: '16px',
+        color: WICE_COLORS.dark,
+        fontSize: '14px',
+        fontFamily: FONTS.body
+      }}>
+        <MailOutlined style={{ marginRight: '8px', color: WICE_COLORS.accent }} />
         {profile?.email}
       </div>
     </div>
   );
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50 py-8 px-4 md:px-8">
-      <div className="max-w-6xl mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Left Sidebar */}
-          <div className="lg:col-span-1">
-            <div className="sticky top-8">
-              <Card className="rounded-2xl shadow-xl border-0 overflow-hidden bg-gradient-to-b from-white to-blue-50">
-                <ProfileHeader />
+  // Navigation Item Component
+  const NavItem = ({ icon, label, active, onClick }) => (
+    <div
+      onClick={onClick}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        padding: '16px',
+        borderRadius: '12px',
+        cursor: 'pointer',
+        transition: 'all 0.3s ease',
+        backgroundColor: active ? `${WICE_COLORS.primary}10` : 'transparent',
+        border: active ? `1px solid ${WICE_COLORS.primary}20` : '1px solid transparent',
+        marginBottom: '8px',
+        fontFamily: FONTS.body
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center' }}>
+        <div style={{
+          marginRight: '12px',
+          color: active ? WICE_COLORS.primary : WICE_COLORS.dark,
+          fontSize: '16px'
+        }}>
+          {icon}
+        </div>
+        <span style={{
+          fontWeight: active ? '600' : '500',
+          color: active ? WICE_COLORS.primary : WICE_COLORS.dark
+        }}>
+          {label}
+        </span>
+      </div>
+      {active && <CheckCircleOutlined style={{ color: WICE_COLORS.success }} />}
+    </div>
+  );
 
-                <div className="border-t pt-6">
-                  <div className="space-y-4">
-                    <div className="flex justify-between items-center p-3 rounded-lg hover:bg-blue-50 cursor-pointer transition-colors">
-                      <span className="flex items-center">
-                        <UserOutlined className="text-blue-500 mr-3" />
-                        <span className="font-medium">Profile</span>
-                      </span>
-                      <CheckCircleOutlined className="text-green-500" />
-                    </div>
-                    <div
-                      className="flex justify-between items-center p-3 rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"
-                      onClick={() => setActiveTab("security")}
-                    >
-                      <span className="flex items-center">
-                        <SafetyOutlined className="text-purple-500 mr-3" />
-                        <span className="font-medium">Security</span>
-                      </span>
-                    </div>
-                    <div
-                      className="flex justify-between items-center p-3 rounded-lg hover:bg-blue-50 cursor-pointer transition-colors"
-                      onClick={handleLogout}
-                    >
-                      <span className="flex items-center">
-                        <LogoutOutlined className="text-red-500 mr-3" />
-                        <span className="font-medium">Logout</span>
-                      </span>
-                    </div>
-                  </div>
+  return (
+    <div style={{
+      minHeight: '100vh',
+      backgroundColor: WICE_COLORS.light,
+      padding: '24px',
+      fontFamily: FONTS.body
+    }}>
+      <style>
+        {`
+          @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;500;600&display=swap');
+
+          .custom-tabs .ant-tabs-nav {
+            margin-bottom: 32px;
+          }
+
+          .custom-tabs .ant-tabs-tab {
+            padding: 16px 32px;
+            font-weight: 500;
+            font-family: ${FONTS.heading};
+            font-size: 15px;
+            transition: all 0.3s ease;
+          }
+
+          .custom-tabs .ant-tabs-tab:hover {
+            color: ${WICE_COLORS.primary};
+          }
+
+          .custom-tabs .ant-tabs-tab-active .ant-tabs-tab-btn {
+            color: ${WICE_COLORS.primary} !important;
+            font-weight: 600;
+          }
+
+          .custom-tabs .ant-tabs-ink-bar {
+            background: linear-gradient(90deg, ${WICE_COLORS.primary}, ${WICE_COLORS.accent});
+            height: 3px;
+            border-radius: 2px;
+          }
+
+          .ant-btn-primary {
+            background: linear-gradient(135deg, ${WICE_COLORS.primary}, ${WICE_COLORS.accent});
+            border: none;
+            font-weight: 600;
+            font-family: ${FONTS.heading};
+            height: 48px;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+          }
+
+          .ant-btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(10, 36, 99, 0.2);
+          }
+
+          .ant-input, .ant-input-password {
+            border-radius: 10px;
+            border: 1px solid #E0E0E0;
+            padding: 12px 16px;
+            font-family: ${FONTS.body};
+          }
+
+          .ant-input:focus, .ant-input-password:focus {
+            border-color: ${WICE_COLORS.primary};
+            box-shadow: 0 0 0 2px ${WICE_COLORS.primary}20;
+          }
+
+          .ant-card {
+            border-radius: 16px;
+            border: none;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+          }
+        `}
+      </style>
+
+      <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr',
+          gap: '24px',
+          '@media (min-width: 992px)': {
+            gridTemplateColumns: '320px 1fr'
+          }
+        }}>
+
+          {/* Left Sidebar */}
+          <div>
+            <Card style={{
+              background: 'white',
+              borderRadius: '16px',
+              border: 'none',
+              height: '100%'
+            }}>
+              <ProfileHeader />
+
+              <Divider style={{ margin: '24px 0', borderColor: `${WICE_COLORS.light}80` }} />
+
+              <div>
+                <NavItem
+                  icon={<UserOutlined />}
+                  label="Profile Information"
+                  active={activeTab === "profile"}
+                  onClick={() => setActiveTab("profile")}
+                />
+                <NavItem
+                  icon={<SafetyOutlined />}
+                  label="Security Settings"
+                  active={activeTab === "security"}
+                  onClick={() => setActiveTab("security")}
+                />
+                <NavItem
+                  icon={<LogoutOutlined />}
+                  label="Logout"
+                  active={false}
+                  onClick={handleLogout}
+                />
+              </div>
+
+              <div style={{
+                marginTop: '32px',
+                padding: '20px',
+                backgroundColor: `${WICE_COLORS.primary}05`,
+                borderRadius: '12px',
+                border: `1px solid ${WICE_COLORS.primary}15`
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', marginBottom: '12px' }}>
+                  <SafetyOutlined style={{ color: WICE_COLORS.accent, marginRight: '10px' }} />
+                  <span style={{ fontWeight: '600', color: WICE_COLORS.primary }}>
+                    Account Status
+                  </span>
                 </div>
-              </Card>
-            </div>
+                <div style={{ display: 'flex', alignItems: 'center', color: WICE_COLORS.success }}>
+                  <CheckCircleOutlined style={{ marginRight: '8px' }} />
+                  <span style={{ fontSize: '14px' }}>Active & Verified</span>
+                </div>
+              </div>
+            </Card>
           </div>
 
           {/* Main Content */}
-          <div className="lg:col-span-2">
-            <Card className="rounded-2xl shadow-xl border-0 h-full">
+          <div>
+            <Card style={{
+              background: 'white',
+              borderRadius: '16px',
+              border: 'none',
+              height: '100%',
+              minHeight: '600px'
+            }}>
               <Tabs
                 activeKey={activeTab}
                 onChange={setActiveTab}
                 className="custom-tabs"
+                style={{ fontFamily: FONTS.heading }}
               >
+
                 {/* Profile Tab */}
                 <TabPane
                   tab={
-                    <span className="flex items-center">
-                      <UserOutlined className="mr-2" />
-                      Profile Information
+                    <span style={{ display: 'flex', alignItems: 'center', fontFamily: FONTS.heading }}>
+                      <UserOutlined style={{ marginRight: '8px' }} />
+                      Profile Details
                     </span>
                   }
                   key="profile"
                 >
-                  <div className="space-y-6">
-                    <div className="mb-8">
-                      <h2 className="text-2xl font-bold text-gray-800 mb-4">
-                        Personal Details
+                  <div style={{ padding: '8px' }}>
+                    <div style={{ marginBottom: '32px' }}>
+                      <h2 style={{
+                        fontSize: '24px',
+                        fontWeight: '700',
+                        color: WICE_COLORS.primary,
+                        marginBottom: '8px',
+                        fontFamily: FONTS.heading
+                      }}>
+                        Personal Information
                       </h2>
-                      <p className="text-gray-600">
-                        View and manage your personal information
+                      <p style={{ color: WICE_COLORS.dark, opacity: 0.7, fontFamily: FONTS.body }}>
+                        View and manage your personal details and account information
                       </p>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
+                      gap: '20px',
+                      marginBottom: '32px'
+                    }}>
                       <InfoCard
                         icon={<UserOutlined />}
                         title="Full Name"
                         value={profile?.name}
-                        color="blue"
+                        color="primary"
                       />
                       <InfoCard
                         icon={<MailOutlined />}
                         title="Email Address"
                         value={profile?.email}
-                        color="purple"
+                        color="accent"
                       />
-                      {/* <InfoCard
-                        icon={<IdcardOutlined />}
-                        title="Employee ID"
-                        value={profile?.employeeId}
-                        color="green"
-                      /> */}
                       <InfoCard
-                        icon={<TeamOutlined />}
-                        title="Department"
-                        value={profile?.role}
-                        color="orange"
+                        icon={<IdcardOutlined />}
+                        title="Role"
+                        value={profile?.userRole || "N/A"}
+                        color="secondary"
+                      />
+                      <InfoCard
+                        icon={<SafetyCertificateOutlined />}
+                        title="Level"
+                        value={profile?.userLevel || "N/A"}
+                        color="primary"
                       />
                       <InfoCard
                         icon={<TeamOutlined />}
                         title="Team"
-                        value={profile?.team}
-                        color="red"
+                        value={profile?.userTeam || "Not provided"}
+                        color="accent"
+                      />
+                      <InfoCard
+                        icon={<CheckCircleOutlined />}
+                        title="Status"
+                        value={profile?.status || "Not specified"}
+                        color="secondary"
                       />
                       {/* <InfoCard
+                        icon={<CalendarOutlined />}
+                        title="Join Date"
+                        value={profile?.joinDate || "Not available"}
+                        color="primary"
+                      /> */}
+                      {/* <InfoCard
                         icon={<TeamOutlined />}
-                        title="Role"
-                        value={profile?.role}
-                        color="indigo"
+                        title="Reporting Manager"
+                        value={profile?.manager || "Not assigned"}
+                        color="accent"
                       /> */}
                     </div>
 
-                    <div className="bg-blue-50 rounded-xl p-6 mt-8">
-                      <div className="flex items-center mb-4">
-                        <div className="p-2 rounded-lg bg-blue-100 mr-3">
-                          <EditOutlined className="text-blue-600 text-lg" />
+                    <Divider style={{ borderColor: `${WICE_COLORS.light}80` }} />
+
+                    <div style={{
+                      backgroundColor: `${WICE_COLORS.primary}05`,
+                      borderRadius: '12px',
+                      padding: '24px',
+                      border: `1px solid ${WICE_COLORS.primary}15`
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'center', marginBottom: '16px' }}>
+                        <div style={{
+                          padding: '10px',
+                          borderRadius: '10px',
+                          backgroundColor: WICE_COLORS.primary,
+                          marginRight: '12px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center'
+                        }}>
+                          <EditOutlined style={{ color: 'white', fontSize: '18px' }} />
                         </div>
-                        <h3 className="text-lg font-semibold text-gray-800">
-                          Profile Status
+                        <h3 style={{
+                          fontSize: '18px',
+                          fontWeight: '600',
+                          color: WICE_COLORS.primary,
+                          margin: 0,
+                          fontFamily: FONTS.heading
+                        }}>
+                          Profile Management
                         </h3>
                       </div>
-                      <p className="text-gray-600 mb-4">
-                        Your profile information is up to date. Contact HR if
-                        you need to update any details.
+                      <p style={{
+                        color: WICE_COLORS.dark,
+                        marginBottom: '16px',
+                        fontFamily: FONTS.body,
+                        lineHeight: '1.6'
+                      }}>
+                        For updates to your personal information, please contact the HR department.
+                        All profile changes require administrative approval to ensure data accuracy.
                       </p>
-                      <div className="flex items-center text-green-600">
-                        <CheckCircleOutlined className="mr-2" />
-                        <span>Profile verified and active</span>
+                      <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        color: WICE_COLORS.success,
+                        fontSize: '14px',
+                        fontFamily: FONTS.body
+                      }}>
+                        <CheckCircleOutlined style={{ marginRight: '8px', fontSize: '16px' }} />
+                        <span>Last verified: {new Date().toLocaleDateString()}</span>
                       </div>
                     </div>
                   </div>
@@ -262,104 +573,162 @@ export default function Profile({ onLogout }) {
                 {/* Security Tab */}
                 <TabPane
                   tab={
-                    <span className="flex items-center">
-                      <SafetyOutlined className="mr-2" />
-                      Security Settings
+                    <span style={{ display: 'flex', alignItems: 'center', fontFamily: FONTS.heading }}>
+                      <SafetyOutlined style={{ marginRight: '8px' }} />
+                      Security
                     </span>
                   }
                   key="security"
                 >
-                  <div className="space-y-6">
-                    <div className="mb-8">
-                      <h2 className="text-2xl font-bold text-gray-800 mb-4">
-                        Password Management
+                  <div style={{ padding: '8px' }}>
+                    <div style={{ marginBottom: '32px' }}>
+                      <h2 style={{
+                        fontSize: '24px',
+                        fontWeight: '700',
+                        color: WICE_COLORS.primary,
+                        marginBottom: '8px',
+                        fontFamily: FONTS.heading
+                      }}>
+                        Security Settings
                       </h2>
-                      <p className="text-gray-600">
-                        Update your password to keep your account secure
+                      <p style={{ color: WICE_COLORS.dark, opacity: 0.7, fontFamily: FONTS.body }}>
+                        Manage your password and account security preferences
                       </p>
+                    </div>
+
+                    <div style={{
+                      backgroundColor: `${WICE_COLORS.primary}05`,
+                      borderRadius: '12px',
+                      padding: '24px',
+                      marginBottom: '32px',
+                      border: `1px solid ${WICE_COLORS.primary}15`
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'center', marginBottom: '16px' }}>
+                        <div style={{
+                          padding: '10px',
+                          borderRadius: '10px',
+                          backgroundColor: WICE_COLORS.accent,
+                          marginRight: '12px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center'
+                        }}>
+                          <LockOutlined style={{ color: 'white', fontSize: '18px' }} />
+                        </div>
+                        <div>
+                          <h3 style={{
+                            fontSize: '18px',
+                            fontWeight: '600',
+                            color: WICE_COLORS.primary,
+                            margin: 0,
+                            marginBottom: '4px',
+                            fontFamily: FONTS.heading
+                          }}>
+                            Password Requirements
+                          </h3>
+                          <p style={{ color: WICE_COLORS.dark, opacity: 0.7, margin: 0, fontSize: '14px' }}>
+                            Ensure your password meets security standards
+                          </p>
+                        </div>
+                      </div>
+                      <ul style={{
+                        color: WICE_COLORS.dark,
+                        paddingLeft: '20px',
+                        margin: 0,
+                        fontFamily: FONTS.body,
+                        lineHeight: '1.8'
+                      }}>
+                        <li>Minimum of 8 characters</li>
+                        <li>Include uppercase and lowercase letters</li>
+                        <li>Include at least one number and special character</li>
+                        <li>Do not reuse previous passwords</li>
+                        <li>Avoid common words and personal information</li>
+                      </ul>
                     </div>
 
                     <Form
                       form={form}
                       layout="vertical"
                       onFinish={handlePasswordUpdate}
-                      className="max-w-lg"
+                      style={{ maxWidth: '500px' }}
                     >
-                      <div className="bg-gray-50 rounded-xl p-6 mb-8">
-                        <div className="flex items-center mb-4">
-                          <div className="p-2 rounded-lg bg-purple-100 mr-3">
-                            <LockOutlined className="text-purple-600 text-lg" />
-                          </div>
-                          <h3 className="text-lg font-semibold text-gray-800">
-                            Password Requirements
-                          </h3>
-                        </div>
-                        <ul className="text-gray-600 space-y-2">
-                          <li>• Minimum 6 characters</li>
-                          <li>• Use a combination of letters and numbers</li>
-                          <li>• Avoid using common passwords</li>
-                        </ul>
-                      </div>
+                      <Form.Item
+                        name="currentPassword"
+                        label={
+                          <span style={{ fontWeight: '600', color: WICE_COLORS.dark, fontFamily: FONTS.heading }}>
+                            Current Password
+                          </span>
+                        }
+                        rules={[
+                          {
+                            required: true,
+                            message: 'Please enter your current password',
+                          },
+                        ]}
+                      >
+                        <Input.Password
+                          prefix={<LockOutlined style={{ color: WICE_COLORS.dark, opacity: 0.5 }} />}
+                          placeholder="Enter current password"
+                          size="large"
+                        />
+                      </Form.Item>
 
                       <Form.Item
                         name="newPassword"
                         label={
-                          <span className="font-semibold text-gray-700">
+                          <span style={{ fontWeight: '600', color: WICE_COLORS.dark, fontFamily: FONTS.heading }}>
                             New Password
                           </span>
                         }
                         rules={[
                           {
                             required: true,
-                            message: "Please enter new password",
+                            message: 'Please enter new password',
                           },
                           {
-                            min: 6,
-                            message: "Password must be at least 6 characters",
+                            min: 8,
+                            message: 'Password must be at least 8 characters',
+                          },
+                          {
+                            pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/,
+                            message: 'Must include uppercase, lowercase, number, and special character',
                           },
                         ]}
                       >
                         <Input.Password
-                          prefix={<LockOutlined className="text-gray-400" />}
+                          prefix={<LockOutlined style={{ color: WICE_COLORS.dark, opacity: 0.5 }} />}
                           placeholder="Enter your new password"
                           size="large"
-                          className="rounded-xl h-12"
                         />
                       </Form.Item>
 
                       <Form.Item
                         name="confirmPassword"
                         label={
-                          <span className="font-semibold text-gray-700">
+                          <span style={{ fontWeight: '600', color: WICE_COLORS.dark, fontFamily: FONTS.heading }}>
                             Confirm Password
                           </span>
                         }
-                        dependencies={["newPassword"]}
+                        dependencies={['newPassword']}
                         rules={[
                           {
                             required: true,
-                            message: "Please confirm your password",
+                            message: 'Please confirm your password',
                           },
                           ({ getFieldValue }) => ({
                             validator(_, value) {
-                              if (
-                                !value ||
-                                getFieldValue("newPassword") === value
-                              ) {
+                              if (!value || getFieldValue('newPassword') === value) {
                                 return Promise.resolve();
                               }
-                              return Promise.reject(
-                                new Error("Passwords do not match"),
-                              );
+                              return Promise.reject(new Error('Passwords do not match'));
                             },
                           }),
                         ]}
                       >
                         <Input.Password
-                          prefix={<LockOutlined className="text-gray-400" />}
+                          prefix={<LockOutlined style={{ color: WICE_COLORS.dark, opacity: 0.5 }} />}
                           placeholder="Confirm your new password"
                           size="large"
-                          className="rounded-xl h-12"
                         />
                       </Form.Item>
 
@@ -369,24 +738,67 @@ export default function Profile({ onLogout }) {
                           htmlType="submit"
                           size="large"
                           loading={passwordLoading}
-                          className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 border-0 font-semibold rounded-xl h-12 shadow-lg hover:shadow-xl transition-all"
+                          style={{
+                            width: '100%',
+                            height: '48px',
+                            fontWeight: '600',
+                            fontSize: '16px',
+                            fontFamily: FONTS.heading
+                          }}
                         >
                           Update Password
                         </Button>
                       </Form.Item>
                     </Form>
 
-                    <div className="mt-10 pt-8 border-t border-gray-200">
+                    <Divider style={{ borderColor: `${WICE_COLORS.light}80`, margin: '40px 0' }} />
+
+                    <div style={{ textAlign: 'center' }}>
+                      <h3 style={{
+                        fontSize: '18px',
+                        fontWeight: '600',
+                        color: WICE_COLORS.dark,
+                        marginBottom: '16px',
+                        fontFamily: FONTS.heading
+                      }}>
+                        Session Management
+                      </h3>
                       <Button
                         type="default"
                         icon={<LogoutOutlined />}
                         size="large"
                         onClick={handleLogout}
-                        className="w-full text-red-500 border-red-200 hover:text-red-600 hover:border-red-300 hover:bg-red-50 font-semibold rounded-xl h-12 transition-colors"
-                        block
+                        style={{
+                          width: '100%',
+                          maxWidth: '300px',
+                          height: '48px',
+                          borderColor: WICE_COLORS.error,
+                          color: WICE_COLORS.error,
+                          fontWeight: '600',
+                          fontFamily: FONTS.heading,
+                          borderRadius: '10px',
+                          transition: 'all 0.3s ease'
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.backgroundColor = `${WICE_COLORS.error}10`;
+                          e.currentTarget.style.borderColor = WICE_COLORS.error;
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.backgroundColor = 'transparent';
+                          e.currentTarget.style.borderColor = WICE_COLORS.error;
+                        }}
                       >
-                        Logout from all devices
+                        Logout from All Devices
                       </Button>
+                      <p style={{
+                        color: WICE_COLORS.dark,
+                        opacity: 0.6,
+                        fontSize: '14px',
+                        marginTop: '12px',
+                        fontFamily: FONTS.body
+                      }}>
+                        This will sign you out from all active sessions
+                      </p>
                     </div>
                   </div>
                 </TabPane>
@@ -394,23 +806,41 @@ export default function Profile({ onLogout }) {
             </Card>
           </div>
         </div>
-      </div>
 
-      <style jsx>{`
-        .custom-tabs :global(.ant-tabs-nav) {
-          margin-bottom: 2rem;
-        }
-        .custom-tabs :global(.ant-tabs-tab) {
-          padding: 12px 24px;
-          font-weight: 500;
-        }
-        .custom-tabs :global(.ant-tabs-tab-active) {
-          color: #667eea;
-        }
-        .custom-tabs :global(.ant-tabs-ink-bar) {
-          background: linear-gradient(to right, #667eea, #764ba2);
-        }
-      `}</style>
+        {/* Footer */}
+        <div style={{
+          marginTop: '32px',
+          textAlign: 'center',
+          color: WICE_COLORS.dark,
+          opacity: 0.6,
+          fontSize: '14px',
+          fontFamily: FONTS.body,
+          padding: '20px'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '8px' }}>
+            <div style={{
+              width: '24px',
+              height: '24px',
+              backgroundColor: WICE_COLORS.primary,
+              borderRadius: '6px',
+              marginRight: '8px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'white',
+              fontWeight: 'bold',
+              fontSize: '12px'
+            }}>
+              W
+            </div>
+            <span style={{ fontWeight: '600' }}>Wice Logistics</span>
+          </div>
+          <p style={{ margin: 0 }}>Secure Online Quotation System • {new Date().getFullYear()}</p>
+          <p style={{ margin: '4px 0 0 0', fontSize: '12px' }}>
+            For assistance, contact IT Department
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
