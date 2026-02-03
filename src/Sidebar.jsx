@@ -102,9 +102,9 @@
         >
           {/* WICE Branding Header */}
           <div className="flex items-center gap-3 px-6 py-6 border-b border-blue-900 bg-[#1A2233]">
-            <img src="/wice-logo.png" alt="WICE Logo" className="h-10 w-10 rounded-full shadow-lg border-2 border-blue-500" />
+            <img src="/logo.png" alt="WICE Logo" className="h-10 w-10 rounded-full shadow-lg border-2 border-blue-500" />
             <div>
-              <span className="text-2xl font-bold tracking-wide" style={{ color: WICE_COLORS.primary, fontFamily: 'Poppins, Arial, sans-serif' }}>WICE</span>
+              <span className="text-2xl font-bold tracking-wide" style={{ color: 'white', fontFamily: 'Poppins, Arial, sans-serif' }}>WICE</span>
               <div className="text-xs text-blue-400 font-semibold">Enterprise Logistics</div>
             </div>
           </div>
