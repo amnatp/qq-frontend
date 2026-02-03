@@ -1,6 +1,7 @@
 
-  import { useNavigate } from "react-router-dom";
   import { useState } from "react";
+  import { clearToken } from "./auth";
+  import { useNavigate } from "react-router-dom";
 
   const WICE_COLORS = {
     primary: "#005BAC",
@@ -82,7 +83,8 @@
         onClose && onClose();
       }
       if (key === "logout") {
-        // Implement logout logic here
+        clearToken();
+        window.location.reload();
       }
     };
 
