@@ -99,7 +99,7 @@
         {/* Drawer Menu */}
         <aside
           className={`fixed top-0 left-0 h-full w-80 bg-[${WICE_COLORS.siderBg}] shadow-2xl z-50 transition-transform duration-300 ${isOpen ? "translate-x-0" : "-translate-x-full"}`}
-          style={{ fontFamily: 'Poppins, Arial, sans-serif', background: WICE_COLORS.siderBg }}
+          style={{ fontFamily: 'Poppins, Arial, sans-serif', background: WICE_COLORS.siderBg, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}
           onClick={e => e.stopPropagation()}
         >
           {/* WICE Branding Header */}
@@ -111,7 +111,7 @@
             </div>
           </div>
           {/* Menu Navigation */}
-          <nav className="mt-4">
+          <nav className="mt-4 flex-1 overflow-y-auto" style={{ paddingBottom: '72px' }}>
             <ul className="space-y-2">
               {menuItems.map((item) => (
                 <li key={item.key}>
