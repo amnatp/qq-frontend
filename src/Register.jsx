@@ -1,21 +1,45 @@
 
 
 import React, { useState, useEffect } from 'react';
-import { register, getMeta } from './api';
+import { register } from './api';
 import { Form, Input, Button, Select, Card } from 'antd';
 import { LockOutlined } from '@ant-design/icons';
 
 
 export default function Register({ onRegistered }) {
   const [form] = Form.useForm();
-  const [meta, setMeta] = useState({ roles: [], teams: [] });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
 
-  useEffect(() => {
-    getMeta().then(setMeta);
-  }, []);
+
+  // Static options for dropdowns
+  const userRoleOptions = [
+    'Sales',
+    'MarketingManager',
+    'SalesManager',
+    'Marketing',
+    'SeniorManager',
+    'GeneralManager',
+    'SuperAdmin',
+  ];
+  const userLevelOptions = [
+    'Sales',
+    'SalesManager',
+    'MarketingManager',
+    'SeniorManager',
+    'GeneralManager',
+    'SuperAdmin',
+  ];
+  const userTeamOptions = [
+    'BD',
+    'BE-IN',
+    'SALES FORCE 1',
+    'VICTORY',
+    'MARKETING',
+    'OTHER',
+    'SUPER ADMIN',
+  ];
 
   async function handleFinish(values) {
     setLoading(true);
@@ -137,33 +161,34 @@ export default function Register({ onRegistered }) {
             />
           </Form.Item>
           <Form.Item
-            label={<span style={{ color: colors.body, fontWeight: 600 }}>Role</span>}
-            name="role"
-            rules={[{ required: true, message: 'Please select a role' }]}
+            label={<span style={{ color: colors.body, fontWeight: 600 }}>User Role</span>}
+            name="userRole"
+            rules={[{ required: true, message: 'Please select a user role' }]}
           >
-            <Select
-              placeholder="Select Role"
-              size="large"
-              style={{ borderRadius: 12 }}
-            >
-              {meta.roles.map(r => (
-                <Select.Option key={r} value={r}>
-                  {r.replace('SUPERADMIN', 'Super Admin').replace('SALES', 'Sales').replace('MANAGER', 'Manager')}
-                </Select.Option>
+            <Select placeholder="Select User Role" size="large" style={{ borderRadius: 12 }}>
+              {userRoleOptions.map(r => (
+                <Select.Option key={r} value={r}>{r}</Select.Option>
               ))}
             </Select>
           </Form.Item>
           <Form.Item
-            label={<span style={{ color: colors.body, fontWeight: 600 }}>Team</span>}
-            name="team"
-            rules={[{ required: true, message: 'Please select a team' }]}
+            label={<span style={{ color: colors.body, fontWeight: 600 }}>User Level</span>}
+            name="userLevel"
+            rules={[{ required: true, message: 'Please select a user level' }]}
           >
-            <Select
-              placeholder="Select Team"
-              size="large"
-              style={{ borderRadius: 12 }}
-            >
-              {meta.teams.map(t => (
+            <Select placeholder="Select User Level" size="large" style={{ borderRadius: 12 }}>
+              {userLevelOptions.map(l => (
+                <Select.Option key={l} value={l}>{l}</Select.Option>
+              ))}
+            </Select>
+          </Form.Item>
+          <Form.Item
+            label={<span style={{ color: colors.body, fontWeight: 600 }}>User Team</span>}
+            name="userTeam"
+            rules={[{ required: true, message: 'Please select a user team' }]}
+          >
+            <Select placeholder="Select User Team" size="large" style={{ borderRadius: 12 }}>
+              {userTeamOptions.map(t => (
                 <Select.Option key={t} value={t}>{t}</Select.Option>
               ))}
             </Select>
