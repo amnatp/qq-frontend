@@ -463,7 +463,7 @@ export default function SeaExportQuotationForm() {
         }
       }
       const payloadWithOwner = { ...payload, ...(owner ? { owner } : {}) };
-      const res = await fetch(`${API_URL}/api/quotations/export`, {
+      const res = await fetch(`${API_URL}/api/quotations`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -640,6 +640,7 @@ export default function SeaExportQuotationForm() {
                       background: "#F5F7FA",
                       color: WICE_COLORS.text,
                     }}
+                    required={false}
                   />
                   {errors.timeOfIssue && (
                     <span
@@ -683,6 +684,7 @@ export default function SeaExportQuotationForm() {
                       fontSize: 14,
                       background: "#fff",
                     }}
+                    required={false}
                   />
                   {errors.quotationNo && (
                     <span
