@@ -19,9 +19,24 @@ export default function Quotations() {
   const [salesOptions, setSalesOptions] = useState([]);
 
   const role = profile?.userRole || "";
-  const isManager = ["SalesManager", "MarketingManager", "SeniorManager", "GeneralManager"].includes(role);
-  const isSuperAdmin = role === "SuperAdmin";
-  const statusOptions = ["ALL", "Pending", "Approved", "Revision Required"];
+  const teamManagerRoles = ["SalesManager", "SeniorManager", "GeneralManager"];
+  const globalRoles = ["MarketingManager", "SuperAdmin"];
+  const isTeamManager = teamManagerRoles.includes(role);
+  const isGlobal = globalRoles.includes(role);
+  const managerTeam = profile?.userTeam || "";
+  const statusOptions = [
+    "ALL",
+    "Pending",
+    "Approved",
+    "Revision Required",
+    "Draft",
+    "Sent",
+    "Accepted",
+    "Converted",
+    "Archived",
+    "Expired",
+    "Rejected",
+  ];
   const teamOptions = useMemo(
     () => ["BD", "BE-IN", "SALES FORCE 1", "VICTORY", "MARKETING", "OTHER", "SUPER ADMIN"],
     []
@@ -47,7 +62,7 @@ export default function Quotations() {
         if (filters.fromDate) params.set("fromDate", filters.fromDate);
         if (filters.toDate) params.set("toDate", filters.toDate);
         if (filters.owner) params.set("owner", filters.owner);
-        if (isSuperAdmin && filters.userTeam) params.set("userTeam", filters.userTeam);
+        if (isGlobal && filters.userTeam) params.set("userTeam", filters.userTeam);
         const url = `${API_URL}/api/quotations${params.toString() ? `?${params.toString()}` : ""}`;
         const res = await fetch(url, {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -62,7 +77,7 @@ export default function Quotations() {
       }
     }
     fetchQuotations();
-  }, [filters, profile, isSuperAdmin]);
+  }, [filters, profile, isGlobal]);
 
   useEffect(() => {
     const fetchSalesOptions = async () => {
@@ -70,15 +85,18 @@ export default function Quotations() {
       try {
         const token = getToken();
         if (!token) return;
-        if (isManager) {
-          const users = await listUsers(token, { role: "Sales" });
-          setSalesOptions(users);
-        } else if (isSuperAdmin) {
-          if (!filters.userTeam) {
+        if (isTeamManager) {
+          if (!managerTeam) {
             setSalesOptions([]);
             return;
           }
-          const users = await listUsers(token, { role: "Sales", team: filters.userTeam });
+          const users = await listUsers(token, { role: "Sales", team: managerTeam });
+          setSalesOptions(users);
+        } else if (isGlobal) {
+          const users = await listUsers(token, {
+            role: "Sales",
+            team: filters.userTeam || undefined,
+          });
           setSalesOptions(users);
         } else {
           setSalesOptions([]);
@@ -88,7 +106,7 @@ export default function Quotations() {
       }
     };
     fetchSalesOptions();
-  }, [profile, isManager, isSuperAdmin, filters.userTeam]);
+  }, [profile, isTeamManager, isGlobal, filters.userTeam, managerTeam]);
 
   const clearFilters = () => {
     setFilters({
@@ -157,7 +175,7 @@ export default function Quotations() {
               className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
             />
           </div>
-          {(isManager || isSuperAdmin) && (
+          {(isTeamManager || isGlobal) && (
             <div>
               <label className="text-xs uppercase text-slate-500">Sales</label>
               <select
@@ -174,7 +192,7 @@ export default function Quotations() {
               </select>
             </div>
           )}
-          {isSuperAdmin && (
+          {isGlobal && (
             <div>
               <label className="text-xs uppercase text-slate-500">Team</label>
               <select

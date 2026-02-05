@@ -52,7 +52,7 @@ export async function listUsers(token, { role, team } = {}) {
   const params = new URLSearchParams();
   if (role) params.set("role", role);
   if (team) params.set("team", team);
-  const url = `${API_URL}/users${params.toString() ? `?${params.toString()}` : ""}`;
+  const url = `${API_URL}/api/users${params.toString() ? `?${params.toString()}` : ""}`;
   const res = await fetch(url, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
