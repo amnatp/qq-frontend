@@ -1,14 +1,31 @@
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import QuotationCard from "../components/QuotationCard";
 import { getToken } from "../auth";
-import { getProfile } from "../api";
+import { getProfile, listUsers } from "../api";
 
 export default function Quotations() {
   const [quotations, setQuotations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [profile, setProfile] = useState(null);
+  const [filters, setFilters] = useState({
+    status: "ALL",
+    fromDate: "",
+    toDate: "",
+    owner: "",
+    userTeam: "",
+  });
+  const [salesOptions, setSalesOptions] = useState([]);
+
+  const role = profile?.userRole || "";
+  const isManager = ["SalesManager", "MarketingManager", "SeniorManager", "GeneralManager"].includes(role);
+  const isSuperAdmin = role === "SuperAdmin";
+  const statusOptions = ["ALL", "Pending", "Approved", "Revision Required"];
+  const teamOptions = useMemo(
+    () => ["BD", "BE-IN", "SALES FORCE 1", "VICTORY", "MARKETING", "OTHER", "SUPER ADMIN"],
+    []
+  );
 
   useEffect(() => {
     async function fetchQuotations() {
@@ -16,7 +33,7 @@ export default function Quotations() {
       setError("");
       try {
         const token = getToken();
-        if (token) {
+        if (!profile && token) {
           try {
             const p = await getProfile(token);
             setProfile(p);
@@ -25,7 +42,14 @@ export default function Quotations() {
           }
         }
         const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
-        const res = await fetch(`${API_URL}/api/quotations`, {
+        const params = new URLSearchParams();
+        if (filters.status && filters.status !== "ALL") params.set("status", filters.status);
+        if (filters.fromDate) params.set("fromDate", filters.fromDate);
+        if (filters.toDate) params.set("toDate", filters.toDate);
+        if (filters.owner) params.set("owner", filters.owner);
+        if (isSuperAdmin && filters.userTeam) params.set("userTeam", filters.userTeam);
+        const url = `${API_URL}/api/quotations${params.toString() ? `?${params.toString()}` : ""}`;
+        const res = await fetch(url, {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
         if (!res.ok) throw new Error("Failed to fetch quotations");
@@ -38,7 +62,43 @@ export default function Quotations() {
       }
     }
     fetchQuotations();
-  }, []);
+  }, [filters, profile, isSuperAdmin]);
+
+  useEffect(() => {
+    const fetchSalesOptions = async () => {
+      if (!profile) return;
+      try {
+        const token = getToken();
+        if (!token) return;
+        if (isManager) {
+          const users = await listUsers(token, { role: "Sales" });
+          setSalesOptions(users);
+        } else if (isSuperAdmin) {
+          if (!filters.userTeam) {
+            setSalesOptions([]);
+            return;
+          }
+          const users = await listUsers(token, { role: "Sales", team: filters.userTeam });
+          setSalesOptions(users);
+        } else {
+          setSalesOptions([]);
+        }
+      } catch (err) {
+        setSalesOptions([]);
+      }
+    };
+    fetchSalesOptions();
+  }, [profile, isManager, isSuperAdmin, filters.userTeam]);
+
+  const clearFilters = () => {
+    setFilters({
+      status: "ALL",
+      fromDate: "",
+      toDate: "",
+      owner: "",
+      userTeam: "",
+    });
+  };
 
   if (loading) {
     return <div className="p-10 text-center text-slate-600">Loading quotations...</div>;
@@ -64,6 +124,84 @@ export default function Quotations() {
           <p className="text-sm text-slate-500">Showing {quotations.length} quotations</p>
         </div>
       </div>
+
+      <div className="mb-6 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div>
+            <label className="text-xs uppercase text-slate-500">Status</label>
+            <select
+              value={filters.status}
+              onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}
+              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+            >
+              {statusOptions.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="text-xs uppercase text-slate-500">From Date</label>
+            <input
+              type="date"
+              value={filters.fromDate}
+              onChange={(e) => setFilters((f) => ({ ...f, fromDate: e.target.value }))}
+              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="text-xs uppercase text-slate-500">To Date</label>
+            <input
+              type="date"
+              value={filters.toDate}
+              onChange={(e) => setFilters((f) => ({ ...f, toDate: e.target.value }))}
+              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+            />
+          </div>
+          {(isManager || isSuperAdmin) && (
+            <div>
+              <label className="text-xs uppercase text-slate-500">Sales</label>
+              <select
+                value={filters.owner}
+                onChange={(e) => setFilters((f) => ({ ...f, owner: e.target.value }))}
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              >
+                <option value="">All Sales</option>
+                {salesOptions.map((u) => (
+                  <option key={u._id} value={u._id}>
+                    {u.name || u.email}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          {isSuperAdmin && (
+            <div>
+              <label className="text-xs uppercase text-slate-500">Team</label>
+              <select
+                value={filters.userTeam}
+                onChange={(e) =>
+                  setFilters((f) => ({ ...f, userTeam: e.target.value, owner: "" }))
+                }
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              >
+                <option value="">All Teams</option>
+                {teamOptions.map((t) => (
+                  <option key={t} value={t}>{t}</option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+        <div className="mt-4 flex justify-end">
+          <button
+            onClick={clearFilters}
+            className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+          >
+            Clear Filters
+          </button>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         {quotations.map((q) => (
           <QuotationCard

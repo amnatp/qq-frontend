@@ -48,6 +48,21 @@ export async function getNextQuotationNumber(token, type) {
   return res.json();
 }
 
+export async function listUsers(token, { role, team } = {}) {
+  const params = new URLSearchParams();
+  if (role) params.set("role", role);
+  if (team) params.set("team", team);
+  const url = `${API_URL}/users${params.toString() ? `?${params.toString()}` : ""}`;
+  const res = await fetch(url, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) {
+    const json = await res.json().catch(() => ({}));
+    throw new Error(json.message || json.error || "Failed to fetch users");
+  }
+  return res.json();
+}
+
 export async function updatePassword(token, password) {
   const res = await fetch(`${API_URL}/profile/password`, {
     method: 'PUT',
