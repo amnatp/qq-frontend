@@ -12,60 +12,69 @@
     white: "#fff",
   };
 
-  const menuItems = [
-    {
-      key: "home",
-      label: "Home",
-      url: "/",
-      icon: (
-        <svg className="w-6 h-6" fill="#fff" viewBox="0 0 24 24">
-          <path d="M3 12l9-9 9 9v8a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2v-4h-4v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-        </svg>
-      )
-    },
-    {
-      key: "forms",
-      label: "Forms",
-      icon: (
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>
-      ),
-      children: [
-        { key: "sea-export", label: "Sea Export", url: "/sea-export" },
-        { key: "sea-import", label: "Sea Import", url: "/sea-import" },
-        { key: "sea-triangle", label: "Sea Triangle", url: "/sea-triangle" },
-        { key: "air-export", label: "Air Export", url: "/air-export" },
-        { key: "air-import", label: "Air Import", url: "/air-import" },
-        { key: "air-triangle", label: "Air Triangle", url: "/air-triangle" },
-      ]
-    },
-    {
-      key: "quotations",
-      label: "Quotations",
-      url: "/quotations",
-      icon: (
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M7 8h10M7 12h10M7 16h10M3 8h.01M3 12h.01M3 16h.01" /></svg>
-      )
-    },
-    {
-      key: "profile",
-      label: "Profile",
-      url: "/profile",
-      icon: (
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M5.121 17.804A13.937 13.937 0 0112 15c2.485 0 4.797.657 6.879 1.804M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-      )
-    },
-    {
-      key: "logout",
-      label: "Logout",
-      icon: (
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2h4a2 2 0 012 2v1" /></svg>
-      )
-    },
-  ];
-
-  const Sidebar = ({ isOpen, onClose }) => {
+  const Sidebar = ({ isOpen, onClose, user }) => {
     const [selectedKey, setSelectedKey] = useState("home");
     const navigate = useNavigate();
+    const isSalesManager = user?.userRole === "SalesManager";
+
+    const menuItems = [
+      {
+        key: "home",
+        label: "Home",
+        url: "/",
+        icon: (
+          <svg className="w-6 h-6" fill="#fff" viewBox="0 0 24 24">
+            <path d="M3 12l9-9 9 9v8a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2v-4h-4v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+          </svg>
+        )
+      },
+      {
+        key: "forms",
+        label: "Forms",
+        icon: (
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>
+        ),
+        children: [
+          { key: "sea-export", label: "Sea Export", url: "/sea-export" },
+          { key: "sea-import", label: "Sea Import", url: "/sea-import" },
+          { key: "sea-triangle", label: "Sea Triangle", url: "/sea-triangle" },
+          { key: "air-export", label: "Air Export", url: "/air-export" },
+          { key: "air-import", label: "Air Import", url: "/air-import" },
+          { key: "air-triangle", label: "Air Triangle", url: "/air-triangle" },
+        ]
+      },
+      {
+        key: "quotations",
+        label: "Quotations",
+        url: "/quotations",
+        icon: (
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M7 8h10M7 12h10M7 16h10M3 8h.01M3 12h.01M3 16h.01" /></svg>
+        )
+      },
+      ...(isSalesManager ? [{
+        key: "pending-approval",
+        label: "Pending Approval",
+        url: "/pending-approval",
+        icon: (
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+        )
+      }] : []),
+      {
+        key: "profile",
+        label: "Profile",
+        url: "/profile",
+        icon: (
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M5.121 17.804A13.937 13.937 0 0112 15c2.485 0 4.797.657 6.879 1.804M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+        )
+      },
+      {
+        key: "logout",
+        label: "Logout",
+        icon: (
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2h4a2 2 0 012 2v1" /></svg>
+        )
+      },
+    ];
 
     const handleMenuClick = (key) => {
       setSelectedKey(key);

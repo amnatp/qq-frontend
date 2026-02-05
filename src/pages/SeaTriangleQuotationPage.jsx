@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Modal } from "antd";
+import { useNavigate, useParams } from "react-router-dom";
 
 // Wice Logistics color palette and font
 const WICE_COLORS = {
@@ -236,12 +237,23 @@ export default function SeaTriangleQuotationForm() {
     return now.toISOString().slice(0, 10);
   }
 
+  function normalizeDateInput(value) {
+    if (!value) return "";
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? String(value) : d.toISOString().slice(0, 10);
+  }
+
+  const { id } = useParams();
+  const isEdit = Boolean(id);
+  const navigate = useNavigate();
+
   const [triangleHeader, setTriangleHeader] = useState({
     dateOfIssue: "",
     timeOfIssue: getCurrentTimeString(),
     quotationNo: "",
     subQuotationNo: "",
     quotationStatus: "Pending",
+    rejectionReason: "",
     incoterm: "",
     quotationEffective: "",
     quotationValid: "",
@@ -302,6 +314,8 @@ export default function SeaTriangleQuotationForm() {
       timeOfIssue: h.timeOfIssue || timeOfIssue,
     }));
 
+    if (isEdit) return;
+
     const fetchQuotationNo = async () => {
       if (triangleHeader.quotationNo) return;
       try {
@@ -321,7 +335,81 @@ export default function SeaTriangleQuotationForm() {
     };
     fetchQuotationNo();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [isEdit]);
+
+  useEffect(() => {
+    if (!isEdit) return;
+    let cancelled = false;
+    const fetchExisting = async () => {
+      setLoading(true);
+      setFail("");
+      try {
+        const { getToken } = await import("../auth");
+        const token = getToken();
+        const res = await fetch(
+          `${import.meta.env.VITE_API_BASE_URL || "http://localhost:4000"}/api/quotations/triangle/${id}/preview`,
+          {
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          },
+        );
+        if (!res.ok) throw new Error("Failed to load quotation");
+        const data = await res.json();
+        if (cancelled) return;
+        const header = data.triangleHeader || {};
+        setTriangleHeader((h) => ({
+          ...h,
+          ...header,
+          dateOfIssue: normalizeDateInput(header.dateOfIssue || h.dateOfIssue),
+          quotationEffective: normalizeDateInput(header.quotationEffective || h.quotationEffective),
+          quotationValid: normalizeDateInput(header.quotationValid || h.quotationValid),
+          quotationNo: header.quotationNo || h.quotationNo,
+          quotationStatus: header.quotationStatus || h.quotationStatus,
+          rejectionReason: header.rejectionReason || "",
+        }));
+        setOceanRows(
+          data.triangleOceanFreight?.rows?.length
+            ? data.triangleOceanFreight.rows
+            : [{ ...emptyOceanRow }],
+        );
+        setLocalRows(
+          data.triangleLocalCharge?.rows?.length
+            ? data.triangleLocalCharge.rows
+            : [{ ...emptyChargeRow }],
+        );
+        setCustomsRows(
+          data.triangleCustomsClearance?.rows?.length
+            ? data.triangleCustomsClearance.rows
+            : [{ ...emptyChargeRow }],
+        );
+        setTransportRows(
+          data.triangleTransportCharge?.rows?.length
+            ? data.triangleTransportCharge.rows
+            : [{ ...emptyTransportRow }],
+        );
+        setOtherRows(
+          data.triangleOthersCharge?.rows?.length
+            ? data.triangleOthersCharge.rows
+            : [{ ...emptyChargeRow }],
+        );
+        setRemarksOceanFreight(data.triangleOceanFreight?.remarks || "");
+        setRemarksLocalCharge(data.triangleLocalCharge?.remarks || "");
+        setRemarksCustomsCharge(data.triangleTransportCharge?.notes || "");
+        setRemarksOthersCharge(data.triangleOthersCharge?.remarks || "");
+        setCreditTermDays(data.creditTermDays ?? 30);
+        setFooterRemark(data.footerRemark || "");
+        setSignatureProposed(data.signatureProposed || { name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
+        setSignatureApproved(data.signatureApproved || { name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
+      } catch (err) {
+        setFail(err.message || "Failed to load quotation");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    fetchExisting();
+    return () => {
+      cancelled = true;
+    };
+  }, [id, isEdit]);
 
   // Helper functions
   function addRow(setter, emptyRow) {
@@ -468,18 +556,18 @@ export default function SeaTriangleQuotationForm() {
         ...(userTeam ? { userTeam } : {}),
       };
       const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
-      const res = await fetch(
-        `${API_URL}/api/sea-triangle-quotations`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          credentials: "include",
-          body: JSON.stringify(payloadWithOwner),
+      const endpoint = isEdit
+        ? `${API_URL}/api/quotations/triangle/${id}`
+        : `${API_URL}/api/sea-triangle-quotations`;
+      const res = await fetch(endpoint, {
+        method: isEdit ? "PUT" : "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-      );
+        credentials: "include",
+        body: JSON.stringify(payloadWithOwner),
+      });
       if (!res.ok) {
         let msg = "Failed to save quotation";
         try {
@@ -489,16 +577,22 @@ export default function SeaTriangleQuotationForm() {
         throw new Error(msg);
       }
       await res.json();
-      setSuccess("Sea Triangle Quotation created successfully!");
+      setSuccess(isEdit ? "Sea Triangle Quotation updated successfully!" : "Sea Triangle Quotation created successfully!");
       Modal.success({
-        title: "Quotation Created",
-        content: "Sea Triangle Quotation created successfully!",
+        title: isEdit ? "Quotation Updated" : "Quotation Created",
+        content: isEdit
+          ? "Sea Triangle Quotation updated and submitted for approval."
+          : "Sea Triangle Quotation created successfully!",
         okText: "Ok",
         cancelText: "Close",
         className: "custom-success-modal",
         onOk: () => {
           setSuccess("");
-          window.location.reload();
+          if (isEdit) {
+            navigate("/quotations");
+          } else {
+            window.location.reload();
+          }
         },
         onCancel: () => setSuccess(""),
       });
@@ -550,7 +644,7 @@ export default function SeaTriangleQuotationForm() {
             fontFamily: FONT_FAMILY,
           }}
         >
-          Sea Triangle Quotation Form
+          {isEdit ? "Edit Sea Triangle Quotation" : "Sea Triangle Quotation Form"}
         </h1>
 
         {fail && (
@@ -576,6 +670,23 @@ export default function SeaTriangleQuotationForm() {
               />
             </svg>
             {fail}
+          </div>
+        )}
+
+        {triangleHeader.rejectionReason && (
+          <div
+            style={{
+              background: "#FFF4F4",
+              border: "1px solid #F5C2C7",
+              color: "#B42318",
+              padding: "12px 16px",
+              borderRadius: 8,
+              marginBottom: 24,
+              fontWeight: 500,
+            }}
+          >
+            <span style={{ fontWeight: 700 }}>Revision Required:</span>{" "}
+            {triangleHeader.rejectionReason}
           </div>
         )}
 
@@ -4439,7 +4550,7 @@ export default function SeaTriangleQuotationForm() {
                   Saving...
                 </span>
               ) : (
-                "Create Quotation"
+                isEdit ? "Update Quotation" : "Create Quotation"
               )}
             </button>
           </div>

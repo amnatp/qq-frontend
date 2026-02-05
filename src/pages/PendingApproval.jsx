@@ -1,0 +1,304 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { Modal, Input } from "antd";
+import { getToken } from "../auth";
+import { getProfile } from "../api";
+
+const TYPE_META = {
+  SeaExport: {
+    label: "Sea Export",
+    pill: "bg-blue-100 text-blue-800",
+    previewPath: (id) => `/sea-export-quotations/${id}`,
+    apiType: "export",
+  },
+  SeaImport: {
+    label: "Sea Import",
+    pill: "bg-emerald-100 text-emerald-800",
+    previewPath: (id) => `/sea-import-quotations/${id}`,
+    apiType: "import",
+  },
+  SeaTriangle: {
+    label: "Sea Triangle",
+    pill: "bg-amber-100 text-amber-800",
+    previewPath: (id) => `/sea-triangle-quotation/${id}`,
+    apiType: "triangle",
+  },
+  AirExport: {
+    label: "Air Export",
+    pill: "bg-indigo-100 text-indigo-800",
+    previewPath: (id) => `/air-export-quotations/${id}`,
+    apiType: "air-export",
+  },
+  AirImport: {
+    label: "Air Import",
+    pill: "bg-cyan-100 text-cyan-800",
+    previewPath: (id) => `/air-import-quotations/${id}`,
+    apiType: "air-import",
+  },
+  AirTriangle: {
+    label: "Air Triangle",
+    pill: "bg-fuchsia-100 text-fuchsia-800",
+    previewPath: (id) => `/air-triangle-quotations/${id}`,
+    apiType: "air-triangle",
+  },
+};
+
+function normalizeType(type) {
+  if (!type) return "SeaExport";
+  if (TYPE_META[type]) return type;
+  const upper = String(type).toUpperCase();
+  if (upper === "SEA_EXPORT" || upper === "EXPORT") return "SeaExport";
+  if (upper === "SEA_IMPORT" || upper === "IMPORT") return "SeaImport";
+  if (upper === "SEA_TRIANGLE" || upper === "TRIANGLE") return "SeaTriangle";
+  if (upper === "AIR_EXPORT") return "AirExport";
+  if (upper === "AIR_IMPORT") return "AirImport";
+  if (upper === "AIR_TRIANGLE") return "AirTriangle";
+  return "SeaExport";
+}
+
+function formatDate(date) {
+  if (!date) return "-";
+  const d = new Date(date);
+  return Number.isNaN(d.getTime()) ? String(date) : d.toLocaleDateString();
+}
+
+export default function PendingApproval() {
+  const [quotations, setQuotations] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [role, setRole] = useState("");
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const [rejectReason, setRejectReason] = useState("");
+  const [rejectTarget, setRejectTarget] = useState(null);
+
+  const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
+
+  const canAccess = useMemo(() => role === "SalesManager", [role]);
+
+  const fetchPending = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const token = getToken();
+      const res = await fetch(`${API_URL}/api/quotations/pending-approval`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) throw new Error("Failed to fetch pending approvals");
+      const data = await res.json();
+      setQuotations(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError(err.message || "Failed to fetch pending approvals");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    let mounted = true;
+    const init = async () => {
+      try {
+        const token = getToken();
+        if (token) {
+          const profile = await getProfile(token);
+          if (mounted) setRole(profile?.userRole || "");
+        }
+      } catch {
+        if (mounted) setRole("");
+      }
+      if (mounted) fetchPending();
+    };
+    init();
+    return () => {
+      mounted = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleApprove = async (q) => {
+    try {
+      const token = getToken();
+      const meta = TYPE_META[normalizeType(q.type)];
+      const res = await fetch(`${API_URL}/api/quotations/${meta.apiType}/${q.id}/approve`, {
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) throw new Error("Approve failed");
+      await fetchPending();
+    } catch (err) {
+      setError(err.message || "Approve failed");
+    }
+  };
+
+  const openReject = (q) => {
+    setRejectTarget(q);
+    setRejectReason("");
+    setRejectOpen(true);
+  };
+
+  const handleReject = async () => {
+    if (!rejectTarget) return;
+    if (!rejectReason.trim()) {
+      setError("Rejection reason is required");
+      return;
+    }
+    try {
+      const token = getToken();
+      const meta = TYPE_META[normalizeType(rejectTarget.type)];
+      const res = await fetch(`${API_URL}/api/quotations/${meta.apiType}/${rejectTarget.id}/reject`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ reason: rejectReason.trim() }),
+      });
+      if (!res.ok) throw new Error("Reject failed");
+      setRejectOpen(false);
+      setRejectTarget(null);
+      setRejectReason("");
+      await fetchPending();
+    } catch (err) {
+      setError(err.message || "Reject failed");
+    }
+  };
+
+  if (loading) {
+    return <div className="p-10 text-center text-slate-600">Loading pending approvals...</div>;
+  }
+
+  if (!canAccess) {
+    return (
+      <div className="p-10 text-center text-slate-600">
+        Access restricted. Pending approvals are available for SalesManager only.
+      </div>
+    );
+  }
+
+  if (error) {
+    return <div className="p-10 text-center text-red-600">{error}</div>;
+  }
+
+  if (!quotations.length) {
+    return (
+      <div className="p-10 text-center text-slate-600">
+        No pending quotations for your team.
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6">
+      <div className="mb-6 flex items-end justify-between flex-wrap gap-3">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-900">Pending Approvals</h2>
+          <p className="text-sm text-slate-500">Showing {quotations.length} pending quotations</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+        {quotations.map((q) => {
+          const meta = TYPE_META[normalizeType(q.type)];
+          return (
+            <div key={`${q.type}-${q.id}`} className="bg-white rounded-2xl shadow-[0_10px_30px_rgba(2,6,23,0.08)] p-5 border border-slate-200 flex flex-col gap-3">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-xs text-slate-500 tracking-wide uppercase">Quotation No.</div>
+                  <div className="text-lg font-bold text-slate-900">{q.quotationNo || "-"}</div>
+                  <div className="text-xs text-slate-500 mt-1">Sub: {q.subQuotationNo || "-"}</div>
+                </div>
+                <span className={`px-3 py-1 rounded-full text-xs font-semibold ${meta.pill}`}>
+                  {meta.label}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 text-sm text-slate-700">
+                <div>
+                  <div className="text-xs uppercase text-slate-400">Status</div>
+                  <div className="font-semibold text-amber-700">{q.status || "Pending"}</div>
+                </div>
+                <div>
+                  <div className="text-xs uppercase text-slate-400">Shipment</div>
+                  <div className="font-semibold text-slate-900">{q.shipmentType || "-"}</div>
+                </div>
+                <div className="col-span-2">
+                  <div className="text-xs uppercase text-slate-400">Customer</div>
+                  <div className="font-semibold text-slate-900 truncate">{q.customerName || "-"}</div>
+                </div>
+                <div>
+                  <div className="text-xs uppercase text-slate-400">Effective</div>
+                  <div className="font-medium">{formatDate(q.effectiveDate)}</div>
+                </div>
+                <div>
+                  <div className="text-xs uppercase text-slate-400">Valid</div>
+                  <div className="font-medium">{formatDate(q.validDate)}</div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 pt-2">
+                <button
+                  onClick={() => window.open(meta.previewPath(q.id), "_blank")}
+                  className="py-2 rounded-lg bg-slate-900 text-white font-semibold hover:bg-slate-800 transition"
+                >
+                  View
+                </button>
+                <button
+                  onClick={async () => {
+                    const token = getToken();
+                    try {
+                      const res = await fetch(`${API_URL}/api/quotations/${meta.apiType}/${q.id}/download`, {
+                        headers: token ? { Authorization: `Bearer ${token}` } : {},
+                      });
+                      if (!res.ok) throw new Error("Download failed");
+                      const blob = await res.blob();
+                      const url = window.URL.createObjectURL(blob);
+                      const a = document.createElement("a");
+                      a.href = url;
+                      a.download = `${meta.label.replace(/\s+/g, "")}_${q.quotationNo || q.id}.xlsx`;
+                      document.body.appendChild(a);
+                      a.click();
+                      a.remove();
+                      window.URL.revokeObjectURL(url);
+                    } catch (err) {
+                      setError(err.message || "Download failed");
+                    }
+                  }}
+                  className="py-2 rounded-lg bg-slate-100 text-slate-900 font-semibold hover:bg-slate-200 transition"
+                >
+                  Download
+                </button>
+                <button
+                  onClick={() => handleApprove(q)}
+                  className="py-2 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700 transition"
+                >
+                  Approve
+                </button>
+                <button
+                  onClick={() => openReject(q)}
+                  className="py-2 rounded-lg bg-rose-600 text-white font-semibold hover:bg-rose-700 transition"
+                >
+                  Reject
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <Modal
+        title="Reject Quotation"
+        open={rejectOpen}
+        okText="Reject"
+        okButtonProps={{ danger: true }}
+        onCancel={() => setRejectOpen(false)}
+        onOk={handleReject}
+      >
+        <p className="text-sm text-slate-600 mb-2">Please enter the reason for rejection.</p>
+        <Input.TextArea
+          rows={4}
+          value={rejectReason}
+          onChange={(e) => setRejectReason(e.target.value)}
+          placeholder="Reason for rejection"
+        />
+      </Modal>
+    </div>
+  );
+}

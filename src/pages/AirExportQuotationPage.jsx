@@ -1,8 +1,9 @@
 import QuotationHeader from "../components/QuotationHeader";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Modal } from "antd";
 import { getToken } from "../auth";
 import { getProfile } from "../api";
+import { useNavigate, useParams } from "react-router-dom";
 
 // Wice Logistics color palette and font
 const WICE_COLORS = {
@@ -22,7 +23,8 @@ const emptyHeader = {
   timeOfIssue: "",
   quotationNo: "",
   subQuotationNo: "",
-  quotationStatus: "",
+  quotationStatus: "Pending",
+  rejectionReason: "",
   incoterm: "",
   quotationEffective: "",
   quotationValid: "",
@@ -82,6 +84,67 @@ export default function AirExportQuotationPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const { id } = useParams();
+  const isEdit = Boolean(id);
+  const navigate = useNavigate();
+
+  function normalizeDateInput(value) {
+    if (!value) return "";
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? String(value) : d.toISOString().slice(0, 10);
+  }
+
+  useEffect(() => {
+    if (!isEdit) return;
+    let cancelled = false;
+    const fetchExisting = async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const token = getToken();
+        const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
+        const res = await fetch(`${API_URL}/api/quotations/air-export/${id}/preview`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        if (!res.ok) throw new Error("Failed to load quotation");
+        const data = await res.json();
+        if (cancelled) return;
+        const airHeader = data.airHeader || {};
+        setHeader((h) => ({
+          ...h,
+          ...airHeader,
+          dateOfIssue: normalizeDateInput(airHeader.dateOfIssue || h.dateOfIssue),
+          quotationEffective: normalizeDateInput(airHeader.quotationEffective || h.quotationEffective),
+          quotationValid: normalizeDateInput(airHeader.quotationValid || h.quotationValid),
+          quotationNo: airHeader.quotationNo || h.quotationNo,
+          quotationStatus: airHeader.quotationStatus || h.quotationStatus,
+          rejectionReason: airHeader.rejectionReason || "",
+        }));
+        const rows = data.airFreight?.rows || [];
+        const mappedRows = rows.map((row) => ({
+          ...row,
+          effectiveRate: normalizeDateInput(row.effectiveRate),
+          validityRate: normalizeDateInput(row.validityRate),
+        }));
+        setAirFreightRows(mappedRows.length ? mappedRows : [{ ...emptyAirFreightRow }]);
+        setLocalChargeRows(data.localCharge?.rows?.length ? data.localCharge.rows : [{ ...emptyLocalChargeRow }]);
+        setCustomsRows(data.customsClearance?.rows?.length ? data.customsClearance.rows : [{ ...emptyCustomsRow }]);
+        setTransportRows(data.transportCharge?.rows?.length ? data.transportCharge.rows : [{ ...emptyTransportRow }]);
+        setOthersRows(data.othersCharge?.rows?.length ? data.othersCharge.rows : [{ ...emptyOthersRow }]);
+        setCreditTermDays(data.creditTermDays ?? "");
+        setSignatureProposed(data.signatureProposed || { name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
+        setSignatureApproved(data.signatureApproved || { name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
+      } catch (err) {
+        setError(err.message || "Failed to load quotation");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    fetchExisting();
+    return () => {
+      cancelled = true;
+    };
+  }, [id, isEdit]);
 
   // Add/Remove row handlers
   const addRow = (rows, setRows, emptyRow) => setRows([...rows, { ...emptyRow }]);
@@ -178,8 +241,11 @@ export default function AirExportQuotationPage() {
         ...(userTeam ? { userTeam } : {}),
       };
       const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
-      const res = await fetch(`${API_URL}/api/air-export-quotations`, {
-        method: "POST",
+      const endpoint = isEdit
+        ? `${API_URL}/api/quotations/air-export/${id}`
+        : `${API_URL}/api/air-export-quotations`;
+      const res = await fetch(endpoint, {
+        method: isEdit ? "PUT" : "POST",
         headers: {
           "Content-Type": "application/json",
           ...(token ? { "Authorization": `Bearer ${token}` } : {})
@@ -187,16 +253,22 @@ export default function AirExportQuotationPage() {
         body: JSON.stringify(payloadWithOwner)
       });
       if (!res.ok) throw new Error("Failed to save quotation");
-      setSuccess("Air Export Quotation saved successfully!");
+      setSuccess(isEdit ? "Air Export Quotation updated successfully!" : "Air Export Quotation saved successfully!");
       Modal.success({
-        title: "Quotation Created",
-        content: "Air Export Quotation saved successfully!",
+        title: isEdit ? "Quotation Updated" : "Quotation Created",
+        content: isEdit
+          ? "Air Export Quotation updated and submitted for approval."
+          : "Air Export Quotation saved successfully!",
         okText: "Ok",
         cancelText: "Close",
         className: "custom-success-modal",
         onOk: () => {
           setSuccess("");
-          window.location.reload();
+          if (isEdit) {
+            navigate("/quotations");
+          } else {
+            window.location.reload();
+          }
         },
         onCancel: () => setSuccess(""),
       });
@@ -248,7 +320,7 @@ export default function AirExportQuotationPage() {
             fontFamily: FONT_FAMILY,
           }}
         >
-          Air Export Quotation Form
+          {isEdit ? "Edit Air Export Quotation" : "Air Export Quotation Form"}
         </h1>
 
         {error && (
@@ -268,6 +340,23 @@ export default function AirExportQuotationPage() {
               <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
             </svg>
             {error}
+          </div>
+        )}
+
+        {header.rejectionReason && (
+          <div
+            style={{
+              background: "#FFF4F4",
+              border: "1px solid #F5C2C7",
+              color: "#B42318",
+              padding: "12px 16px",
+              borderRadius: 8,
+              marginBottom: 24,
+              fontWeight: 500,
+            }}
+          >
+            <span style={{ fontWeight: 700 }}>Revision Required:</span>{" "}
+            {header.rejectionReason}
           </div>
         )}
 
@@ -292,7 +381,7 @@ export default function AirExportQuotationPage() {
             }}>
               Quotation Details
             </h3>
-            <QuotationHeader header={header} setHeader={setHeader} />
+            <QuotationHeader header={header} setHeader={setHeader} isEdit={isEdit} />
           </div>
 
           {/* Air Freight Charge Table */}
@@ -1152,7 +1241,7 @@ export default function AirExportQuotationPage() {
                   </svg>
                   Saving...
                 </span>
-              ) : "Create Quotation"}
+              ) : (isEdit ? "Update Quotation" : "Create Quotation")}
             </button>
           </div>
         </form>

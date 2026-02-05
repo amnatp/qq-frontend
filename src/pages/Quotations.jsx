@@ -2,11 +2,13 @@
 import React, { useEffect, useState } from "react";
 import QuotationCard from "../components/QuotationCard";
 import { getToken } from "../auth";
+import { getProfile } from "../api";
 
 export default function Quotations() {
   const [quotations, setQuotations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [profile, setProfile] = useState(null);
 
   useEffect(() => {
     async function fetchQuotations() {
@@ -14,6 +16,14 @@ export default function Quotations() {
       setError("");
       try {
         const token = getToken();
+        if (token) {
+          try {
+            const p = await getProfile(token);
+            setProfile(p);
+          } catch {
+            setProfile(null);
+          }
+        }
         const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
         const res = await fetch(`${API_URL}/api/quotations`, {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -56,7 +66,12 @@ export default function Quotations() {
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         {quotations.map((q) => (
-          <QuotationCard key={`${q.type}-${q.id || q._id}`} quotation={q} />
+          <QuotationCard
+            key={`${q.type}-${q.id || q._id}`}
+            quotation={q}
+            userRole={profile?.userRole}
+            userId={profile?._id}
+          />
         ))}
       </div>
     </div>

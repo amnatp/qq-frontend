@@ -1,6 +1,6 @@
 import React from "react";
 
-export default function QuotationHeader({ header, setHeader }) {
+export default function QuotationHeader({ header, setHeader, isEdit = false }) {
   function handleChange(e) {
     const { name, value } = e.target;
     setHeader(prev => ({ ...prev, [name]: value }));
@@ -14,7 +14,7 @@ export default function QuotationHeader({ header, setHeader }) {
       const timeOfIssue = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       let quotationNo = header.quotationNo;
 
-      if (!quotationNo) {
+      if (!isEdit && !quotationNo) {
         try {
           const { getToken } = await import("../auth");
           const { getNextQuotationNumber } = await import("../api");
@@ -33,7 +33,7 @@ export default function QuotationHeader({ header, setHeader }) {
         timeOfIssue: prev.timeOfIssue || timeOfIssue,
         quotationNo: prev.quotationNo || quotationNo || "",
         subQuotationNo: prev.subQuotationNo || "",
-        quotationStatus: prev.quotationStatus || "Draft",
+        quotationStatus: prev.quotationStatus || "Pending",
       }));
     };
 
@@ -41,7 +41,7 @@ export default function QuotationHeader({ header, setHeader }) {
     return () => {
       cancelled = true;
     };
-  }, [header.quotationNo, setHeader]);
+  }, [header.quotationNo, isEdit, setHeader]);
 
   return (
     <section className="w-full bg-blue-50 border border-blue-200 rounded-xl p-6 mb-8 shadow">

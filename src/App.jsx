@@ -41,6 +41,7 @@ import AirImportQuotationPreview from "./pages/AirImportQuotationPreview";
 import TriangleAirFreightQuotationPage from "./pages/TriangleAirFreightQuotationPage";
 import TriangleAirFreightQuotationsList from "./pages/TriangleAirFreightQuotationsList";
 import TriangleAirFreightQuotationPreview from "./pages/TriangleAirFreightQuotationPreview";
+import PendingApproval from "./pages/PendingApproval";
 import axios from "axios";
 import {
   BrowserRouter as Router,
@@ -223,7 +224,7 @@ function MainLayout() {
           </span>
         </div>
       </Header>
-      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} user={user} />
       <Layout>
         <Content style={{ margin: "0 16px" }}>
           <div
@@ -241,11 +242,13 @@ function MainLayout() {
               />
               {/* Sea */}
               <Route path="/sea-import" element={<SeaImportQuotationForm />} />
+              <Route path="/sea-import/:id/edit" element={<SeaImportQuotationForm />} />
               <Route
                 path="/sea-import-list"
                 element={<SeaImportQuotationsMenuPage />}
               />
               <Route path="/sea-export" element={<SeaExportQuotationForm />} />
+              <Route path="/sea-export/:id/edit" element={<SeaExportQuotationForm />} />
               <Route
                 path="/sea-export-list"
                 element={<SeaExportQuotationsList />}
@@ -255,16 +258,22 @@ function MainLayout() {
                 element={<SeaTriangleQuotationPage />}
               />
               <Route
+                path="/sea-triangle/:id/edit"
+                element={<SeaTriangleQuotationPage />}
+              />
+              <Route
                 path="/sea-triangle-list"
                 element={<SeaTriangleQuotationMenuPage />}
               />
               {/* Air */}
               <Route path="/air-import" element={<AirImportQuotationPage />} />
+              <Route path="/air-import/:id/edit" element={<AirImportQuotationPage />} />
               <Route
                 path="/air-import-list"
                 element={<AirImportQuotationsList />}
               />
               <Route path="/air-export" element={<AirExportQuotationPage />} />
+              <Route path="/air-export/:id/edit" element={<AirExportQuotationPage />} />
               <Route
                 path="/air-export-list"
                 element={<AirExportQuotationsList />}
@@ -274,10 +283,15 @@ function MainLayout() {
                 element={<TriangleAirFreightQuotationPage />}
               />
               <Route
+                path="/air-triangle/:id/edit"
+                element={<TriangleAirFreightQuotationPage />}
+              />
+              <Route
                 path="/air-triangle-list"
                 element={<TriangleAirFreightQuotationsList />}
               />
               <Route path="/quotations" element={<Quotations />} />
+              <Route path="/pending-approval" element={<PendingApproval />} />
               <Route
                 path="/sea-export-quotations/:id"
                 element={<SeaExportQuotationPreview />}

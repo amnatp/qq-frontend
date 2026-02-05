@@ -1,4 +1,5 @@
 import React from "react";
+import { useNavigate } from "react-router-dom";
 import { getToken } from "../auth";
 
 const TYPE_META = {
@@ -6,6 +7,7 @@ const TYPE_META = {
     label: "Sea Export",
     pill: "bg-blue-100 text-blue-800",
     previewPath: (id) => `/sea-export-quotations/${id}`,
+    editPath: (id) => `/sea-export/${id}/edit`,
     downloadPath: (id) => `/api/sea-export-quotations/${id}/download`,
     filePrefix: "SeaExport",
   },
@@ -13,6 +15,7 @@ const TYPE_META = {
     label: "Sea Import",
     pill: "bg-emerald-100 text-emerald-800",
     previewPath: (id) => `/sea-import-quotations/${id}`,
+    editPath: (id) => `/sea-import/${id}/edit`,
     downloadPath: (id) => `/api/quotations/import/${id}/download`,
     filePrefix: "SeaImport",
   },
@@ -20,6 +23,7 @@ const TYPE_META = {
     label: "Sea Triangle",
     pill: "bg-amber-100 text-amber-800",
     previewPath: (id) => `/sea-triangle-quotation/${id}`,
+    editPath: (id) => `/sea-triangle/${id}/edit`,
     downloadPath: (id) => `/api/quotations/triangle/${id}/download`,
     filePrefix: "SeaTriangle",
   },
@@ -27,6 +31,7 @@ const TYPE_META = {
     label: "Air Export",
     pill: "bg-indigo-100 text-indigo-800",
     previewPath: (id) => `/air-export-quotations/${id}`,
+    editPath: (id) => `/air-export/${id}/edit`,
     downloadPath: (id) => `/api/air-export-quotations/${id}/download`,
     filePrefix: "AirExport",
   },
@@ -34,6 +39,7 @@ const TYPE_META = {
     label: "Air Import",
     pill: "bg-cyan-100 text-cyan-800",
     previewPath: (id) => `/air-import-quotations/${id}`,
+    editPath: (id) => `/air-import/${id}/edit`,
     downloadPath: (id) => `/api/air-import-quotations/${id}/download`,
     filePrefix: "AirImport",
   },
@@ -41,6 +47,7 @@ const TYPE_META = {
     label: "Air Triangle",
     pill: "bg-fuchsia-100 text-fuchsia-800",
     previewPath: (id) => `/air-triangle-quotations/${id}`,
+    editPath: (id) => `/air-triangle/${id}/edit`,
     downloadPath: (id) => `/api/air-triangle-quotations/${id}/download`,
     filePrefix: "AirTriangle",
   },
@@ -65,7 +72,7 @@ function formatDate(date) {
   return Number.isNaN(d.getTime()) ? String(date) : d.toLocaleDateString();
 }
 
-export default function QuotationCard({ quotation }) {
+export default function QuotationCard({ quotation, userRole, userId }) {
   const {
     id,
     _id,
@@ -73,16 +80,25 @@ export default function QuotationCard({ quotation }) {
     quotationNo,
     subQuotationNo,
     status,
+    rejectionReason,
     customerName,
     shipmentType,
     effectiveDate,
     validDate,
+    owner,
   } = quotation;
 
   const resolvedId = id || _id;
+  const navigate = useNavigate();
 
   const normalizedType = normalizeType(type);
   const meta = TYPE_META[normalizedType];
+  const canEdit =
+    userRole === "Sales" &&
+    status === "Revision Required" &&
+    owner &&
+    userId &&
+    String(owner) === String(userId);
 
   return (
     <div className="bg-white rounded-2xl shadow-[0_10px_30px_rgba(2,6,23,0.08)] p-5 border border-slate-200 flex flex-col gap-3">
@@ -120,6 +136,12 @@ export default function QuotationCard({ quotation }) {
         </div>
       </div>
 
+      {rejectionReason && status === "Revision Required" && (
+        <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+          <span className="font-semibold">Revision Reason:</span> {rejectionReason}
+        </div>
+      )}
+
       <div className="flex gap-2 pt-2">
         <button
           onClick={() => window.open(meta.previewPath(resolvedId), "_blank")}
@@ -153,6 +175,14 @@ export default function QuotationCard({ quotation }) {
         >
           Download
         </button>
+        {canEdit && (
+          <button
+            onClick={() => navigate(meta.editPath(resolvedId))}
+            className="flex-1 py-2 rounded-lg bg-amber-500 text-white font-semibold hover:bg-amber-600 transition"
+          >
+            Edit
+          </button>
+        )}
       </div>
     </div>
   );

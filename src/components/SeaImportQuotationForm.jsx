@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Modal } from "antd";
+import { useNavigate, useParams } from "react-router-dom";
 const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
 // Wice Logistics color palette and font
 const WICE_COLORS = {
@@ -235,12 +236,23 @@ export default function SeaImportQuotationForm() {
     return now.toISOString().slice(0, 10);
   }
 
+  function normalizeDateInput(value) {
+    if (!value) return "";
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? String(value) : d.toISOString().slice(0, 10);
+  }
+
+  const { id } = useParams();
+  const isEdit = Boolean(id);
+  const navigate = useNavigate();
+
   const [importHeader, setImportHeader] = useState({
     dateOfIssue: "",
     timeOfIssue: getCurrentTimeString(),
     quotationNo: "",
     subQuotationNo: "",
     quotationStatus: "Pending",
+    rejectionReason: "",
     incoterm: "",
     quotationEffective: "",
     quotationValid: "",
@@ -301,6 +313,8 @@ export default function SeaImportQuotationForm() {
       timeOfIssue: h.timeOfIssue || timeOfIssue,
     }));
 
+    if (isEdit) return;
+
     const fetchQuotationNo = async () => {
       if (importHeader.quotationNo) return;
       try {
@@ -320,7 +334,68 @@ export default function SeaImportQuotationForm() {
     };
     fetchQuotationNo();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [isEdit]);
+
+  useEffect(() => {
+    if (!isEdit) return;
+    let cancelled = false;
+    const fetchExisting = async () => {
+      setLoading(true);
+      setFail("");
+      try {
+        const { getToken } = await import("../auth");
+        const token = getToken();
+        const res = await fetch(`${API_URL}/api/quotations/import/${id}/preview`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        if (!res.ok) throw new Error("Failed to load quotation");
+        const data = await res.json();
+        if (cancelled) return;
+        const header = data.importHeader || {};
+        setImportHeader((h) => ({
+          ...h,
+          ...header,
+          dateOfIssue: normalizeDateInput(header.dateOfIssue || h.dateOfIssue),
+          quotationEffective: normalizeDateInput(header.quotationEffective || h.quotationEffective),
+          quotationValid: normalizeDateInput(header.quotationValid || h.quotationValid),
+          quotationNo: header.quotationNo || h.quotationNo,
+          quotationStatus: header.quotationStatus || h.quotationStatus,
+          rejectionReason: header.rejectionReason || "",
+        }));
+
+        const oceanRowsData = data.oceanFreight?.rows || [];
+        const mappedOceanRows = oceanRowsData.map((row) => ({
+          ...row,
+          effectiveRateDate: normalizeDateInput(row.effectiveRateDate),
+          validityRateDate: normalizeDateInput(row.validityRateDate),
+        }));
+        setOceanRows(mappedOceanRows.length ? mappedOceanRows : [{ ...emptyOceanRow }]);
+
+        setLocalRows(data.localCharge?.rows?.length ? data.localCharge.rows : [{ ...emptyChargeRow }]);
+        setCustomsRows(data.customsClearance?.rows?.length ? data.customsClearance.rows : [{ ...emptyChargeRow }]);
+        setTransportRows(data.transportCharge?.rows?.length ? data.transportCharge.rows : [{ ...emptyTransportRow }]);
+        setOtherRows(data.othersCharge?.rows?.length ? data.othersCharge.rows : [{ ...emptyChargeRow }]);
+
+        setRemarksOceanFreight(data.oceanFreight?.remarks || "");
+        setRemarksLocalCharge(data.localCharge?.remarks || "");
+        setRemarksCustomsCharge(data.transportCharge?.notes || "");
+        setRemarksOthersCharge(data.othersCharge?.remarks || "");
+
+        setCreditTermDays(data.creditTermDays ?? 30);
+        setFooterRemark(data.footerRemark || "");
+        setSignatureProposed(data.signatureProposed || { name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
+        setSignatureApproved(data.signatureApproved || { name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
+      } catch (err) {
+        setFail(err.message || "Failed to load quotation");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    fetchExisting();
+    return () => {
+      cancelled = true;
+    };
+  }, [id, isEdit]);
 
   // Helper functions
   function addRow(setter, emptyRow) {
@@ -489,8 +564,11 @@ export default function SeaImportQuotationForm() {
         ...(owner ? { owner } : {}),
         ...(userTeam ? { userTeam } : {}),
       };
-      const res = await fetch(`${API_URL}/api/quotations/import`, {
-        method: "POST",
+      const endpoint = isEdit
+        ? `${API_URL}/api/quotations/import/${id}`
+        : `${API_URL}/api/quotations/import`;
+      const res = await fetch(endpoint, {
+        method: isEdit ? "PUT" : "POST",
         headers: {
           "Content-Type": "application/json",
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -507,16 +585,22 @@ export default function SeaImportQuotationForm() {
         throw new Error(msg);
       }
       await res.json();
-      setSuccess("Quotation created successfully!");
+      setSuccess(isEdit ? "Quotation updated successfully!" : "Quotation created successfully!");
       Modal.success({
-        title: "Quotation Created",
-        content: "Quotation created successfully!",
+        title: isEdit ? "Quotation Updated" : "Quotation Created",
+        content: isEdit
+          ? "Quotation updated and submitted for approval."
+          : "Quotation created successfully!",
         okText: "Ok",
         cancelText: "Close",
         className: "custom-success-modal",
         onOk: () => {
           setSuccess("");
-          window.location.reload();
+          if (isEdit) {
+            navigate("/quotations");
+          } else {
+            window.location.reload();
+          }
         },
         onCancel: () => setSuccess(""),
       });
@@ -568,7 +652,7 @@ export default function SeaImportQuotationForm() {
             fontFamily: FONT_FAMILY,
           }}
         >
-          Sea Import Quotation Form
+          {isEdit ? "Edit Sea Import Quotation" : "Sea Import Quotation Form"}
         </h1>
 
         {fail && (
@@ -594,6 +678,23 @@ export default function SeaImportQuotationForm() {
               />
             </svg>
             {fail}
+          </div>
+        )}
+
+        {importHeader.rejectionReason && (
+          <div
+            style={{
+              background: "#FFF4F4",
+              border: "1px solid #F5C2C7",
+              color: "#B42318",
+              padding: "12px 16px",
+              borderRadius: 8,
+              marginBottom: 24,
+              fontWeight: 500,
+            }}
+          >
+            <span style={{ fontWeight: 700 }}>Revision Required:</span>{" "}
+            {importHeader.rejectionReason}
           </div>
         )}
 
@@ -4279,7 +4380,7 @@ export default function SeaImportQuotationForm() {
                   Saving...
                 </span>
               ) : (
-                "Create Quotation"
+                isEdit ? "Update Quotation" : "Create Quotation"
               )}
             </button>
           </div>
