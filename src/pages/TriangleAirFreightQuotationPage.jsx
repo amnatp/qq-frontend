@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Modal } from "antd";
 import { getToken } from "../auth";
 
 const defaultHeader = {
@@ -68,12 +69,12 @@ const FONT_FAMILY = 'Inter, "Segoe UI", Arial, sans-serif';
 export default function TriangleAirFreightQuotationPage() {
   const [header, setHeader] = useState(defaultHeader);
   const [airFreightRows, setAirFreightRows] = useState([{ ...emptyAirFreightRow }]);
-  const [fhlFwbAmount, setFhlFwbAmount] = useState("400");
+  const [fhlFwbAmount, setFhlFwbAmount] = useState("");
   const [localChargeRows, setLocalChargeRows] = useState([{ ...emptyLocalChargeRow }]);
   const [customsRows, setCustomsRows] = useState([{ ...emptyCustomsRow }]);
   const [transportRows, setTransportRows] = useState([{ ...emptyTransportRow }]);
   const [othersRows, setOthersRows] = useState([{ ...emptyOthersRow }]);
-  const [creditTermDays, setCreditTermDays] = useState(30);
+  const [creditTermDays, setCreditTermDays] = useState("");
   const [signatureProposed, setSignatureProposed] = useState({ name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
   const [signatureApproved, setSignatureApproved] = useState({ name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
   const [loading, setLoading] = useState(false);
@@ -97,53 +98,53 @@ export default function TriangleAirFreightQuotationPage() {
     setError("");
     setSuccess("");
     const token = getToken();
-    // Convert numeric fields to numbers for backend schema
+    // No required fields, so just send as-is (convert empty string to undefined for numbers)
     const airFreightRowsNum = airFreightRows.map(row => ({
       ...row,
-      min: parseNumber(row.min),
-      rateMinus45Kg: parseNumber(row.rateMinus45Kg),
-      ratePlus45Kg: parseNumber(row.ratePlus45Kg),
-      ratePlus100Kg: parseNumber(row.ratePlus100Kg),
-      ratePlus500Kg: parseNumber(row.ratePlus500Kg),
-      ratePlus1000Kg: parseNumber(row.ratePlus1000Kg),
-      ssc: parseNumber(row.ssc),
-      fsc: parseNumber(row.fsc),
+      min: row.min === "" ? undefined : Number(row.min),
+      rateMinus45Kg: row.rateMinus45Kg === "" ? undefined : Number(row.rateMinus45Kg),
+      ratePlus45Kg: row.ratePlus45Kg === "" ? undefined : Number(row.ratePlus45Kg),
+      ratePlus100Kg: row.ratePlus100Kg === "" ? undefined : Number(row.ratePlus100Kg),
+      ratePlus500Kg: row.ratePlus500Kg === "" ? undefined : Number(row.ratePlus500Kg),
+      ratePlus1000Kg: row.ratePlus1000Kg === "" ? undefined : Number(row.ratePlus1000Kg),
+      ssc: row.ssc === "" ? undefined : Number(row.ssc),
+      fsc: row.fsc === "" ? undefined : Number(row.fsc),
       effectiveRate: row.effectiveRate || undefined,
       validityRate: row.validityRate || undefined,
     }));
     const localChargeRowsNum = localChargeRows.map(row => ({
       ...row,
-      minimum: parseNumber(row.minimum),
-      overMinimum: parseNumber(row.overMinimum),
+      minimum: row.minimum === "" ? undefined : Number(row.minimum),
+      overMinimum: row.overMinimum === "" ? undefined : Number(row.overMinimum),
     }));
     const customsRowsNum = customsRows.map(row => ({
       ...row,
-      chargeRate: parseNumber(row.chargeRate),
+      chargeRate: row.chargeRate === "" ? undefined : Number(row.chargeRate),
     }));
     const transportRowsNum = transportRows.map(row => ({
       ...row,
-      wheels4: parseNumber(row.wheels4),
-      wheels6: parseNumber(row.wheels6),
-      wheels10: parseNumber(row.wheels10),
-      trailer20: parseNumber(row.trailer20),
-      trailer40: parseNumber(row.trailer40),
+      wheels4: row.wheels4 === "" ? undefined : Number(row.wheels4),
+      wheels6: row.wheels6 === "" ? undefined : Number(row.wheels6),
+      wheels10: row.wheels10 === "" ? undefined : Number(row.wheels10),
+      trailer20: row.trailer20 === "" ? undefined : Number(row.trailer20),
+      trailer40: row.trailer40 === "" ? undefined : Number(row.trailer40),
     }));
     const othersRowsNum = othersRows.map(row => ({
       ...row,
-      chargeRate: parseNumber(row.chargeRate),
+      chargeRate: row.chargeRate === "" ? undefined : Number(row.chargeRate),
     }));
     const payload = {
       header,
       airFreight: {
         rows: airFreightRowsNum,
         fhlFwbCurrency: "THB",
-        fhlFwbAmount: parseNumber(fhlFwbAmount)
+        fhlFwbAmount: fhlFwbAmount === "" ? undefined : Number(fhlFwbAmount)
       },
       localCharge: { rows: localChargeRowsNum },
       customsClearance: { rows: customsRowsNum },
       transportCharge: { rows: transportRowsNum },
       othersCharge: { rows: othersRowsNum },
-      creditTermDays: parseNumber(creditTermDays),
+      creditTermDays: creditTermDays === "" ? undefined : Number(creditTermDays),
       signatureProposed,
       signatureApproved,
     };
@@ -174,7 +175,29 @@ export default function TriangleAirFreightQuotationPage() {
         body: JSON.stringify(payloadWithOwner)
       });
       if (!res.ok) throw new Error("Failed to save");
-      setSuccess("Quotation saved successfully!");
+      setSuccess("Air Triangle Quotation saved successfully!");
+      Modal.success({
+        title: "Quotation Created",
+        content: "Air Triangle Quotation saved successfully!",
+        okText: "Ok",
+        cancelText: "Close",
+        className: "custom-success-modal",
+        onOk: () => {
+          setSuccess("");
+          window.location.reload();
+        },
+        onCancel: () => setSuccess(""),
+      });
+      // Add custom style for Modal ok button
+      const modalStyle = document.createElement("style");
+      modalStyle.innerHTML = `
+    .custom-success-modal .ant-btn-primary {
+      background: #005BAC !important;
+      color: #fff !important;
+      border-color: #005BAC !important;
+    }
+    `;
+      document.head.appendChild(modalStyle);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -236,25 +259,7 @@ export default function TriangleAirFreightQuotationPage() {
           </div>
         )}
 
-        {success && (
-          <div style={{
-            background: `${WICE_COLORS.success}15`,
-            border: `1px solid ${WICE_COLORS.success}`,
-            color: WICE_COLORS.success,
-            padding: "12px 16px",
-            borderRadius: 8,
-            marginBottom: 24,
-            fontWeight: 500,
-            display: "flex",
-            alignItems: "center",
-            gap: "8px"
-          }}>
-            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-            </svg>
-            {success}
-          </div>
-        )}
+        {/* Success notification handled by Modal.success */}
 
         <form onSubmit={handleSubmit}>
           {/* Header Block */}
