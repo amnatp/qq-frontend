@@ -403,9 +403,11 @@ export default function SeaTriangleQuotationForm() {
 
     try {
       const { getToken } = await import("../auth");
+      const { getProfile } = await import("../api");
       const token = getToken();
       // Decode JWT to get user id
       let owner = undefined;
+      let userTeam = undefined;
       if (token) {
         try {
           const base64Url = token.split('.')[1];
@@ -418,8 +420,18 @@ export default function SeaTriangleQuotationForm() {
         } catch (e) {
           // fallback: owner remains undefined
         }
+        try {
+          const profile = await getProfile(token);
+          userTeam = profile?.userTeam;
+        } catch (e) {
+          // fallback: userTeam remains undefined
+        }
       }
-      const payloadWithOwner = { ...payload, ...(owner ? { owner } : {}) };
+      const payloadWithOwner = {
+        ...payload,
+        ...(owner ? { owner } : {}),
+        ...(userTeam ? { userTeam } : {}),
+      };
       const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
       const res = await fetch(
         `${API_URL}/api/sea-triangle-quotations`,

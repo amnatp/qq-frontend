@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Modal } from "antd";
 import { getToken } from "../auth";
+import { getProfile } from "../api";
 
 const defaultHeader = {
   dateOfIssue: "",
@@ -152,6 +153,7 @@ export default function TriangleAirFreightQuotationPage() {
     try {
       // Decode JWT to get user id
       let owner = undefined;
+      let userTeam = undefined;
       if (token) {
         try {
           const base64Url = token.split('.')[1];
@@ -164,8 +166,18 @@ export default function TriangleAirFreightQuotationPage() {
         } catch (e) {
           // fallback: owner remains undefined
         }
+        try {
+          const profile = await getProfile(token);
+          userTeam = profile?.userTeam;
+        } catch (e) {
+          // fallback: userTeam remains undefined
+        }
       }
-      const payloadWithOwner = { ...payload, ...(owner ? { owner } : {}) };
+      const payloadWithOwner = {
+        ...payload,
+        ...(owner ? { owner } : {}),
+        ...(userTeam ? { userTeam } : {}),
+      };
       const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
       const res = await fetch(`${API_URL}/api/air-triangle-quotations`, {
         method: "POST",

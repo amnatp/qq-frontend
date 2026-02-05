@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Modal } from "antd";
 import { getToken } from "../auth";
+import { getProfile } from "../api";
 
 // Wice Logistics color palette and font
 const WICE_COLORS = {
@@ -168,6 +169,7 @@ export default function AirImportQuotationPage() {
     try {
       // Decode JWT to get user id
       let owner = undefined;
+      let userTeam = undefined;
       if (token) {
         try {
           const base64Url = token.split('.')[1];
@@ -180,8 +182,18 @@ export default function AirImportQuotationPage() {
         } catch (e) {
           // fallback: owner remains undefined
         }
+        try {
+          const profile = await getProfile(token);
+          userTeam = profile?.userTeam;
+        } catch (e) {
+          // fallback: userTeam remains undefined
+        }
       }
-      const payloadWithOwner = { ...payload, ...(owner ? { owner } : {}) };
+      const payloadWithOwner = {
+        ...payload,
+        ...(owner ? { owner } : {}),
+        ...(userTeam ? { userTeam } : {}),
+      };
       const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
       const res = await fetch(`${API_URL}/api/air-import-quotations`, {
         method: "POST",
