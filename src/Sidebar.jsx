@@ -41,17 +41,10 @@
     {
       key: "quotations",
       label: "Quotations",
+      url: "/quotations",
       icon: (
         <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M7 8h10M7 12h10M7 16h10M3 8h.01M3 12h.01M3 16h.01" /></svg>
-      ),
-      children: [
-        { key: "sea-export-list", label: "Sea Export", url: "/sea-export-list" },
-        { key: "sea-import-list", label: "Sea Import", url: "/sea-import-list" },
-        { key: "sea-triangle-list", label: "Sea Triangle", url: "/sea-triangle-list" },
-        { key: "air-export-list", label: "Air Export", url: "/air-export-list" },
-        { key: "air-import-list", label: "Air Import", url: "/air-import-list" },
-        { key: "air-triangle-list", label: "Air Triangle", url: "/air-triangle-list" },
-      ]
+      )
     },
     {
       key: "profile",
