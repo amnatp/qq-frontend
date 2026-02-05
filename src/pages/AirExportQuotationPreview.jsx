@@ -1,11 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-
-function formatDate(date) {
-  if (!date) return "-";
-  const d = new Date(date);
-  return isNaN(d) ? "-" : d.toLocaleDateString();
-}
+import { getToken } from "../auth";
+import AirExportQuotationView from "../components/AirExportQuotationView";
 
 export default function AirExportQuotationPreview() {
   const { id } = useParams();
@@ -16,7 +12,11 @@ export default function AirExportQuotationPreview() {
   useEffect(() => {
     setLoading(true);
     setError("");
-    fetch(`/api/air-export-quotations/${id}`)
+    const token = getToken();
+    const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
+    fetch(`${API_URL}/api/air-export-quotations/${id}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
       .then((res) => {
         if (!res.ok) throw new Error("Not found");
         return res.json();
@@ -30,19 +30,31 @@ export default function AirExportQuotationPreview() {
   if (error) return <div className="p-8 text-center text-red-600">{error}</div>;
   if (!quotation) return null;
 
-  // Render a simple preview (expand as needed)
+  const handleDownload = async () => {
+    const token = getToken();
+    const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
+    try {
+      const res = await fetch(`${API_URL}/api/air-export-quotations/${id}/download`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) throw new Error("Download failed");
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `AirExport_${quotation?.airHeader?.quotationNo || id}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      alert(err.message || "Download failed");
+    }
+  };
+
   return (
-    <div className="p-8 max-w-5xl mx-auto">
-      <h1 className="text-2xl font-bold mb-4">Air Export Quotation Preview</h1>
-      <pre className="bg-gray-100 p-4 rounded overflow-x-auto text-xs">{JSON.stringify(quotation, null, 2)}</pre>
-      <a
-        href={`/api/air-export-quotations/${id}/download`}
-        className="inline-block mt-4 px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Download Excel
-      </a>
+    <div className="p-8">
+      <AirExportQuotationView quotation={quotation} onDownload={handleDownload} />
     </div>
   );
 }

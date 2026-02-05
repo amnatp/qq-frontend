@@ -24,6 +24,7 @@ import Sidebar from "./Sidebar";
 import SeaExportQuotationForm from "./components/SeaExportQuotationForm";
 import SeaExportQuotationsList from "./components/SeaExportQuotationsList";
 import SeaImportQuotationForm from "./components/SeaImportQuotationForm";
+import SeaImportQuotationPreview from "./pages/SeaImportQuotationPreview";
 import SeaTriangleQuotationPage from "./pages/SeaTriangleQuotationPage";
 import Quotations from "./pages/Quotations";
 import QuotationPreviewPage from "./components/QuotationPreviewPage";
@@ -280,6 +281,10 @@ function MainLayout() {
               <Route
                 path="/sea-export-quotations/:id"
                 element={<SeaExportQuotationPreview />}
+              />
+              <Route
+                path="/sea-import-quotations/:id"
+                element={<SeaImportQuotationPreview />}
               />
               <Route
                 path="/sea-triangle-quotation/:id"

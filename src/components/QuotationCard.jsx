@@ -1,39 +1,155 @@
 import React from "react";
+import { getToken } from "../auth";
 
-const typeLabels = {
-  SEA_EXPORT: "SEA EXPORT",
-  SEA_IMPORT: "SEA IMPORT",
-  SEA_TRIANGLE: "SEA TRIANGLE"
+const TYPE_META = {
+  SeaExport: {
+    label: "Sea Export",
+    pill: "bg-blue-100 text-blue-800",
+    previewPath: (id) => `/sea-export-quotations/${id}`,
+    downloadPath: (id) => `/api/sea-export-quotations/${id}/download`,
+    filePrefix: "SeaExport",
+  },
+  SeaImport: {
+    label: "Sea Import",
+    pill: "bg-emerald-100 text-emerald-800",
+    previewPath: (id) => `/sea-import-quotations/${id}`,
+    downloadPath: (id) => `/api/quotations/import/${id}/download`,
+    filePrefix: "SeaImport",
+  },
+  SeaTriangle: {
+    label: "Sea Triangle",
+    pill: "bg-amber-100 text-amber-800",
+    previewPath: (id) => `/sea-triangle-quotation/${id}`,
+    downloadPath: (id) => `/api/quotations/triangle/${id}/download`,
+    filePrefix: "SeaTriangle",
+  },
+  AirExport: {
+    label: "Air Export",
+    pill: "bg-indigo-100 text-indigo-800",
+    previewPath: (id) => `/air-export-quotations/${id}`,
+    downloadPath: (id) => `/api/air-export-quotations/${id}/download`,
+    filePrefix: "AirExport",
+  },
+  AirImport: {
+    label: "Air Import",
+    pill: "bg-cyan-100 text-cyan-800",
+    previewPath: (id) => `/air-import-quotations/${id}`,
+    downloadPath: (id) => `/api/air-import-quotations/${id}/download`,
+    filePrefix: "AirImport",
+  },
+  AirTriangle: {
+    label: "Air Triangle",
+    pill: "bg-fuchsia-100 text-fuchsia-800",
+    previewPath: (id) => `/air-triangle-quotations/${id}`,
+    downloadPath: (id) => `/api/air-triangle-quotations/${id}/download`,
+    filePrefix: "AirTriangle",
+  },
 };
 
+function normalizeType(type) {
+  if (!type) return "SeaExport";
+  if (TYPE_META[type]) return type;
+  const upper = String(type).toUpperCase();
+  if (upper === "SEA_EXPORT" || upper === "EXPORT") return "SeaExport";
+  if (upper === "SEA_IMPORT" || upper === "IMPORT") return "SeaImport";
+  if (upper === "SEA_TRIANGLE" || upper === "TRIANGLE") return "SeaTriangle";
+  if (upper === "AIR_EXPORT") return "AirExport";
+  if (upper === "AIR_IMPORT") return "AirImport";
+  if (upper === "AIR_TRIANGLE") return "AirTriangle";
+  return "SeaExport";
+}
+
+function formatDate(date) {
+  if (!date) return "-";
+  const d = new Date(date);
+  return Number.isNaN(d.getTime()) ? String(date) : d.toLocaleDateString();
+}
+
 export default function QuotationCard({ quotation }) {
-  const { id, type, quotationNo, subQuotationNo, status, customerName, shipmentType, effectiveDate, validDate } = quotation;
+  const {
+    id,
+    type,
+    quotationNo,
+    subQuotationNo,
+    status,
+    customerName,
+    shipmentType,
+    effectiveDate,
+    validDate,
+  } = quotation;
 
-  const CLIENT_URL = import.meta.env.VITE_CLIENT_URL || 'http://localhost:5173';
-  const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
-  const handlePreview = () => {
-    window.open(`${CLIENT_URL}/quotations/${type.toLowerCase().replace("sea_","")}/${id}`, "_blank");
-  };
-
-  const handleDownload = () => {
-    window.open(`${API_URL}/api/sea-export-quotations/${id}/download`, "_blank");
-  };
+  const normalizedType = normalizeType(type);
+  const meta = TYPE_META[normalizedType];
 
   return (
-    <div className="bg-white rounded-lg shadow-md p-5 flex flex-col gap-2 border border-gray-200">
-      <div className="flex items-center justify-between">
-        <span className="font-bold text-lg">{quotationNo}</span>
-        <span className={`px-2 py-1 rounded text-xs font-semibold ${type === "SEA_EXPORT" ? "bg-blue-100 text-blue-800" : type === "SEA_IMPORT" ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"}`}>{typeLabels[type]}</span>
+    <div className="bg-white rounded-2xl shadow-[0_10px_30px_rgba(2,6,23,0.08)] p-5 border border-slate-200 flex flex-col gap-3">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="text-xs text-slate-500 tracking-wide uppercase">Quotation No.</div>
+          <div className="text-lg font-bold text-slate-900">{quotationNo || "-"}</div>
+          <div className="text-xs text-slate-500 mt-1">Sub: {subQuotationNo || "-"}</div>
+        </div>
+        <span className={`px-3 py-1 rounded-full text-xs font-semibold ${meta.pill}`}>
+          {meta.label}
+        </span>
       </div>
-      <div className="text-gray-600 text-sm">Sub Quotation: {subQuotationNo}</div>
-      <div className="text-gray-600 text-sm">Status: <span className="font-semibold">{status}</span></div>
-      <div className="text-gray-600 text-sm">Customer: {customerName}</div>
-      <div className="text-gray-600 text-sm">Shipment Type: {shipmentType}</div>
-      <div className="text-gray-600 text-sm">Effective: {effectiveDate}</div>
-      <div className="text-gray-600 text-sm">Valid: {validDate}</div>
-      <div className="flex gap-2 mt-3">
-        <button onClick={handlePreview} className="flex-1 py-2 bg-blue-700 text-white rounded hover:bg-blue-900 font-semibold">Preview</button>
-        <button onClick={() => window.open(`${API_URL}/api/sea-export-quotations/${id}/download`, "_blank")} className="flex-1 py-2 bg-green-600 text-white rounded hover:bg-green-800 font-semibold">Download</button>
+
+      <div className="grid grid-cols-2 gap-3 text-sm text-slate-700">
+        <div>
+          <div className="text-xs uppercase text-slate-400">Status</div>
+          <div className="font-semibold text-slate-900">{status || "-"}</div>
+        </div>
+        <div>
+          <div className="text-xs uppercase text-slate-400">Shipment</div>
+          <div className="font-semibold text-slate-900">{shipmentType || "-"}</div>
+        </div>
+        <div className="col-span-2">
+          <div className="text-xs uppercase text-slate-400">Customer</div>
+          <div className="font-semibold text-slate-900 truncate">{customerName || "-"}</div>
+        </div>
+        <div>
+          <div className="text-xs uppercase text-slate-400">Effective</div>
+          <div className="font-medium">{formatDate(effectiveDate)}</div>
+        </div>
+        <div>
+          <div className="text-xs uppercase text-slate-400">Valid</div>
+          <div className="font-medium">{formatDate(validDate)}</div>
+        </div>
+      </div>
+
+      <div className="flex gap-2 pt-2">
+        <button
+          onClick={() => window.open(meta.previewPath(id), "_blank")}
+          className="flex-1 py-2 rounded-lg bg-slate-900 text-white font-semibold hover:bg-slate-800 transition"
+        >
+          View
+        </button>
+        <button
+          onClick={async () => {
+            const token = getToken();
+            const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
+            try {
+              const res = await fetch(`${API_URL}${meta.downloadPath(id)}`, {
+                headers: token ? { Authorization: `Bearer ${token}` } : {},
+              });
+              if (!res.ok) throw new Error("Download failed");
+              const blob = await res.blob();
+              const url = window.URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `${meta.filePrefix}_${quotationNo || id}.xlsx`;
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              window.URL.revokeObjectURL(url);
+            } catch (err) {
+              alert(err.message || "Download failed");
+            }
+          }}
+          className="flex-1 py-2 rounded-lg bg-slate-100 text-slate-900 font-semibold hover:bg-slate-200 transition"
+        >
+          Download
+        </button>
       </div>
     </div>
   );

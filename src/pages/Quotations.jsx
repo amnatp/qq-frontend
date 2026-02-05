@@ -1,72 +1,64 @@
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import QuotationCard from "../components/QuotationCard";
+import { getToken } from "../auth";
 
 export default function Quotations() {
-  // Dummy data: 2 SEA_EXPORT, 2 SEA_IMPORT, 1 SEA_TRIANGLE
-  const dummyQuotations = [
-    {
-      id: "1",
-      type: "SEA_EXPORT",
-      quotationNo: "Q-2026-001",
-      subQuotationNo: "A1",
-      status: "Pending",
-      customerName: "Acme Corp",
-      shipmentType: "FCL",
-      effectiveDate: "2026-01-01",
-      validDate: "2026-01-31"
-    },
-    {
-      id: "2",
-      type: "SEA_EXPORT",
-      quotationNo: "Q-2026-004",
-      subQuotationNo: "A2",
-      status: "Approved",
-      customerName: "Beta Shipping",
-      shipmentType: "LCL",
-      effectiveDate: "2026-02-01",
-      validDate: "2026-02-28"
-    },
-    {
-      id: "3",
-      type: "SEA_IMPORT",
-      quotationNo: "Q-2026-002",
-      subQuotationNo: "B2",
-      status: "Approved",
-      customerName: "Globex Ltd",
-      shipmentType: "LCL",
-      effectiveDate: "2026-01-05",
-      validDate: "2026-02-05"
-    },
-    {
-      id: "4",
-      type: "SEA_IMPORT",
-      quotationNo: "Q-2026-005",
-      subQuotationNo: "B3",
-      status: "Draft",
-      customerName: "Oceanic Inc",
-      shipmentType: "FCL",
-      effectiveDate: "2026-03-01",
-      validDate: "2026-03-31"
-    },
-    {
-      id: "5",
-      type: "SEA_TRIANGLE",
-      quotationNo: "Q-2026-003",
-      subQuotationNo: "C3",
-      status: "Draft",
-      customerName: "Initech",
-      shipmentType: "FCL",
-      effectiveDate: "2026-01-10",
-      validDate: "2026-02-10"
+  const [quotations, setQuotations] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function fetchQuotations() {
+      setLoading(true);
+      setError("");
+      try {
+        const token = getToken();
+        const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
+        const res = await fetch(`${API_URL}/api/quotations`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        if (!res.ok) throw new Error("Failed to fetch quotations");
+        const data = await res.json();
+        setQuotations(Array.isArray(data) ? data : []);
+      } catch (err) {
+        setError(err.message || "Failed to fetch quotations");
+      } finally {
+        setLoading(false);
+      }
     }
-  ];
+    fetchQuotations();
+  }, []);
+
+  if (loading) {
+    return <div className="p-10 text-center text-slate-600">Loading quotations...</div>;
+  }
+
+  if (error) {
+    return <div className="p-10 text-center text-red-600">{error}</div>;
+  }
+
+  if (!quotations.length) {
+    return (
+      <div className="p-10 text-center text-slate-600">
+        No quotations found for your access level.
+      </div>
+    );
+  }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-6">
-      {dummyQuotations.map(q => (
-        <QuotationCard key={q.type + q.id} quotation={q} />
-      ))}
+    <div className="p-6">
+      <div className="mb-6 flex items-end justify-between flex-wrap gap-3">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-900">All Quotations</h2>
+          <p className="text-sm text-slate-500">Showing {quotations.length} quotations</p>
+        </div>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+        {quotations.map((q) => (
+          <QuotationCard key={`${q.type}-${q.id}`} quotation={q} />
+        ))}
+      </div>
     </div>
   );
 }
