@@ -136,6 +136,7 @@ export default function AirExportQuotationPage() {
       chargeRate: row.chargeRate === "" ? undefined : Number(row.chargeRate),
     }));
     const payload = {
+      type: "AirExport",
       airHeader: header,
       airFreight: { rows: airFreightRowsNum },
       localCharge: { rows: localChargeRowsNum },

@@ -134,6 +134,7 @@ export default function TriangleAirFreightQuotationPage() {
       chargeRate: row.chargeRate === "" ? undefined : Number(row.chargeRate),
     }));
     const payload = {
+      type: "AirTriangle",
       header,
       airFreight: {
         rows: airFreightRowsNum,

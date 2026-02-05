@@ -356,6 +356,7 @@ export default function SeaImportQuotationForm() {
 
     // Compose payload for backend
     const payload = {
+      type: "SeaImport",
       importHeader,
       oceanFreight: {
         rows: oceanRows.map((row) => ({

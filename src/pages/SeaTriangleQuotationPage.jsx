@@ -334,6 +334,7 @@ export default function SeaTriangleQuotationForm() {
 
     // Compose payload for backend
     const payload = {
+      type: "SeaTriangle",
       triangleHeader,
       triangleOceanFreight: {
         rows: oceanRows.map((row) => ({
