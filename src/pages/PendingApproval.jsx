@@ -82,7 +82,17 @@ export default function PendingApproval() {
       const res = await fetch(`${API_URL}/api/quotations/pending-approval`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
-      if (!res.ok) throw new Error("Failed to fetch pending approvals");
+      if (!res.ok) {
+        const text = await res.text();
+        let message = "Failed to fetch pending approvals";
+        try {
+          const json = JSON.parse(text);
+          message = json.message || json.error || message;
+        } catch {
+          if (text) message = text;
+        }
+        throw new Error(`(${res.status}) ${message}`);
+      }
       const data = await res.json();
       setQuotations(Array.isArray(data) ? data : []);
     } catch (err) {

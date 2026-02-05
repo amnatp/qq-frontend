@@ -48,7 +48,9 @@ export default function Register({ onRegistered }) {
     if (res.error) {
       setError(res.error);
     } else {
-      onRegistered();
+      if (typeof onRegistered === 'function') {
+        onRegistered();
+      }
     }
   }
 
