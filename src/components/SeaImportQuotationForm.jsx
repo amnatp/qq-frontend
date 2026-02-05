@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Modal } from "antd";
 const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
 // Wice Logistics color palette and font
 const WICE_COLORS = {
@@ -459,6 +460,28 @@ export default function SeaImportQuotationForm() {
       }
       await res.json();
       setSuccess("Quotation created successfully!");
+      Modal.success({
+        title: "Quotation Created",
+        content: "Quotation created successfully!",
+        okText: "Ok",
+        cancelText: "Close",
+        className: "custom-success-modal",
+        onOk: () => {
+          setSuccess("");
+          window.location.reload();
+        },
+        onCancel: () => setSuccess(""),
+      });
+      // Add custom style for Modal ok button
+      const modalStyle = document.createElement("style");
+      modalStyle.innerHTML = `
+    .custom-success-modal .ant-btn-primary {
+      background: #005BAC !important;
+      color: #fff !important;
+      border-color: #005BAC !important;
+    }
+    `;
+      document.head.appendChild(modalStyle);
     } catch (err) {
       setFail(err.message);
     } finally {
@@ -526,31 +549,7 @@ export default function SeaImportQuotationForm() {
           </div>
         )}
 
-        {success && (
-          <div
-            style={{
-              background: `${WICE_COLORS.success}15`,
-              border: `1px solid ${WICE_COLORS.success}`,
-              color: WICE_COLORS.success,
-              padding: "12px 16px",
-              borderRadius: 8,
-              marginBottom: 24,
-              fontWeight: 500,
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-            }}
-          >
-            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-              <path
-                fillRule="evenodd"
-                d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                clipRule="evenodd"
-              />
-            </svg>
-            {success}
-          </div>
-        )}
+        {/* Success notification handled by Modal.success */}
 
         <form onSubmit={handleSubmit}>
           {/* Header Section */}
