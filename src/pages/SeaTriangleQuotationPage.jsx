@@ -318,27 +318,9 @@ export default function SeaTriangleQuotationForm() {
     return isNaN(n) ? undefined : n;
   }
 
+  // All fields optional, no validation needed
   function validateHeader(header) {
-    const required = [
-      "timeOfIssue",
-      "quotationNo",
-      "subQuotationNo",
-      "quotationStatus",
-      "quotationEffective",
-      "quotationValid",
-      "shipmentType",
-      "customerName",
-    ];
-    const errs = {};
-    required.forEach((f) => {
-      if (
-        !header[f] ||
-        (typeof header[f] === "string" && header[f].trim() === "")
-      ) {
-        errs[f] = "Required";
-      }
-    });
-    return errs;
+    return {};
   }
 
   async function handleSubmit(e) {
@@ -347,12 +329,7 @@ export default function SeaTriangleQuotationForm() {
     setSuccess("");
     setFail("");
 
-    const headerErrs = validateHeader(triangleHeader);
-    setErrors(headerErrs);
-    if (Object.keys(headerErrs).length > 0) {
-      setLoading(false);
-      return;
-    }
+    setErrors({});
 
     // Compose payload for backend
     const payload = {
@@ -973,6 +950,7 @@ export default function SeaTriangleQuotationForm() {
                     Customer Name *
                   </label>
                   <input
+                  required
                     value={triangleHeader.customerName}
                     onChange={(e) =>
                       setTriangleHeader((h) => ({
