@@ -56,7 +56,7 @@ export default function Quotations() {
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         {quotations.map((q) => (
-          <QuotationCard key={`${q.type}-${q.id}`} quotation={q} />
+          <QuotationCard key={`${q.type}-${q.id || q._id}`} quotation={q} />
         ))}
       </div>
     </div>

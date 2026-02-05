@@ -68,6 +68,7 @@ function formatDate(date) {
 export default function QuotationCard({ quotation }) {
   const {
     id,
+    _id,
     type,
     quotationNo,
     subQuotationNo,
@@ -77,6 +78,8 @@ export default function QuotationCard({ quotation }) {
     effectiveDate,
     validDate,
   } = quotation;
+
+  const resolvedId = id || _id;
 
   const normalizedType = normalizeType(type);
   const meta = TYPE_META[normalizedType];
@@ -119,7 +122,7 @@ export default function QuotationCard({ quotation }) {
 
       <div className="flex gap-2 pt-2">
         <button
-          onClick={() => window.open(meta.previewPath(id), "_blank")}
+          onClick={() => window.open(meta.previewPath(resolvedId), "_blank")}
           className="flex-1 py-2 rounded-lg bg-slate-900 text-white font-semibold hover:bg-slate-800 transition"
         >
           View
@@ -129,7 +132,7 @@ export default function QuotationCard({ quotation }) {
             const token = getToken();
             const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
             try {
-              const res = await fetch(`${API_URL}${meta.downloadPath(id)}`, {
+              const res = await fetch(`${API_URL}${meta.downloadPath(resolvedId)}`, {
                 headers: token ? { Authorization: `Bearer ${token}` } : {},
               });
               if (!res.ok) throw new Error("Download failed");
@@ -137,7 +140,7 @@ export default function QuotationCard({ quotation }) {
               const url = window.URL.createObjectURL(blob);
               const a = document.createElement("a");
               a.href = url;
-              a.download = `${meta.filePrefix}_${quotationNo || id}.xlsx`;
+              a.download = `${meta.filePrefix}_${quotationNo || resolvedId}.xlsx`;
               document.body.appendChild(a);
               a.click();
               a.remove();
