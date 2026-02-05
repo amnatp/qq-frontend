@@ -357,7 +357,6 @@ export default function SeaImportQuotationForm() {
     const required = [
       "dateOfIssue",
       "timeOfIssue",
-      "quotationNo",
       "subQuotationNo",
       "quotationStatus",
       "quotationEffective",

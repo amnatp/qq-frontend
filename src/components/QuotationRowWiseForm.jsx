@@ -371,7 +371,6 @@ export default function SeaExportQuotationForm() {
     const required = [
       "dateOfIssue",
       "timeOfIssue",
-      "quotationNo",
       // "subQuotationNo", // Now optional
       "quotationStatus",
       "quotationEffective",
