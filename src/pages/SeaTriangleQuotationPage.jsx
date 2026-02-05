@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Modal } from "antd";
 
 // Wice Logistics color palette and font
@@ -231,6 +231,11 @@ export default function SeaTriangleQuotationForm() {
     return `${hours.toString().padStart(2, "0")}.${minutes} ${ampm}`;
   }
 
+  function getCurrentDateString() {
+    const now = new Date();
+    return now.toISOString().slice(0, 10);
+  }
+
   const [triangleHeader, setTriangleHeader] = useState({
     dateOfIssue: "",
     timeOfIssue: getCurrentTimeString(),
@@ -287,6 +292,36 @@ export default function SeaTriangleQuotationForm() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState("");
   const [fail, setFail] = useState("");
+
+  useEffect(() => {
+    const dateOfIssue = getCurrentDateString();
+    const timeOfIssue = getCurrentTimeString();
+    setTriangleHeader((h) => ({
+      ...h,
+      dateOfIssue: h.dateOfIssue || dateOfIssue,
+      timeOfIssue: h.timeOfIssue || timeOfIssue,
+    }));
+
+    const fetchQuotationNo = async () => {
+      if (triangleHeader.quotationNo) return;
+      try {
+        const { getToken } = await import("../auth");
+        const { getNextQuotationNumber } = await import("../api");
+        const token = getToken();
+        const result = await getNextQuotationNumber(token, "SeaTriangle");
+        if (result?.quotationNo) {
+          setTriangleHeader((h) => ({
+            ...h,
+            quotationNo: h.quotationNo || result.quotationNo,
+          }));
+        }
+      } catch {
+        // fallback: keep empty if API fails; backend will generate on submit
+      }
+    };
+    fetchQuotationNo();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Helper functions
   function addRow(setter, emptyRow) {
@@ -589,6 +624,46 @@ export default function SeaTriangleQuotationForm() {
                       marginBottom: 4,
                     }}
                   >
+                    Date of Issue *
+                  </label>
+                  <input
+                    type="date"
+                    value={triangleHeader.dateOfIssue}
+                    readOnly
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      border: `1px solid ${WICE_COLORS.border}`,
+                      borderRadius: 6,
+                      fontSize: 14,
+                      background: "#F5F7FA",
+                      color: WICE_COLORS.text,
+                    }}
+                  />
+                  {errors.dateOfIssue && (
+                    <span
+                      style={{
+                        color: WICE_COLORS.error,
+                        fontSize: 12,
+                        marginTop: 4,
+                        display: "block",
+                      }}
+                    >
+                      {errors.dateOfIssue}
+                    </span>
+                  )}
+                </div>
+
+                <div style={{ marginBottom: 12 }}>
+                  <label
+                    style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4,
+                    }}
+                  >
                     Time of Issue *
                   </label>
                   <input
@@ -632,19 +707,14 @@ export default function SeaTriangleQuotationForm() {
                   </label>
                   <input
                     value={triangleHeader.quotationNo}
-                    onChange={(e) =>
-                      setTriangleHeader((h) => ({
-                        ...h,
-                        quotationNo: e.target.value,
-                      }))
-                    }
+                    readOnly
                     style={{
                       width: "100%",
                       padding: "8px 12px",
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff",
+                      background: "#F5F7FA",
                     }}
                   />
                   {errors.quotationNo && (

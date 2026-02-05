@@ -1,5 +1,5 @@
 const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Modal } from "antd";
 
 // Wice Logistics color palette and font
@@ -236,6 +236,11 @@ export default function SeaExportQuotationForm() {
     return `${hours.toString().padStart(2, "0")}.${minutes} ${ampm}`;
   }
 
+  function getCurrentDateString() {
+    const now = new Date();
+    return now.toISOString().slice(0, 10);
+  }
+
   const [importHeader, setImportHeader] = useState({
     dateOfIssue: "",
     timeOfIssue: getCurrentTimeString(),
@@ -301,6 +306,36 @@ export default function SeaExportQuotationForm() {
   const [success, setSuccess] = useState("");
   const [fail, setFail] = useState("");
 
+  useEffect(() => {
+    const dateOfIssue = getCurrentDateString();
+    const timeOfIssue = getCurrentTimeString();
+    setImportHeader((h) => ({
+      ...h,
+      dateOfIssue: h.dateOfIssue || dateOfIssue,
+      timeOfIssue: h.timeOfIssue || timeOfIssue,
+    }));
+
+    const fetchQuotationNo = async () => {
+      if (importHeader.quotationNo) return;
+      try {
+        const { getToken } = await import("../auth");
+        const { getNextQuotationNumber } = await import("../api");
+        const token = getToken();
+        const result = await getNextQuotationNumber(token, "SeaExport");
+        if (result?.quotationNo) {
+          setImportHeader((h) => ({
+            ...h,
+            quotationNo: h.quotationNo || result.quotationNo,
+          }));
+        }
+      } catch {
+        // fallback: keep empty if API fails; backend will generate on submit
+      }
+    };
+    fetchQuotationNo();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Helper functions
   function addRow(setter, emptyRow) {
     setter((rows) => [...rows, { ...emptyRow }]);
@@ -334,6 +369,7 @@ export default function SeaExportQuotationForm() {
 
   function validateHeader(header) {
     const required = [
+      "dateOfIssue",
       "timeOfIssue",
       "quotationNo",
       // "subQuotationNo", // Now optional
@@ -633,6 +669,46 @@ export default function SeaExportQuotationForm() {
                       marginBottom: 4,
                     }}
                   >
+                    Date of Issue *
+                  </label>
+                  <input
+                    type="date"
+                    value={importHeader.dateOfIssue}
+                    readOnly
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      border: `1px solid ${WICE_COLORS.border}`,
+                      borderRadius: 6,
+                      fontSize: 14,
+                      background: "#F5F7FA",
+                      color: WICE_COLORS.text,
+                    }}
+                  />
+                  {errors.dateOfIssue && (
+                    <span
+                      style={{
+                        color: WICE_COLORS.error,
+                        fontSize: 12,
+                        marginTop: 4,
+                        display: "block",
+                      }}
+                    >
+                      {errors.dateOfIssue}
+                    </span>
+                  )}
+                </div>
+
+                <div style={{ marginBottom: 12 }}>
+                  <label
+                    style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4,
+                    }}
+                  >
                     Time of Issue *
                   </label>
                   <input
@@ -677,19 +753,14 @@ export default function SeaExportQuotationForm() {
                   </label>
                   <input
                     value={importHeader.quotationNo}
-                    onChange={(e) =>
-                      setImportHeader((h) => ({
-                        ...h,
-                        quotationNo: e.target.value,
-                      }))
-                    }
+                    readOnly
                     style={{
                       width: "100%",
                       padding: "8px 12px",
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff",
+                      background: "#F5F7FA",
                     }}
                     required={false}
                   />

@@ -32,6 +32,22 @@ export async function getProfile(token) {
   return res.json();
 }
 
+export async function getNextQuotationNumber(token, type) {
+  const res = await fetch(`${API_URL}/quotation-numbers/next`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ type }),
+  });
+  if (!res.ok) {
+    const json = await res.json().catch(() => ({}));
+    throw new Error(json.error || "Failed to get quotation number");
+  }
+  return res.json();
+}
+
 export async function updatePassword(token, password) {
   const res = await fetch(`${API_URL}/profile/password`, {
     method: 'PUT',

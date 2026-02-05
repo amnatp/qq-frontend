@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Modal } from "antd";
 import { getToken } from "../auth";
-import { getProfile } from "../api";
+import { getNextQuotationNumber, getProfile } from "../api";
 
 const defaultHeader = {
   dateOfIssue: "",
@@ -81,6 +81,35 @@ export default function TriangleAirFreightQuotationPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  useEffect(() => {
+    const now = new Date();
+    const dateOfIssue = now.toISOString().slice(0, 10);
+    const timeOfIssue = now.toISOString().slice(11, 16);
+    setHeader((h) => ({
+      ...h,
+      dateOfIssue: h.dateOfIssue || dateOfIssue,
+      timeOfIssue: h.timeOfIssue || timeOfIssue,
+    }));
+
+    const fetchQuotationNo = async () => {
+      if (header.quotationNo) return;
+      try {
+        const token = getToken();
+        const result = await getNextQuotationNumber(token, "AirTriangle");
+        if (result?.quotationNo) {
+          setHeader((h) => ({
+            ...h,
+            quotationNo: h.quotationNo || result.quotationNo,
+          }));
+        }
+      } catch {
+        // fallback: keep empty if API fails; backend will generate on submit
+      }
+    };
+    fetchQuotationNo();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Add/Remove/Update row handlers
   const addRow = (rows, setRows, emptyRow) => setRows([...rows, { ...emptyRow }]);
@@ -305,7 +334,9 @@ export default function TriangleAirFreightQuotationPage() {
                   ["Quotation Effective", "quotationEffective", "date"],
                   ["Quotation Valid", "quotationValid", "date"],
                   ["Shipment Type", "shipmentType"],
-                ].map(([label, key, type]) => (
+                ].map(([label, key, type]) => {
+                  const isAutoField = ["dateOfIssue", "timeOfIssue", "quotationNo"].includes(key);
+                  return (
                   <div key={key} style={{ marginBottom: 12 }}>
                     <label style={{
                       display: "block",
@@ -327,11 +358,13 @@ export default function TriangleAirFreightQuotationPage() {
                         borderRadius: 6,
                         fontSize: 14,
                         transition: "all 0.2s",
-                        background: "#fff"
+                        background: isAutoField ? "#F5F7FA" : "#fff"
                       }}
+                      readOnly={isAutoField}
                     />
                   </div>
-                ))}
+                );
+                })}
               </div>
               <div>
                 {[

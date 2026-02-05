@@ -7,18 +7,41 @@ export default function QuotationHeader({ header, setHeader }) {
   }
   // Auto-fill date/time/readonly fields
   React.useEffect(() => {
-    if (!header.dateOfIssue) {
+    let cancelled = false;
+    const initHeader = async () => {
       const now = new Date();
+      const dateOfIssue = now.toISOString().slice(0, 10);
+      const timeOfIssue = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      let quotationNo = header.quotationNo;
+
+      if (!quotationNo) {
+        try {
+          const { getToken } = await import("../auth");
+          const { getNextQuotationNumber } = await import("../api");
+          const token = getToken();
+          const result = await getNextQuotationNumber(token, "AirExport");
+          quotationNo = result?.quotationNo || quotationNo;
+        } catch {
+          // fallback: keep existing quotationNo if any
+        }
+      }
+
+      if (cancelled) return;
       setHeader(prev => ({
         ...prev,
-        dateOfIssue: now.toISOString().slice(0, 10),
-        timeOfIssue: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        quotationNo: prev.quotationNo || 'Q-' + now.getTime(),
-        subQuotationNo: prev.subQuotationNo || '',
-        quotationStatus: prev.quotationStatus || 'Draft',
+        dateOfIssue: prev.dateOfIssue || dateOfIssue,
+        timeOfIssue: prev.timeOfIssue || timeOfIssue,
+        quotationNo: prev.quotationNo || quotationNo || "",
+        subQuotationNo: prev.subQuotationNo || "",
+        quotationStatus: prev.quotationStatus || "Draft",
       }));
-    }
-  }, [header.dateOfIssue, setHeader]);
+    };
+
+    initHeader();
+    return () => {
+      cancelled = true;
+    };
+  }, [header.quotationNo, setHeader]);
 
   return (
     <section className="w-full bg-blue-50 border border-blue-200 rounded-xl p-6 mb-8 shadow">
