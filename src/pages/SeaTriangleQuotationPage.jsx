@@ -1289,7 +1289,7 @@ export default function SeaTriangleQuotationForm() {
                       marginBottom: 4,
                     }}
                   >
-                    Vertical Consigned
+                    Vertical (Consigned Shipment By)
                   </label>
                   <input
                     value={triangleHeader.verticalConsigned}

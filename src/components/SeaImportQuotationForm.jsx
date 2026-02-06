@@ -1294,7 +1294,7 @@ export default function SeaImportQuotationForm() {
                       marginBottom: 4,
                     }}
                   >
-                    Vertical Consigned
+                    Vertical (Consigned Shipment By)
                   </label>
                   <input
                     value={importHeader.verticalConsigned}

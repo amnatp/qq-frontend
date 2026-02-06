@@ -102,7 +102,7 @@ export default function QuotationHeader({ header, setHeader, isEdit = false }) {
             <input name="actualCustomer" value={header.actualCustomer || ""} onChange={handleChange} className="w-full px-2 py-1 border border-blue-300 rounded" />
             <label className="font-semibold">Vertical Customer</label>
             <input name="verticalCustomer" value={header.verticalCustomer || ""} onChange={handleChange} className="w-full px-2 py-1 border border-blue-300 rounded" />
-            <label className="font-semibold">Vertical Consigned</label>
+            <label className="font-semibold">Vertical (Consigned Shipment By)</label>
             <input name="verticalConsigned" value={header.verticalConsigned || ""} onChange={handleChange} className="w-full px-2 py-1 border border-blue-300 rounded" />
             <label className="font-semibold">Vertical Actual</label>
             <input name="verticalActual" value={header.verticalActual || ""} onChange={handleChange} className="w-full px-2 py-1 border border-blue-300 rounded" />

@@ -475,7 +475,7 @@ export default function TriangleAirFreightQuotationPage() {
                   ["Customer Name", "customerName"],
                   ["Vertical", "verticalCustomer"],
                   ["Consigned Shipment By", "consignedShipmentBy"],
-                  ["Vertical", "verticalConsigned"],
+                  ["Vertical (Consigned Shipment By)", "verticalConsigned"],
                   ["Actual Customer", "actualCustomer"],
                   ["Vertical", "verticalActual"],
                   ["Attention Title", "attentionTitle"],
