@@ -1370,10 +1370,11 @@ export default function SeaTriangleQuotationForm() {
                       background: "#fff",
                     }}
                   >
-                    <option value="">Select</option>
-                    <option value="Miss">Miss</option>
-                    <option value="Mr">Mr</option>
-                    <option value="Mrs">Mrs</option>
+                    <option value=""></option>
+                    <option value="Mr.">Mr.</option>
+                    <option value="Ms">Ms</option>
+                    <option value="Mrs.">Mrs.</option>
+                    <option value="K.">K.</option>
                   </select>
                 </div>
 

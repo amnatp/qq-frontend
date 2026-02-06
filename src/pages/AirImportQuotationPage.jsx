@@ -509,19 +509,41 @@ export default function AirImportQuotationPage() {
                     }}>
                       {label}
                     </label>
-                    <input
-                      value={header[key]}
-                      onChange={e => setHeader({ ...header, [key]: e.target.value })}
-                      style={{
-                        width: "100%",
-                        padding: "8px 12px",
-                        border: `1px solid ${WICE_COLORS.border}`,
-                        borderRadius: 6,
-                        fontSize: 14,
-                        transition: "all 0.2s",
-                        background: "#fff"
-                      }}
-                    />
+                    {key === "attentionTitle" ? (
+                      <select
+                        value={header[key]}
+                        onChange={e => setHeader({ ...header, [key]: e.target.value })}
+                        style={{
+                          width: "100%",
+                          padding: "8px 12px",
+                          border: `1px solid ${WICE_COLORS.border}`,
+                          borderRadius: 6,
+                          fontSize: 14,
+                          transition: "all 0.2s",
+                          background: "#fff"
+                        }}
+                      >
+                        <option value=""></option>
+                        <option value="Mr.">Mr.</option>
+                        <option value="Ms">Ms</option>
+                        <option value="Mrs.">Mrs.</option>
+                        <option value="K.">K.</option>
+                      </select>
+                    ) : (
+                      <input
+                        value={header[key]}
+                        onChange={e => setHeader({ ...header, [key]: e.target.value })}
+                        style={{
+                          width: "100%",
+                          padding: "8px 12px",
+                          border: `1px solid ${WICE_COLORS.border}`,
+                          borderRadius: 6,
+                          fontSize: 14,
+                          transition: "all 0.2s",
+                          background: "#fff"
+                        }}
+                      />
+                    )}
                   </div>
                 ))}
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>

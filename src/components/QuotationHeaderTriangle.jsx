@@ -100,10 +100,11 @@ export default function QuotationHeaderTriangle({ header = {}, setHeader, errors
       <div>
         <label className="block text-xs font-semibold">Title</label>
         <select name="attentionTitle" value={header.attentionTitle || ""} onChange={e => setHeader(h => ({ ...h, attentionTitle: e.target.value }))} className="border px-2 py-1 w-full">
-          <option value="">Select</option>
-          <option value="Miss">Miss</option>
-          <option value="Mr">Mr</option>
-          <option value="Mrs">Mrs</option>
+          <option value=""></option>
+          <option value="Mr.">Mr.</option>
+          <option value="Ms">Ms</option>
+          <option value="Mrs.">Mrs.</option>
+          <option value="K.">K.</option>
         </select>
       </div>
       <div>
