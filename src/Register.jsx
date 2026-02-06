@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { register } from './api';
 import { Form, Input, Button, Select, Card } from 'antd';
 import { LockOutlined } from '@ant-design/icons';
+import { useNavigate } from 'react-router-dom';
 
 
 export default function Register({ onRegistered }) {
@@ -11,6 +12,7 @@ export default function Register({ onRegistered }) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
+  const navigate = useNavigate();
 
 
   // Static options for dropdowns
@@ -51,6 +53,8 @@ export default function Register({ onRegistered }) {
       if (typeof onRegistered === 'function') {
         onRegistered();
       }
+      setError('');
+      navigate('/');
     }
   }
 
