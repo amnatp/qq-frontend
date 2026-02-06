@@ -397,6 +397,18 @@ export default function SeaImportQuotationForm() {
     };
   }, [id, isEdit]);
 
+  useEffect(() => {
+    const nextEffective = importHeader.quotationEffective || "";
+    const nextValid = importHeader.quotationValid || "";
+    setOceanRows((rows) =>
+      rows.map((row) => ({
+        ...row,
+        effectiveRateDate: nextEffective,
+        validityRateDate: nextValid,
+      })),
+    );
+  }, [importHeader.quotationEffective, importHeader.quotationValid]);
+
   // Helper functions
   function addRow(setter, emptyRow) {
     setter((rows) => [...rows, { ...emptyRow }]);
@@ -2248,21 +2260,14 @@ export default function SeaImportQuotationForm() {
                         <input
                           type="date"
                           value={row.effectiveRateDate}
-                          onChange={(e) =>
-                            updateCell(
-                              setOceanRows,
-                              i,
-                              "effectiveRateDate",
-                              e.target.value,
-                            )
-                          }
+                          readOnly
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff",
+                            background: "#F5F7FA",
                           }}
                         />
                       </td>
@@ -2270,21 +2275,14 @@ export default function SeaImportQuotationForm() {
                         <input
                           type="date"
                           value={row.validityRateDate}
-                          onChange={(e) =>
-                            updateCell(
-                              setOceanRows,
-                              i,
-                              "validityRateDate",
-                              e.target.value,
-                            )
-                          }
+                          readOnly
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff",
+                            background: "#F5F7FA",
                           }}
                         />
                       </td>

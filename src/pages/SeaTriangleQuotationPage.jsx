@@ -411,6 +411,18 @@ export default function SeaTriangleQuotationForm() {
     };
   }, [id, isEdit]);
 
+  useEffect(() => {
+    const nextEffective = triangleHeader.quotationEffective || "";
+    const nextValid = triangleHeader.quotationValid || "";
+    setOceanRows((rows) =>
+      rows.map((row) => ({
+        ...row,
+        effectiveRate: nextEffective,
+        validityRate: nextValid,
+      })),
+    );
+  }, [triangleHeader.quotationEffective, triangleHeader.quotationValid]);
+
   // Helper functions
   function addRow(setter, emptyRow) {
     setter((rows) => [...rows, { ...emptyRow }]);
@@ -2325,21 +2337,14 @@ export default function SeaTriangleQuotationForm() {
                         <input
                           type="date"
                           value={row.effectiveRate}
-                          onChange={(e) =>
-                            updateCell(
-                              setOceanRows,
-                              i,
-                              "effectiveRate",
-                              e.target.value,
-                            )
-                          }
+                          readOnly
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff",
+                            background: "#F5F7FA",
                           }}
                         />
                       </td>
@@ -2352,21 +2357,14 @@ export default function SeaTriangleQuotationForm() {
                         <input
                           type="date"
                           value={row.validityRate}
-                          onChange={(e) =>
-                            updateCell(
-                              setOceanRows,
-                              i,
-                              "validityRate",
-                              e.target.value,
-                            )
-                          }
+                          readOnly
                           style={{
                             width: "100%",
                             padding: "6px 8px",
                             border: `1px solid ${WICE_COLORS.border}`,
                             borderRadius: 4,
                             fontSize: 13,
-                            background: "#fff",
+                            background: "#F5F7FA",
                           }}
                         />
                       </td>

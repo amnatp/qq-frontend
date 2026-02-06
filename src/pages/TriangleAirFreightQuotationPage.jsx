@@ -177,6 +177,18 @@ export default function TriangleAirFreightQuotationPage() {
     };
   }, [id, isEdit]);
 
+  useEffect(() => {
+    const nextEffective = header.quotationEffective || "";
+    const nextValid = header.quotationValid || "";
+    setAirFreightRows((rows) =>
+      rows.map((row) => ({
+        ...row,
+        effectiveRate: nextEffective,
+        validityRate: nextValid,
+      })),
+    );
+  }, [header.quotationEffective, header.quotationValid]);
+
   // Add/Remove/Update row handlers
   const addRow = (rows, setRows, emptyRow) => setRows([...rows, { ...emptyRow }]);
   const removeRow = (rows, setRows, idx) => setRows(rows.length > 1 ? rows.filter((_, i) => i !== idx) : rows);
@@ -658,14 +670,14 @@ export default function TriangleAirFreightQuotationPage() {
                             <input
                               type="date"
                               value={row[field]}
-                              onChange={e => updateRow(airFreightRows, setAirFreightRows, i, field, e.target.value)}
+                              readOnly
                               style={{
                                 width: "100%",
                                 padding: "6px 8px",
                                 border: `1px solid ${WICE_COLORS.border}`,
                                 borderRadius: 4,
                                 fontSize: 13,
-                                background: "#fff"
+                                background: "#F5F7FA"
                               }}
                             />
                           ) : (
