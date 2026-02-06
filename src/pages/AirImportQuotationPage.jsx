@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Modal } from "antd";
 import { getToken } from "../auth";
 import { getNextQuotationNumber, getProfile } from "../api";
@@ -85,10 +85,11 @@ export default function AirImportQuotationPage() {
   const [customsRows, setCustomsRows] = useState([{ ...emptyCustomsRow }]);
   const [transportRows, setTransportRows] = useState([{ ...emptyTransportRow }]);
   const [othersRows, setOthersRows] = useState([{ ...emptyOthersRow }]);
-  const [creditTermDays, setCreditTermDays] = useState("");
+  const [creditTermDays, setCreditTermDays] = useState(30);
   const [fhlFwbAmount, setFhlFwbAmount] = useState("");
   const [signatureProposed, setSignatureProposed] = useState({ name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
   const [signatureApproved, setSignatureApproved] = useState({ name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
+  const approvedTouchedRef = useRef(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -100,6 +101,17 @@ export default function AirImportQuotationPage() {
     if (!value) return "";
     const d = new Date(value);
     return Number.isNaN(d.getTime()) ? String(value) : d.toISOString().slice(0, 10);
+  }
+
+  function buildAttentionDisplayName(hdr) {
+    const title = (hdr?.attentionTitle || "").trim();
+    const surname = (hdr?.attentionSurname || "").trim();
+    const name = (hdr?.attentionName || "").trim();
+    const nickname = (hdr?.attentionNickname || "").trim();
+    const main = [title, surname, name].filter(Boolean).join(" ").trim();
+    const nicknamePart = nickname ? [title, nickname].filter(Boolean).join(" ").trim() : "";
+    if (nicknamePart && main) return `${main} (${nicknamePart})`;
+    return main || nicknamePart;
   }
 
   useEffect(() => {
@@ -170,7 +182,7 @@ export default function AirImportQuotationPage() {
         setCustomsRows(data.customsClearance?.rows?.length ? data.customsClearance.rows : [{ ...emptyCustomsRow }]);
         setTransportRows(data.transportCharge?.rows?.length ? data.transportCharge.rows : [{ ...emptyTransportRow }]);
         setOthersRows(data.othersCharge?.rows?.length ? data.othersCharge.rows : [{ ...emptyOthersRow }]);
-        setCreditTermDays(data.creditTermDays ?? "");
+        setCreditTermDays(data.creditTermDays ?? 30);
         setFhlFwbAmount(data.airFreightCharge?.remarks?.fhlFwbAmount ?? "");
         setSignatureProposed(data.signatureProposed || { name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
         setSignatureApproved(data.signatureApproved || { name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
@@ -197,6 +209,45 @@ export default function AirImportQuotationPage() {
       })),
     );
   }, [header.quotationEffective, header.quotationValid]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const fillProposedBy = async () => {
+      if (signatureProposed.name?.trim()) return;
+      const token = getToken();
+      if (!token) return;
+      try {
+        const profile = await getProfile(token);
+        if (cancelled) return;
+        const proposedName = profile?.name || profile?.username || profile?.email;
+        if (proposedName) {
+          setSignatureProposed((prev) =>
+            prev.name ? prev : { ...prev, name: proposedName },
+          );
+        }
+      } catch {
+        // ignore profile fetch failures
+      }
+    };
+    fillProposedBy();
+    return () => {
+      cancelled = true;
+    };
+  }, [signatureProposed.name]);
+
+  useEffect(() => {
+    if (approvedTouchedRef.current) return;
+    const nextName = buildAttentionDisplayName(header);
+    if (!nextName) return;
+    setSignatureApproved((prev) =>
+      prev.name === nextName ? prev : { ...prev, name: nextName },
+    );
+  }, [
+    header.attentionTitle,
+    header.attentionSurname,
+    header.attentionName,
+    header.attentionNickname,
+  ]);
 
   // Add/Remove/Update row handlers
   const addRow = (rows, setRows, emptyRow) => setRows([...rows, { ...emptyRow }]);
@@ -1276,12 +1327,11 @@ export default function AirImportQuotationPage() {
                 }}>
                   Credit Term:
                 </span>
-                <input
-                  type="number"
+                <select
                   value={creditTermDays}
                   onChange={e => setCreditTermDays(e.target.value)}
                   style={{
-                    width: 80,
+                    width: 140,
                     padding: "8px 12px",
                     border: `1px solid ${WICE_COLORS.border}`,
                     borderRadius: 6,
@@ -1289,8 +1339,14 @@ export default function AirImportQuotationPage() {
                     fontSize: 14,
                     background: "#FFF8E1"
                   }}
-                />
-                <span style={{ color: WICE_COLORS.text, fontSize: 14 }}>Days</span>
+                >
+                  <option value={0}>Cash</option>
+                  <option value={7}>7 Days</option>
+                  <option value={15}>15 Days</option>
+                  <option value={30}>30 Days</option>
+                  <option value={60}>60 Days</option>
+                  <option value={90}>90 Days</option>
+                </select>
               </div>
 
               <div style={{ marginBottom: 16 }}>
@@ -1421,7 +1477,10 @@ export default function AirImportQuotationPage() {
                   <input
                     placeholder="Name"
                     value={signatureApproved.name}
-                    onChange={e => setSignatureApproved({ ...signatureApproved, name: e.target.value })}
+                    onChange={e => {
+                      approvedTouchedRef.current = true;
+                      setSignatureApproved({ ...signatureApproved, name: e.target.value });
+                    }}
                     style={{
                       width: "100%",
                       padding: "10px 12px",
