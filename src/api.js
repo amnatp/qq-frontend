@@ -76,3 +76,22 @@ export async function getMeta() {
   const res = await fetch(`${API_URL}/meta`);
   return res.json();
 }
+
+export async function getAirportByCode(code) {
+  const trimmed = String(code || "").trim();
+  if (!trimmed) return [];
+  const base =
+    import.meta.env.VITE_MASTERDATA_API_URL ||
+    "https://masterdata-api.azurewebsites.net/api/airports";
+  const apiKey =
+    import.meta.env.VITE_MASTERDATA_API_KEY ||
+    "7mK9pL3xR8wQ2vN6fJ4hT1yB5zC0aE8dG7sU9iO6mP3";
+  const res = await fetch(`${base}/${encodeURIComponent(trimmed)}`, {
+    headers: apiKey ? { "X-Api-Key": apiKey } : {},
+  });
+  if (!res.ok) {
+    const json = await res.json().catch(() => ({}));
+    throw new Error(json.error || "Failed to fetch airport data");
+  }
+  return res.json();
+}

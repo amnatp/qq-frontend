@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Modal } from "antd";
 import { getToken } from "../auth";
-import { getNextQuotationNumber, getProfile } from "../api";
+import { getAirportByCode, getNextQuotationNumber, getProfile } from "../api";
 import { useNavigate, useParams } from "react-router-dom";
 
 const defaultHeader = {
@@ -81,6 +81,8 @@ export default function TriangleAirFreightQuotationPage() {
   const [signatureProposed, setSignatureProposed] = useState({ name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
   const [signatureApproved, setSignatureApproved] = useState({ name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
   const approvedTouchedRef = useRef(false);
+  const airportCacheRef = useRef(new Map());
+  const airportInflightRef = useRef(new Map());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -103,6 +105,50 @@ export default function TriangleAirFreightQuotationPage() {
     const nicknamePart = nickname ? [title, nickname].filter(Boolean).join(" ").trim() : "";
     if (nicknamePart && main) return `${main} (${nicknamePart})`;
     return main || nicknamePart;
+  }
+
+  async function resolveAirportName(code) {
+    const trimmed = (code || "").trim().toUpperCase();
+    if (!trimmed) return "";
+    if (airportCacheRef.current.has(trimmed)) {
+      return airportCacheRef.current.get(trimmed);
+    }
+    if (airportInflightRef.current.has(trimmed)) {
+      return airportInflightRef.current.get(trimmed);
+    }
+    const request = (async () => {
+      try {
+        const data = await getAirportByCode(trimmed);
+        const name = Array.isArray(data) ? data[0]?.name || "" : "";
+        if (name) {
+          airportCacheRef.current.set(trimmed, name);
+        }
+        return name;
+      } catch {
+        return "";
+      } finally {
+        airportInflightRef.current.delete(trimmed);
+      }
+    })();
+    airportInflightRef.current.set(trimmed, request);
+    return request;
+  }
+
+  async function handleAirportCodeBlur(rowIndex, field, value) {
+    const code = (value || "").trim().toUpperCase();
+    const nameField = field === "originAirportCode" ? "originAirportName" : "destinationAirportName";
+    if (!code) {
+      setAirFreightRows((rows) =>
+        rows.map((row, idx) => (idx === rowIndex ? { ...row, [nameField]: "" } : row)),
+      );
+      return;
+    }
+    if (code.length < 3) return;
+    const name = await resolveAirportName(code);
+    if (!name) return;
+    setAirFreightRows((rows) =>
+      rows.map((row, idx) => (idx === rowIndex ? { ...row, [nameField]: name } : row)),
+    );
   }
 
   useEffect(() => {
@@ -756,7 +802,18 @@ export default function TriangleAirFreightQuotationPage() {
                           ) : (
                             <input
                               value={row[field]}
-                              onChange={e => updateRow(airFreightRows, setAirFreightRows, i, field, e.target.value)}
+                              onChange={e => {
+                                const value =
+                                  field === "originAirportCode" || field === "destinationAirportCode"
+                                    ? e.target.value.toUpperCase()
+                                    : e.target.value;
+                                updateRow(airFreightRows, setAirFreightRows, i, field, value);
+                              }}
+                              onBlur={e => {
+                                if (field === "originAirportCode" || field === "destinationAirportCode") {
+                                  handleAirportCodeBlur(i, field, e.target.value);
+                                }
+                              }}
                               style={{
                                 width: "100%",
                                 padding: "6px 8px",
