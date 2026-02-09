@@ -592,7 +592,7 @@ export default function SeaImportQuotationForm() {
   }
 
   function updateRateValue(setter, row, idx, key, value) {
-    if (["20", "40", "45"].includes(String(key))) {
+    if (["20", "40", "45", "LCL"].includes(String(key))) {
       const strVal = String(value ?? "");
       if (strVal.startsWith("-")) return;
     }
@@ -600,7 +600,7 @@ export default function SeaImportQuotationForm() {
   }
 
   function updateRate(setter, idx, key, value) {
-    if (["20", "40", "45"].includes(String(key))) {
+    if (["20", "40", "45", "LCL"].includes(String(key))) {
       const strVal = String(value ?? "");
       if (strVal.startsWith("-")) return;
     }
@@ -2346,7 +2346,9 @@ export default function SeaImportQuotationForm() {
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
-                          type="text"
+                          type="number"
+                          min="0"
+                          step="any"
                           value={
                             typeof row.rates["LCL"] === "string"
                               ? row.rates["LCL"]
@@ -2356,10 +2358,7 @@ export default function SeaImportQuotationForm() {
                                 : ""
                           }
                           onChange={(e) =>
-                            updateCell(setOceanRows, i, "rates", {
-                              ...row.rates,
-                              LCL: e.target.value,
-                            })
+                            updateRateValue(setOceanRows, row, i, "LCL", e.target.value)
                           }
                           style={{
                             width: "100%",
@@ -2860,12 +2859,11 @@ export default function SeaImportQuotationForm() {
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["LCL"]}
                           onChange={(e) =>
-                            updateCell(setLocalRows, i, "rates", {
-                              ...row.rates,
-                              LCL: e.target.value,
-                            })
+                            updateRateValue(setLocalRows, row, i, "LCL", e.target.value)
                           }
                           style={{
                             width: "100%",
@@ -3207,12 +3205,11 @@ export default function SeaImportQuotationForm() {
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["LCL"]}
                           onChange={(e) =>
-                            updateCell(setCustomsRows, i, "rates", {
-                              ...row.rates,
-                              LCL: e.target.value,
-                            })
+                            updateRateValue(setCustomsRows, row, i, "LCL", e.target.value)
                           }
                           style={{
                             width: "100%",
@@ -4121,12 +4118,11 @@ export default function SeaImportQuotationForm() {
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["LCL"]}
                           onChange={(e) =>
-                            updateCell(setOtherRows, i, "rates", {
-                              ...row.rates,
-                              LCL: e.target.value,
-                            })
+                            updateRateValue(setOtherRows, row, i, "LCL", e.target.value)
                           }
                           style={{
                             width: "100%",

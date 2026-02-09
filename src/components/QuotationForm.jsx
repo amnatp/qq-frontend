@@ -14,7 +14,7 @@ function OceanFreightRow({ row, onChange, onRemove, canRemove }) {
       <td><input type="number" min="0" value={row.rates["20"] ?? ""} onChange={e => onChange("rates", { ...row.rates, "20": e.target.value })} className="input w-16" /></td>
       <td><input type="number" min="0" value={row.rates["40"] ?? ""} onChange={e => onChange("rates", { ...row.rates, "40": e.target.value })} className="input w-16" /></td>
       <td><input type="number" min="0" value={row.rates["45"] ?? ""} onChange={e => onChange("rates", { ...row.rates, "45": e.target.value })} className="input w-16" /></td>
-      <td><input type="number" min="0" value={row.rates["LCL"] ?? ""} onChange={e => onChange("rates", { ...row.rates, "LCL": e.target.value })} className="input w-16" /></td>
+      <td><input type="number" min="0" value={row.rates["LCL"] ?? ""} onChange={e => { const nextValue = e.target.value; if (String(nextValue).startsWith("-")) return; onChange("rates", { ...row.rates, "LCL": nextValue }); }} className="input w-16" /></td>
       <td><input value={row.containerType} onChange={e => onChange("containerType", e.target.value)} className="input" /></td>
       <td><input value={row.shippingLine} onChange={e => onChange("shippingLine", e.target.value)} className="input" /></td>
       <td><input value={row.transitTime} onChange={e => onChange("transitTime", e.target.value)} className="input" /></td>
@@ -39,7 +39,7 @@ function ChargeRow({ row, onChange, onRemove, canRemove }) {
       <td><input type="number" min="0" value={row.rates["20"] ?? ""} onChange={e => onChange("rates", { ...row.rates, "20": e.target.value })} className="input w-16" /></td>
       <td><input type="number" min="0" value={row.rates["40"] ?? ""} onChange={e => onChange("rates", { ...row.rates, "40": e.target.value })} className="input w-16" /></td>
       <td><input type="number" min="0" value={row.rates["45"] ?? ""} onChange={e => onChange("rates", { ...row.rates, "45": e.target.value })} className="input w-16" /></td>
-      <td><input type="number" min="0" value={row.rates["LCL"] ?? ""} onChange={e => onChange("rates", { ...row.rates, "LCL": e.target.value })} className="input w-16" /></td>
+      <td><input type="number" min="0" value={row.rates["LCL"] ?? ""} onChange={e => { const nextValue = e.target.value; if (String(nextValue).startsWith("-")) return; onChange("rates", { ...row.rates, "LCL": nextValue }); }} className="input w-16" /></td>
       <td><input value={row.containerType} onChange={e => onChange("containerType", e.target.value)} className="input" /></td>
       <td><input value={row.unit} onChange={e => onChange("unit", e.target.value)} className="input" /></td>
       <td><input value={row.remarks} onChange={e => onChange("remarks", e.target.value)} className="input" /></td>

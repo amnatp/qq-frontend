@@ -606,7 +606,7 @@ export default function SeaTriangleQuotationForm() {
   }
 
   function updateRate(setter, idx, key, value) {
-    if (["20", "40", "45"].includes(String(key))) {
+    if (["20", "40", "45", "LCL"].includes(String(key))) {
       const strVal = String(value ?? "");
       if (strVal.startsWith("-")) return;
     }
@@ -2418,6 +2418,8 @@ export default function SeaTriangleQuotationForm() {
                       >
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["LCL"]}
                           onChange={(e) =>
                             updateRate(setOceanRows, i, "LCL", e.target.value)
@@ -2975,6 +2977,8 @@ export default function SeaTriangleQuotationForm() {
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["LCL"]}
                           onChange={(e) =>
                             updateRate(setLocalRows, i, "LCL", e.target.value)
@@ -3375,6 +3379,8 @@ export default function SeaTriangleQuotationForm() {
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["LCL"]}
                           onChange={(e) =>
                             updateRate(setCustomsRows, i, "LCL", e.target.value)
@@ -4348,6 +4354,8 @@ export default function SeaTriangleQuotationForm() {
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["LCL"]}
                           onChange={(e) =>
                             updateRate(setOtherRows, i, "LCL", e.target.value)

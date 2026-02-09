@@ -10,7 +10,11 @@ function RatesCells({ rates, onChange }) {
         type="number"
         min="0"
         value={rates[type] ?? ""}
-        onChange={e => onChange(type, e.target.value)}
+        onChange={e => {
+          const nextValue = e.target.value;
+          if (type === "LCL" && String(nextValue).startsWith("-")) return;
+          onChange(type, nextValue);
+        }}
         className="w-full px-2 py-1 text-right border border-blue-400 focus:border-blue-600 focus:ring-2 focus:ring-wice-accent"
         style={{ textAlign: "right" }}
       />
