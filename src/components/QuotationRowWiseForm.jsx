@@ -15,6 +15,7 @@ const WICE_COLORS = {
   success: "#4CAF50",
 };
 const FONT_FAMILY = 'Inter, "Segoe UI", Arial, sans-serif';
+const SEAPORT_DATALIST_ID = "seaport-options";
 
 // Currency options
 const CURRENCIES = [
@@ -329,6 +330,10 @@ export default function SeaExportQuotationForm() {
     ext: "",
   });
   const approvedTouchedRef = useRef(false);
+  const seaportCacheRef = useRef(new Map());
+  const seaportInflightRef = useRef(new Map());
+  const seaportQueryRef = useRef("");
+  const [seaportOptions, setSeaportOptions] = useState([]);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState("");
   const [fail, setFail] = useState("");
@@ -504,6 +509,110 @@ export default function SeaExportQuotationForm() {
     setter((rows) =>
       rows.map((row, i) => (i === idx ? { ...row, [field]: value } : row)),
     );
+  }
+
+  function normalizeSeaportQuery(value) {
+    return String(value || "").trim().toUpperCase();
+  }
+
+  function extractSeaportQuery(value) {
+    const raw = String(value || "");
+    const base = raw.split(" - ")[0];
+    return normalizeSeaportQuery(base);
+  }
+
+  function formatSeaportLabel(port) {
+    const code = String(port?.portCode || "").trim();
+    const name = String(port?.portName || "").trim();
+    if (!code) return "";
+    return name ? `${code} - (${name})` : code;
+  }
+
+  async function loadSeaportOptions(value) {
+    const query = extractSeaportQuery(value);
+    seaportQueryRef.current = query;
+    if (!query || query.length < 3) {
+      setSeaportOptions([]);
+      return [];
+    }
+    if (seaportCacheRef.current.has(query)) {
+      const cached = seaportCacheRef.current.get(query);
+      setSeaportOptions(cached);
+      return cached;
+    }
+    if (seaportInflightRef.current.has(query)) {
+      const inflight = seaportInflightRef.current.get(query);
+      const list = await inflight;
+      if (seaportQueryRef.current === query) {
+        setSeaportOptions(list);
+      }
+      return list;
+    }
+    const request = (async () => {
+      try {
+        const { getSeaportByCode } = await import("../api");
+        const data = await getSeaportByCode(query);
+        return Array.isArray(data) ? data : [];
+      } catch {
+        return [];
+      } finally {
+        seaportInflightRef.current.delete(query);
+      }
+    })();
+    seaportInflightRef.current.set(query, request);
+    const list = await request;
+    seaportCacheRef.current.set(query, list);
+    if (seaportQueryRef.current === query) {
+      setSeaportOptions(list);
+    }
+    return list;
+  }
+
+  function findSeaportByCode(code, options = seaportOptions) {
+    const normalized = normalizeSeaportQuery(code);
+    if (!normalized) return null;
+    return (
+      options.find(
+        (port) => String(port?.portCode || "").toUpperCase() === normalized,
+      ) || null
+    );
+  }
+
+  async function resolveSeaport(code) {
+    const normalized = normalizeSeaportQuery(code);
+    if (!normalized) return null;
+    if (seaportCacheRef.current.has(normalized)) {
+      const cached = seaportCacheRef.current.get(normalized);
+      return findSeaportByCode(normalized, cached) || cached[0] || null;
+    }
+    const list = await loadSeaportOptions(normalized);
+    return findSeaportByCode(normalized, list) || list[0] || null;
+  }
+
+  async function handlePortCodeBlur(rowIndex, field, value) {
+    const normalized = extractSeaportQuery(value);
+    const nameField =
+      field === "originPortCode" ? "originPortName" : "destinationPortName";
+    if (!normalized) {
+      updateCell(setOceanRows, rowIndex, nameField, "");
+      return;
+    }
+    const port = await resolveSeaport(normalized);
+    if (!port) return;
+    updateCell(setOceanRows, rowIndex, field, port.portCode || normalized);
+    updateCell(setOceanRows, rowIndex, nameField, port.portName || "");
+  }
+
+  async function handlePortLabelBlur(rowIndex, field, value) {
+    const normalized = extractSeaportQuery(value);
+    if (!normalized) return;
+    const port = await resolveSeaport(normalized);
+    if (!port) return;
+    updateCell(setOceanRows, rowIndex, field, formatSeaportLabel(port));
+  }
+
+  function handleSeaportInputChange(value) {
+    void loadSeaportOptions(value);
   }
 
   function updateRate(setter, idx, key, value) {
@@ -759,6 +868,16 @@ export default function SeaExportQuotationForm() {
         >
           {isEdit ? "Edit Sea Export Quotation" : "Sea Export Quotation Form"}
         </h1>
+        <datalist id={SEAPORT_DATALIST_ID}>
+          {seaportOptions.map((port) => (
+            <option
+              key={`${port.portCode || "port"}-${port.portName || ""}`}
+              value={port.portCode || ""}
+            >
+              {port.portName || ""}
+            </option>
+          ))}
+        </datalist>
 
         {fail && (
           <div
@@ -1856,14 +1975,24 @@ export default function SeaExportQuotationForm() {
                     >
                       <td style={{ padding: "8px" }}>
                         <input
+                          list={SEAPORT_DATALIST_ID}
                           value={row.originPortCode}
-                          onChange={(e) =>
-                            updateCell(
-                              setOceanRows,
-                              i,
-                              "originPortCode",
-                              e.target.value,
-                            )
+                          onChange={(e) => {
+                            const nextValue = e.target.value;
+                            updateCell(setOceanRows, i, "originPortCode", nextValue);
+                            handleSeaportInputChange(nextValue);
+                            const match = findSeaportByCode(extractSeaportQuery(nextValue));
+                            if (match) {
+                              updateCell(
+                                setOceanRows,
+                                i,
+                                "originPortName",
+                                match.portName || "",
+                              );
+                            }
+                          }}
+                          onBlur={(e) =>
+                            handlePortCodeBlur(i, "originPortCode", e.target.value)
                           }
                           style={{
                             width: "100%",
@@ -1898,14 +2027,29 @@ export default function SeaExportQuotationForm() {
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
+                          list={SEAPORT_DATALIST_ID}
                           value={row.destinationPortCode}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            const nextValue = e.target.value;
                             updateCell(
                               setOceanRows,
                               i,
                               "destinationPortCode",
-                              e.target.value,
-                            )
+                              nextValue,
+                            );
+                            handleSeaportInputChange(nextValue);
+                            const match = findSeaportByCode(extractSeaportQuery(nextValue));
+                            if (match) {
+                              updateCell(
+                                setOceanRows,
+                                i,
+                                "destinationPortName",
+                                match.portName || "",
+                              );
+                            }
+                          }}
+                          onBlur={(e) =>
+                            handlePortCodeBlur(i, "destinationPortCode", e.target.value)
                           }
                           style={{
                             width: "100%",
@@ -1940,10 +2084,21 @@ export default function SeaExportQuotationForm() {
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
+                          list={SEAPORT_DATALIST_ID}
                           value={row.via}
-                          onChange={(e) =>
-                            updateCell(setOceanRows, i, "via", e.target.value)
-                          }
+                          onChange={(e) => {
+                            const nextValue = e.target.value;
+                            updateCell(setOceanRows, i, "via", nextValue);
+                            handleSeaportInputChange(nextValue);
+                            const match = findSeaportByCode(extractSeaportQuery(nextValue));
+                            if (match) {
+                              const formatted = formatSeaportLabel(match);
+                              if (formatted && formatted !== nextValue) {
+                                updateCell(setOceanRows, i, "via", formatted);
+                              }
+                            }
+                          }}
+                          onBlur={(e) => handlePortLabelBlur(i, "via", e.target.value)}
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -1956,14 +2111,27 @@ export default function SeaExportQuotationForm() {
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
+                          list={SEAPORT_DATALIST_ID}
                           value={row.finalDestination}
-                          onChange={(e) =>
-                            updateCell(
-                              setOceanRows,
-                              i,
-                              "finalDestination",
-                              e.target.value,
-                            )
+                          onChange={(e) => {
+                            const nextValue = e.target.value;
+                            updateCell(setOceanRows, i, "finalDestination", nextValue);
+                            handleSeaportInputChange(nextValue);
+                            const match = findSeaportByCode(extractSeaportQuery(nextValue));
+                            if (match) {
+                              const formatted = formatSeaportLabel(match);
+                              if (formatted && formatted !== nextValue) {
+                                updateCell(
+                                  setOceanRows,
+                                  i,
+                                  "finalDestination",
+                                  formatted,
+                                );
+                              }
+                            }
+                          }}
+                          onBlur={(e) =>
+                            handlePortLabelBlur(i, "finalDestination", e.target.value)
                           }
                           style={{
                             width: "100%",
