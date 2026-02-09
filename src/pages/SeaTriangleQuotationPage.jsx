@@ -22,6 +22,7 @@ const CHARGE_CODE_DATALIST_ID = "charge-code-options";
 const CHARGE_CODE_API_URL =
   "https://masterdata-api.azurewebsites.net/api/chargecodes/freight";
 const CHARGE_CODE_API_KEY = "7mK9pL3xR8wQ2vN6fJ4hT1yB5zC0aE8dG7sU9iO6mP3";
+const PROPOSED_COMPANY = "WICE Logistics Public Company Limited";
 // Currency options
 const CURRENCIES = [
   "AED",
@@ -323,6 +324,13 @@ export default function SeaTriangleQuotationForm() {
     officeNo: "",
     ext: "",
   });
+  const proposedTouchedRef = useRef({
+    name: false,
+    company: false,
+    phoneNo: false,
+    officeNo: false,
+    ext: false,
+  });
   const approvedTouchedRef = useRef(false);
   const seaportCacheRef = useRef(new Map());
   const seaportInflightRef = useRef(new Map());
@@ -461,20 +469,56 @@ export default function SeaTriangleQuotationForm() {
   useEffect(() => {
     let cancelled = false;
     const fillProposedBy = async () => {
-      if (signatureProposed.name?.trim()) return;
       try {
-        const { getToken } = await import("../auth");
-        const { getProfile } = await import("../api");
-        const token = getToken();
-        if (!token) return;
-        const profile = await getProfile(token);
-        if (cancelled) return;
-        const proposedName = profile?.name || profile?.username || profile?.email;
-        if (proposedName) {
-          setSignatureProposed((prev) =>
-            prev.name ? prev : { ...prev, name: proposedName },
-          );
+        const touched = proposedTouchedRef.current;
+        const needsCompany = !touched.company && !signatureProposed.company?.trim();
+        const needsName = !touched.name && !signatureProposed.name?.trim();
+        const needsPhone = !touched.phoneNo && !signatureProposed.phoneNo?.trim();
+        const needsOffice = !touched.officeNo && !signatureProposed.officeNo?.trim();
+        const needsExt = !touched.ext && !signatureProposed.ext?.trim();
+
+        if (!needsCompany && !needsName && !needsPhone && !needsOffice && !needsExt) {
+          return;
         }
+
+        let profile = null;
+        if (needsName || needsPhone || needsOffice || needsExt) {
+          const { getToken } = await import("../auth");
+          const { getProfile } = await import("../api");
+          const token = getToken();
+          if (token) {
+            profile = await getProfile(token);
+          }
+        }
+
+        if (cancelled) return;
+
+        setSignatureProposed((prev) => {
+          const next = { ...prev };
+          let changed = false;
+          if (needsCompany && !next.company?.trim()) {
+            next.company = PROPOSED_COMPANY;
+            changed = true;
+          }
+          const proposedName = profile?.name || profile?.username || profile?.email;
+          if (needsName && !next.name?.trim() && proposedName) {
+            next.name = proposedName;
+            changed = true;
+          }
+          if (needsPhone && !next.phoneNo?.trim() && profile?.phoneNo) {
+            next.phoneNo = profile.phoneNo;
+            changed = true;
+          }
+          if (needsOffice && !next.officeNo?.trim() && profile?.officeNo) {
+            next.officeNo = profile.officeNo;
+            changed = true;
+          }
+          if (needsExt && !next.ext?.trim() && profile?.ext) {
+            next.ext = profile.ext;
+            changed = true;
+          }
+          return changed ? next : prev;
+        });
       } catch {
         // ignore profile fetch failures
       }
@@ -483,7 +527,13 @@ export default function SeaTriangleQuotationForm() {
     return () => {
       cancelled = true;
     };
-  }, [signatureProposed.name]);
+  }, [
+    signatureProposed.name,
+    signatureProposed.company,
+    signatureProposed.phoneNo,
+    signatureProposed.officeNo,
+    signatureProposed.ext,
+  ]);
 
   useEffect(() => {
     if (approvedTouchedRef.current) return;
@@ -4849,12 +4899,13 @@ export default function SeaTriangleQuotationForm() {
                   <input
                     placeholder="Name"
                     value={signatureProposed.name}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      proposedTouchedRef.current.name = true;
                       setSignatureProposed({
                         ...signatureProposed,
                         name: e.target.value,
-                      })
-                    }
+                      });
+                    }}
                     style={{
                       width: "100%",
                       padding: "10px 12px",
@@ -4869,12 +4920,13 @@ export default function SeaTriangleQuotationForm() {
                   <input
                     placeholder="Company"
                     value={signatureProposed.company}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      proposedTouchedRef.current.company = true;
                       setSignatureProposed({
                         ...signatureProposed,
                         company: e.target.value,
-                      })
-                    }
+                      });
+                    }}
                     style={{
                       width: "100%",
                       padding: "10px 12px",
@@ -4889,12 +4941,13 @@ export default function SeaTriangleQuotationForm() {
                   <input
                     placeholder="Phone No."
                     value={signatureProposed.phoneNo}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      proposedTouchedRef.current.phoneNo = true;
                       setSignatureProposed({
                         ...signatureProposed,
                         phoneNo: e.target.value,
-                      })
-                    }
+                      });
+                    }}
                     style={{
                       width: "100%",
                       padding: "10px 12px",
@@ -4909,12 +4962,13 @@ export default function SeaTriangleQuotationForm() {
                   <input
                     placeholder="Office No."
                     value={signatureProposed.officeNo}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      proposedTouchedRef.current.officeNo = true;
                       setSignatureProposed({
                         ...signatureProposed,
                         officeNo: e.target.value,
-                      })
-                    }
+                      });
+                    }}
                     style={{
                       width: "100%",
                       padding: "10px 12px",
@@ -4929,12 +4983,13 @@ export default function SeaTriangleQuotationForm() {
                   <input
                     placeholder="Extension"
                     value={signatureProposed.ext}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      proposedTouchedRef.current.ext = true;
                       setSignatureProposed({
                         ...signatureProposed,
                         ext: e.target.value,
-                      })
-                    }
+                      });
+                    }}
                     style={{
                       width: "100%",
                       padding: "10px 12px",
