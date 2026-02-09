@@ -72,7 +72,10 @@ export default function PendingApproval() {
 
   const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
 
-  const canAccess = useMemo(() => role === "SalesManager", [role]);
+  const canAccess = useMemo(() => {
+    const allowed = ["SalesManager", "MarketingManager", "SeniorManager", "GeneralManager"];
+    return allowed.includes(role);
+  }, [role]);
 
   const fetchPending = async () => {
     setLoading(true);
@@ -178,7 +181,7 @@ export default function PendingApproval() {
   if (!canAccess) {
     return (
       <div className="p-10 text-center text-slate-600">
-        Access restricted. Pending approvals are available for SalesManager only.
+        Access restricted. Pending approvals are available for managers only.
       </div>
     );
   }
