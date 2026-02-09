@@ -12,3 +12,17 @@
   font-size: 13px !important;
   box-sizing: border-box;
 }
+
+.create-user-submit.ant-btn,
+.create-user-submit.ant-btn-primary {
+  background: #1a237e !important;
+  border-color: #1a237e !important;
+  color: #fff !important;
+}
+
+.create-user-submit.ant-btn:hover,
+.create-user-submit.ant-btn:focus {
+  background: #00bcd4 !important;
+  border-color: #00bcd4 !important;
+  color: #fff !important;
+}

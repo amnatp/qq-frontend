@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Form, Input, Button, Select, Card, Modal } from "antd";
+import { CheckCircleOutlined } from "@ant-design/icons";
 import { Navigate } from "react-router-dom";
 import { register } from "../api";
 import { getToken } from "../auth";
@@ -55,7 +56,8 @@ export default function CreateUser({ currentUser }) {
         content: `${values.name} has been created successfully.`,
         okText: "OK",
         cancelText: "Close",
-        onOk: () => form.resetFields(),
+        icon: <CheckCircleOutlined style={{ color: "#52c41a" }} />,
+        onOk: () => window.location.reload(),
       });
     } finally {
       setLoading(false);
@@ -161,7 +163,18 @@ export default function CreateUser({ currentUser }) {
             <Input placeholder="Extension Number" />
           </Form.Item>
           <Form.Item>
-            <Button type="primary" htmlType="submit" loading={loading} block>
+            <Button
+              type="primary"
+              htmlType="submit"
+              loading={loading}
+              block
+              className="create-user-submit"
+              style={{
+                backgroundColor: "#1a237e",
+                borderColor: "#1a237e",
+                color: "#fff",
+              }}
+            >
               Create User
             </Button>
           </Form.Item>
