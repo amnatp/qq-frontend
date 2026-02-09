@@ -133,9 +133,26 @@ export default function AirImportQuotationPage() {
     return normalized;
   }
 
-  async function resolveAirportName(code) {
-    const trimmed = (code || "").trim().toUpperCase();
-    if (!trimmed) return "";
+  function normalizeAirportCode(value) {
+    return String(value || "").trim().toUpperCase();
+  }
+
+  function extractAirportCode(value) {
+    const raw = String(value || "");
+    const base = raw.split(" - ")[0];
+    return normalizeAirportCode(base);
+  }
+
+  function formatAirportLabel(code, name) {
+    const cleaned = normalizeAirportCode(code);
+    if (!cleaned) return "";
+    const cleanedName = String(name || "").trim();
+    return cleanedName ? `${cleaned} - (${cleanedName})` : cleaned;
+  }
+
+  async function resolveAirport(code) {
+    const trimmed = normalizeAirportCode(code);
+    if (!trimmed) return null;
     if (airportCacheRef.current.has(trimmed)) {
       return airportCacheRef.current.get(trimmed);
     }
@@ -145,13 +162,20 @@ export default function AirImportQuotationPage() {
     const request = (async () => {
       try {
         const data = await getAirportByCode(trimmed);
-        const name = Array.isArray(data) ? data[0]?.name || "" : "";
-        if (name) {
-          airportCacheRef.current.set(trimmed, name);
-        }
-        return name;
+        const list = Array.isArray(data) ? data : [];
+        const match =
+          list.find(
+            (item) => normalizeAirportCode(item?.iatacode) === trimmed,
+          ) || list[0];
+        if (!match) return null;
+        const result = {
+          code: normalizeAirportCode(match?.iatacode || trimmed),
+          name: String(match?.name || "").trim(),
+        };
+        airportCacheRef.current.set(trimmed, result);
+        return result;
       } catch {
-        return "";
+        return null;
       } finally {
         airportInflightRef.current.delete(trimmed);
       }
@@ -160,20 +184,46 @@ export default function AirImportQuotationPage() {
     return request;
   }
 
-  async function handleAirportCodeBlur(rowIndex, field, value) {
-    const code = (value || "").trim().toUpperCase();
-    const nameField = field === "originAirportCode" ? "originAirportName" : "destinationAirportName";
+  async function handleAirportCodeInput(rowIndex, field, value) {
+    const code = extractAirportCode(value);
+    const nameField =
+      field === "originAirportCode"
+        ? "originAirportName"
+        : "destinationAirportName";
     if (!code) {
       setAirFreightRows((rows) =>
-        rows.map((row, idx) => (idx === rowIndex ? { ...row, [nameField]: "" } : row)),
+        rows.map((row, idx) =>
+          idx === rowIndex ? { ...row, [nameField]: "" } : row,
+        ),
       );
       return;
     }
     if (code.length < 3) return;
-    const name = await resolveAirportName(code);
-    if (!name) return;
+    const airport = await resolveAirport(code);
+    if (!airport) return;
     setAirFreightRows((rows) =>
-      rows.map((row, idx) => (idx === rowIndex ? { ...row, [nameField]: name } : row)),
+      rows.map((row, idx) =>
+        idx === rowIndex
+          ? {
+              ...row,
+              [field]: airport.code || code,
+              [nameField]: airport.name || "",
+            }
+          : row,
+      ),
+    );
+  }
+
+  async function handleFinalDestinationInput(rowIndex, field, value) {
+    const code = extractAirportCode(value);
+    if (!code || code.length < 3) return;
+    const airport = await resolveAirport(code);
+    if (!airport) return;
+    const label = formatAirportLabel(airport.code || code, airport.name);
+    setAirFreightRows((rows) =>
+      rows.map((row, idx) =>
+        idx === rowIndex ? { ...row, [field]: label } : row,
+      ),
     );
   }
 
@@ -827,6 +877,11 @@ export default function AirImportQuotationPage() {
                           "ssc",
                           "fsc",
                         ].includes(field);
+                        const isAirportCodeField =
+                          field === "originAirportCode" ||
+                          field === "destinationAirportCode";
+                        const isFinalDestinationField =
+                          field === "finalDestination" || field === "placeOfReceive";
                         return (
                           <td key={field} style={{ padding: "8px" }}>
                             {field === "effectiveRate" || field === "validityRate" ? (
@@ -853,19 +908,23 @@ export default function AirImportQuotationPage() {
                                   const sanitized = isRateField
                                     ? normalizePositiveNumberInput(raw)
                                     : raw;
-                                  const value =
-                                    field === "originAirportCode" ||
-                                    field === "destinationAirportCode"
-                                      ? sanitized.toUpperCase()
-                                      : sanitized;
+                                  const value = isAirportCodeField
+                                    ? extractAirportCode(raw)
+                                    : sanitized;
                                   updateRow(airFreightRows, setAirFreightRows, i, field, value);
+                                  if (isAirportCodeField) {
+                                    handleAirportCodeInput(i, field, value);
+                                  }
+                                  if (isFinalDestinationField) {
+                                    handleFinalDestinationInput(i, field, value);
+                                  }
                                 }}
                                 onBlur={(e) => {
-                                  if (
-                                    field === "originAirportCode" ||
-                                    field === "destinationAirportCode"
-                                  ) {
-                                    handleAirportCodeBlur(i, field, e.target.value);
+                                  if (isAirportCodeField) {
+                                    handleAirportCodeInput(i, field, e.target.value);
+                                  }
+                                  if (isFinalDestinationField) {
+                                    handleFinalDestinationInput(i, field, e.target.value);
                                   }
                                 }}
                                 style={{
