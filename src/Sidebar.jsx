@@ -16,6 +16,7 @@
     const [selectedKey, setSelectedKey] = useState("home");
     const navigate = useNavigate();
     const isSalesManager = user?.userRole === "SalesManager";
+    const isSuperAdmin = user?.userRole === "SuperAdmin";
 
     const menuItems = [
       {
@@ -57,6 +58,17 @@
         url: "/pending-approval",
         icon: (
           <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+        )
+      }] : []),
+      ...(isSuperAdmin ? [{
+        key: "create-user",
+        label: "Create User",
+        url: "/create-user",
+        icon: (
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M18 9a3 3 0 11-6 0 3 3 0 016 0zM6 20a6 6 0 1112 0H6z" />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M19 7v4m2-2h-4" />
+          </svg>
         )
       }] : []),
       {

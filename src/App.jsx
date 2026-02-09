@@ -1,6 +1,5 @@
 import SeaImportQuotationsMenuPage from "./pages/SeaImportQuotationsMenuPage";
 import React, { useState, useEffect } from "react";
-const Register = React.lazy(() => import("./Register"));
 import { useParams } from "react-router-dom";
 import { getToken } from "./auth";
 import { clearToken } from "./auth";
@@ -42,6 +41,7 @@ import TriangleAirFreightQuotationPage from "./pages/TriangleAirFreightQuotation
 import TriangleAirFreightQuotationsList from "./pages/TriangleAirFreightQuotationsList";
 import TriangleAirFreightQuotationPreview from "./pages/TriangleAirFreightQuotationPreview";
 import PendingApproval from "./pages/PendingApproval";
+import CreateUser from "./pages/CreateUser";
 import axios from "axios";
 import {
   BrowserRouter as Router,
@@ -293,6 +293,14 @@ function MainLayout() {
               <Route path="/quotations" element={<Quotations />} />
               <Route path="/pending-approval" element={<PendingApproval />} />
               <Route
+                path="/create-user"
+                element={<CreateUser currentUser={user} />}
+              />
+              <Route
+                path="/register"
+                element={<CreateUser currentUser={user} />}
+              />
+              <Route
                 path="/sea-export-quotations/:id"
                 element={<SeaExportQuotationPreview />}
               />
@@ -386,7 +394,6 @@ function App() {
     <Routes>
       {/* Public routes (no authentication required) */}
       <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
 
       {/* Protected routes (authentication required) */}
       <Route

@@ -1,10 +1,13 @@
 // API utility for frontend
 const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
 
-export async function register(data) {
+export async function register(data, token) {
   const res = await fetch(`${API_URL}/register`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    },
     body: JSON.stringify(data),
   });
   return res.json();
