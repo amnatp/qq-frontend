@@ -1,7 +1,7 @@
 const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
 import React, { useEffect, useRef, useState } from "react";
 import { Modal } from "antd";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 // Wice Logistics color palette and font
 const WICE_COLORS = {
@@ -274,6 +274,7 @@ export default function SeaExportQuotationForm() {
   const { id } = useParams();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [importHeader, setImportHeader] = useState({
     dateOfIssue: "",
@@ -345,6 +346,7 @@ export default function SeaExportQuotationForm() {
     ext: false,
   });
   const approvedTouchedRef = useRef(false);
+  const inquiryPrefillRef = useRef(false);
   const seaportCacheRef = useRef(new Map());
   const seaportInflightRef = useRef(new Map());
   const seaportQueryRef = useRef("");
@@ -463,6 +465,30 @@ export default function SeaExportQuotationForm() {
       cancelled = true;
     };
   }, [id, isEdit]);
+
+  useEffect(() => {
+    if (isEdit || inquiryPrefillRef.current) return;
+    const inquiry = location.state?.inquiry;
+    if (!inquiry) return;
+    inquiryPrefillRef.current = true;
+    const inquiryNo =
+      inquiry.inqNo || inquiry.inquiryNo || inquiry.inq_no || "";
+    const customerName = inquiry.customerName || inquiry.cus_name || "";
+    if (customerName) {
+      setImportHeader((prev) =>
+        prev.customerName?.trim()
+          ? prev
+          : { ...prev, customerName },
+      );
+    }
+    if (inquiryNo) {
+      setOceanRows((rows) =>
+        rows.map((row) =>
+          row.inquiryNo ? row : { ...row, inquiryNo },
+        ),
+      );
+    }
+  }, [isEdit, location.state]);
 
   useEffect(() => {
     const nextEffective = importHeader.quotationEffective || "";

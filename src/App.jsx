@@ -42,6 +42,7 @@ import TriangleAirFreightQuotationsList from "./pages/TriangleAirFreightQuotatio
 import TriangleAirFreightQuotationPreview from "./pages/TriangleAirFreightQuotationPreview";
 import PendingApproval from "./pages/PendingApproval";
 import CreateUser from "./pages/CreateUser";
+import Inquiries from "./pages/Inquiries";
 import axios from "axios";
 import {
   BrowserRouter as Router,
@@ -296,6 +297,7 @@ function MainLayout() {
                 path="/create-user"
                 element={<CreateUser currentUser={user} />}
               />
+              <Route path="/inquiries" element={<Inquiries />} />
               <Route
                 path="/register"
                 element={<CreateUser currentUser={user} />}
