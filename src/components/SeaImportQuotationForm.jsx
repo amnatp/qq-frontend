@@ -925,6 +925,7 @@ export default function SeaImportQuotationForm() {
 
   return (
     <div
+      className="wice-quotation-form"
       style={{
         background: WICE_COLORS.background,
         minHeight: "100vh",

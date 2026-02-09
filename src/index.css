@@ -1,3 +1,14 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+.wice-quotation-form table input,
+.wice-quotation-form table select,
+.wice-quotation-form table textarea {
+  width: 140px !important;
+  min-width: 140px !important;
+  height: 36px !important;
+  padding: 8px 10px !important;
+  font-size: 13px !important;
+  box-sizing: border-box;
+}

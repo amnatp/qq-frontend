@@ -657,6 +657,7 @@ export default function TriangleAirFreightQuotationPage() {
 
   return (
     <div
+      className="wice-quotation-form"
       style={{
         background: WICE_COLORS.background,
         minHeight: "100vh",

@@ -624,6 +624,7 @@ export default function AirExportQuotationPage() {
 
   return (
     <div
+      className="wice-quotation-form"
       style={{
         background: WICE_COLORS.background,
         minHeight: "100vh",
