@@ -177,6 +177,9 @@ const UNIT_OPTIONS = ["Per Container", "Per CBM", "Per Shipment", "Per Set"];
 
 const FONT_FAMILY = 'Inter, "Segoe UI", Arial, sans-serif';
 const SEAPORT_DATALIST_ID = "seaport-options";
+const LOCATION_DATALIST_ID = "location-options";
+const LOCATION_API_URL = "https://masterdata-api.azurewebsites.net/api/locations";
+const LOCATION_API_KEY = "7mK9pL3xR8wQ2vN6fJ4hT1yB5zC0aE8dG7sU9iO6mP3";
 
 const emptyOceanRow = {
   originPortCode: "",
@@ -320,6 +323,10 @@ export default function SeaImportQuotationForm() {
   const seaportInflightRef = useRef(new Map());
   const seaportQueryRef = useRef("");
   const [seaportOptions, setSeaportOptions] = useState([]);
+  const locationCacheRef = useRef(new Map());
+  const locationInflightRef = useRef(new Map());
+  const locationQueryRef = useRef("");
+  const [locationOptions, setLocationOptions] = useState([]);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState("");
   const [fail, setFail] = useState("");
@@ -606,6 +613,99 @@ export default function SeaImportQuotationForm() {
     void loadSeaportOptions(value);
   }
 
+  function normalizeLocationQuery(value) {
+    return String(value || "").trim();
+  }
+
+  function extractLocationQuery(value) {
+    const raw = normalizeLocationQuery(value);
+    if (!raw) return "";
+    const commaSplit = raw.split(",")[0];
+    const parenSplit = commaSplit.split("(")[0];
+    return parenSplit.trim();
+  }
+
+  function formatLocationLabel(location) {
+    const name = String(location?.name || location?.nameWoDiacritics || "").trim();
+    const country = String(location?.countryCode || "").trim();
+    if (!name) return "";
+    return country ? `${name}, ${country}` : name;
+  }
+
+  async function loadLocationOptions(value) {
+    const query = extractLocationQuery(value);
+    const normalized = query.toLowerCase();
+    locationQueryRef.current = normalized;
+    if (!normalized || normalized.length < 3) {
+      setLocationOptions([]);
+      return [];
+    }
+    if (locationCacheRef.current.has(normalized)) {
+      const cached = locationCacheRef.current.get(normalized);
+      setLocationOptions(cached);
+      return cached;
+    }
+    if (locationInflightRef.current.has(normalized)) {
+      const inflight = locationInflightRef.current.get(normalized);
+      const list = await inflight;
+      if (locationQueryRef.current === normalized) {
+        setLocationOptions(list);
+      }
+      return list;
+    }
+    const request = (async () => {
+      try {
+        const res = await fetch(
+          `${LOCATION_API_URL}/${encodeURIComponent(normalized)}`,
+          {
+            headers: { "X-Api-Key": LOCATION_API_KEY },
+          },
+        );
+        if (!res.ok) return [];
+        const data = await res.json();
+        return Array.isArray(data) ? data : [];
+      } catch {
+        return [];
+      } finally {
+        locationInflightRef.current.delete(normalized);
+      }
+    })();
+    locationInflightRef.current.set(normalized, request);
+    const list = await request;
+    locationCacheRef.current.set(normalized, list);
+    if (locationQueryRef.current === normalized) {
+      setLocationOptions(list);
+    }
+    return list;
+  }
+
+  function findLocationByName(value, options = locationOptions) {
+    const normalized = extractLocationQuery(value).toLowerCase();
+    if (!normalized) return null;
+    return (
+      options.find((location) => {
+        const name = String(location?.name || "").trim().toLowerCase();
+        const nameNoDia = String(location?.nameWoDiacritics || "")
+          .trim()
+          .toLowerCase();
+        return name === normalized || nameNoDia === normalized;
+      }) || null
+    );
+  }
+
+  function handleLocationInputChange(setter, rowIndex, field, value) {
+    const match = findLocationByName(value);
+    const nextValue = match ? formatLocationLabel(match) : value;
+    updateCell(setter, rowIndex, field, nextValue);
+    void loadLocationOptions(value);
+  }
+
+  function handleLocationBlur(setter, rowIndex, field, value) {
+    const match = findLocationByName(value);
+    if (!match) return;
+    updateCell(setter, rowIndex, field, formatLocationLabel(match));
+  }
+
   function updateRateValue(setter, row, idx, key, value) {
     const normalized = ["20", "40", "45", "LCL"].includes(String(key))
       ? normalizePositiveNumberInput(value)
@@ -865,6 +965,19 @@ export default function SeaImportQuotationForm() {
               {port.portName || ""}
             </option>
           ))}
+        </datalist>
+        <datalist id={LOCATION_DATALIST_ID}>
+          {locationOptions.map((location) => {
+            const value = formatLocationLabel(location);
+            if (!value) return null;
+            return (
+              <option
+                key={`${location.locationCode || location.name || "loc"}-${location.countryCode || ""}`}
+                value={value}
+                label={location.name || ""}
+              />
+            );
+          })}
         </datalist>
 
         {fail && (
@@ -3532,9 +3645,18 @@ export default function SeaImportQuotationForm() {
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
+                          list={LOCATION_DATALIST_ID}
                           value={row.originCity}
                           onChange={(e) =>
-                            updateCell(
+                            handleLocationInputChange(
+                              setTransportRows,
+                              i,
+                              "originCity",
+                              e.target.value,
+                            )
+                          }
+                          onBlur={(e) =>
+                            handleLocationBlur(
                               setTransportRows,
                               i,
                               "originCity",
@@ -3574,9 +3696,18 @@ export default function SeaImportQuotationForm() {
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
+                          list={LOCATION_DATALIST_ID}
                           value={row.destinationCity}
                           onChange={(e) =>
-                            updateCell(
+                            handleLocationInputChange(
+                              setTransportRows,
+                              i,
+                              "destinationCity",
+                              e.target.value,
+                            )
+                          }
+                          onBlur={(e) =>
+                            handleLocationBlur(
                               setTransportRows,
                               i,
                               "destinationCity",
