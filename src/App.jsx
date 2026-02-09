@@ -329,6 +329,32 @@ function MainLayout() {
 
 // Main app component
 function App() {
+  useEffect(() => {
+    const handler = (event) => {
+      const target = event.target;
+      if (!target || !target.tagName) return;
+      const tag = String(target.tagName).toLowerCase();
+      if (tag === "input") {
+        const type = String(target.type || "").toLowerCase();
+        if (type === "password" || type === "file") return;
+      }
+      if (tag !== "input" && tag !== "textarea" && tag !== "select") return;
+      const value = target.value ?? "";
+      const text = String(value).trim();
+      if (!text) {
+        if (target.hasAttribute("title")) target.removeAttribute("title");
+        return;
+      }
+      if (target.getAttribute("title") !== text) {
+        target.setAttribute("title", text);
+      }
+    };
+    document.addEventListener("mouseover", handler, true);
+    return () => {
+      document.removeEventListener("mouseover", handler, true);
+    };
+  }, []);
+
   return (
     <Routes>
       {/* Public routes (no authentication required) */}
