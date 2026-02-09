@@ -57,6 +57,13 @@ export default function CreateUser({ currentUser }) {
         okText: "OK",
         cancelText: "Close",
         icon: <CheckCircleOutlined style={{ color: "#52c41a" }} />,
+        okButtonProps: {
+          style: {
+            backgroundColor: "#1a237e",
+            borderColor: "#1a237e",
+            color: "#fff",
+          },
+        },
         onOk: () => window.location.reload(),
       });
     } finally {
