@@ -1863,7 +1863,7 @@ export default function SeaTriangleQuotationForm() {
             >
               <table
                 style={{
-                  minWidth: 1800,
+                  minWidth: 1600,
                   width: "100%",
                   borderCollapse: "collapse",
                 }}
@@ -1881,230 +1881,193 @@ export default function SeaTriangleQuotationForm() {
                     }}
                   >
                     <th
-                      rowSpan={2}
                       style={{
                         padding: "12px",
                         textAlign: "left",
-                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                        borderBottom: `1px solid ${WICE_COLORS.border}`,
                       }}
                     >
                       Origin Port Code
                     </th>
                     <th
-                      rowSpan={2}
                       style={{
                         padding: "12px",
                         textAlign: "left",
-                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                        borderBottom: `1px solid ${WICE_COLORS.border}`,
                       }}
                     >
                       Origin Port Name
                     </th>
                     <th
-                      rowSpan={2}
                       style={{
                         padding: "12px",
                         textAlign: "left",
-                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                        borderBottom: `1px solid ${WICE_COLORS.border}`,
                       }}
                     >
                       Destination Port Code
                     </th>
                     <th
-                      rowSpan={2}
                       style={{
                         padding: "12px",
                         textAlign: "left",
-                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                        borderBottom: `1px solid ${WICE_COLORS.border}`,
                       }}
                     >
                       Destination Port Name
                     </th>
                     <th
-                      rowSpan={2}
                       style={{
                         padding: "12px",
                         textAlign: "left",
-                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                        borderBottom: `1px solid ${WICE_COLORS.border}`,
                       }}
                     >
                       Via
                     </th>
                     <th
-                      rowSpan={2}
                       style={{
                         padding: "12px",
                         textAlign: "left",
-                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                        borderBottom: `1px solid ${WICE_COLORS.border}`,
                       }}
                     >
                       Final Destination
                     </th>
                     <th
-                      rowSpan={2}
                       style={{
                         padding: "12px",
                         textAlign: "left",
-                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                        borderBottom: `1px solid ${WICE_COLORS.border}`,
                       }}
                     >
                       Currency
                     </th>
                     <th
-                      colSpan={4}
-                      style={{
-                        padding: "12px",
-                        textAlign: "center",
-                        borderRight: `1px solid rgba(255,255,255,0.2)`,
-                      }}
-                    >
-                      Rates
-                    </th>
-                    <th
-                      rowSpan={2}
                       style={{
                         padding: "12px",
                         textAlign: "left",
-                        borderRight: `1px solid rgba(255,255,255,0.2)`,
-                      }}
-                    >
-                      Container Type
-                    </th>
-                    <th
-                      rowSpan={2}
-                      style={{
-                        padding: "12px",
-                        textAlign: "left",
-                        borderRight: `1px solid rgba(255,255,255,0.2)`,
-                      }}
-                    >
-                      Shipping Line
-                    </th>
-                    <th
-                      rowSpan={2}
-                      style={{
-                        padding: "12px",
-                        textAlign: "left",
-                        borderRight: `1px solid rgba(255,255,255,0.2)`,
-                      }}
-                    >
-                      Transit Time (T/T)
-                    </th>
-                    <th
-                      colSpan={2}
-                      style={{
-                        padding: "12px",
-                        textAlign: "center",
-                        borderRight: `1px solid rgba(255,255,255,0.2)`,
-                      }}
-                    >
-                      Freetime (Day)
-                    </th>
-                    <th
-                      rowSpan={2}
-                      style={{
-                        padding: "12px",
-                        textAlign: "left",
-                        borderRight: `1px solid rgba(255,255,255,0.2)`,
-                      }}
-                    >
-                      Effective Rate
-                    </th>
-                    <th
-                      rowSpan={2}
-                      style={{
-                        padding: "12px",
-                        textAlign: "left",
-                        borderRight: `1px solid rgba(255,255,255,0.2)`,
-                      }}
-                    >
-                      Validity Rate
-                    </th>
-                    <th
-                      rowSpan={2}
-                      style={{
-                        padding: "12px",
-                        textAlign: "left",
-                        borderRight: `1px solid rgba(255,255,255,0.2)`,
-                      }}
-                    >
-                      Inquiry No.
-                    </th>
-                    <th
-                      rowSpan={2}
-                      style={{
-                        padding: "12px",
-                        textAlign: "left",
-                        borderRight: `1px solid rgba(255,255,255,0.2)`,
-                      }}
-                    >
-                      Remarks
-                    </th>
-                    <th
-                      rowSpan={2}
-                      style={{
-                        padding: "12px",
-                        textAlign: "center",
-                        borderRight: `1px solid rgba(255,255,255,0.2)`,
-                      }}
-                    >
-                      Actions
-                    </th>
-                  </tr>
-                  <tr>
-                    <th
-                      style={{
-                        padding: "8px 12px",
-                        textAlign: "center",
-                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                        borderBottom: `1px solid ${WICE_COLORS.border}`,
                       }}
                     >
                       20'
                     </th>
                     <th
                       style={{
-                        padding: "8px 12px",
-                        textAlign: "center",
-                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                        padding: "12px",
+                        textAlign: "left",
+                        borderBottom: `1px solid ${WICE_COLORS.border}`,
                       }}
                     >
                       40'
                     </th>
                     <th
                       style={{
-                        padding: "8px 12px",
-                        textAlign: "center",
-                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                        padding: "12px",
+                        textAlign: "left",
+                        borderBottom: `1px solid ${WICE_COLORS.border}`,
                       }}
                     >
                       45'
                     </th>
                     <th
                       style={{
-                        padding: "8px 12px",
-                        textAlign: "center",
-                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                        padding: "12px",
+                        textAlign: "left",
+                        borderBottom: `1px solid ${WICE_COLORS.border}`,
                       }}
                     >
                       LCL
                     </th>
                     <th
                       style={{
-                        padding: "8px 12px",
-                        textAlign: "center",
-                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                        padding: "12px",
+                        textAlign: "left",
+                        borderBottom: `1px solid ${WICE_COLORS.border}`,
+                      }}
+                    >
+                      Container Type
+                    </th>
+                    <th
+                      style={{
+                        padding: "12px",
+                        textAlign: "left",
+                        borderBottom: `1px solid ${WICE_COLORS.border}`,
+                      }}
+                    >
+                      Shipping Line
+                    </th>
+                    <th
+                      style={{
+                        padding: "12px",
+                        textAlign: "left",
+                        borderBottom: `1px solid ${WICE_COLORS.border}`,
+                      }}
+                    >
+                      Transit Time (T/T)
+                    </th>
+                    <th
+                      style={{
+                        padding: "12px",
+                        textAlign: "left",
+                        borderBottom: `1px solid ${WICE_COLORS.border}`,
                       }}
                     >
                       DEM
                     </th>
                     <th
                       style={{
-                        padding: "8px 12px",
-                        textAlign: "center",
-                        borderRight: `1px solid rgba(255,255,255,0.2)`,
+                        padding: "12px",
+                        textAlign: "left",
+                        borderBottom: `1px solid ${WICE_COLORS.border}`,
                       }}
                     >
                       DET
+                    </th>
+                    <th
+                      style={{
+                        padding: "12px",
+                        textAlign: "left",
+                        borderBottom: `1px solid ${WICE_COLORS.border}`,
+                      }}
+                    >
+                      Effective Rate
+                    </th>
+                    <th
+                      style={{
+                        padding: "12px",
+                        textAlign: "left",
+                        borderBottom: `1px solid ${WICE_COLORS.border}`,
+                      }}
+                    >
+                      Validity Rate
+                    </th>
+                    <th
+                      style={{
+                        padding: "12px",
+                        textAlign: "left",
+                        borderBottom: `1px solid ${WICE_COLORS.border}`,
+                      }}
+                    >
+                      Inquiry No.
+                    </th>
+                    <th
+                      style={{
+                        padding: "12px",
+                        textAlign: "left",
+                        borderBottom: `1px solid ${WICE_COLORS.border}`,
+                      }}
+                    >
+                      Remarks
+                    </th>
+                    <th
+                      style={{
+                        padding: "12px",
+                        textAlign: "left",
+                        borderBottom: `1px solid ${WICE_COLORS.border}`,
+                      }}
+                    >
+                      Actions
                     </th>
                   </tr>
                 </thead>
@@ -2117,12 +2080,7 @@ export default function SeaTriangleQuotationForm() {
                         background: i % 2 === 0 ? "#fff" : "#F9FAFC",
                       }}
                     >
-                      <td
-                        style={{
-                          padding: "8px",
-                          borderRight: `1px solid ${WICE_COLORS.border}`,
-                        }}
-                      >
+                      <td style={{ padding: "8px" }}>
                         <input
                           list={SEAPORT_DATALIST_ID}
                           value={row.originPortCode}
@@ -2449,12 +2407,7 @@ export default function SeaTriangleQuotationForm() {
                           }}
                         />
                       </td>
-                      <td
-                        style={{
-                          padding: "8px",
-                          borderRight: `1px solid ${WICE_COLORS.border}`,
-                        }}
-                      >
+                      <td style={{ padding: "8px" }}>
                         <select
                           value={row.containerType}
                           onChange={(e) =>
@@ -2482,12 +2435,7 @@ export default function SeaTriangleQuotationForm() {
                           ))}
                         </select>
                       </td>
-                      <td
-                        style={{
-                          padding: "8px",
-                          borderRight: `1px solid ${WICE_COLORS.border}`,
-                        }}
-                      >
+                      <td style={{ padding: "8px" }}>
                         <select
                           value={row.shippingLine}
                           onChange={(e) =>
@@ -3589,7 +3537,7 @@ export default function SeaTriangleQuotationForm() {
             >
               <table
                 style={{
-                  minWidth: 1600,
+                  minWidth: 1400,
                   width: "100%",
                   borderCollapse: "collapse",
                 }}
@@ -3606,103 +3554,53 @@ export default function SeaTriangleQuotationForm() {
                       letterSpacing: 0.5,
                     }}
                   >
-                    <th
-                      rowSpan={2}
-                      style={{ padding: "12px", textAlign: "left" }}
-                    >
+                    <th style={{ padding: "12px", textAlign: "left" }}>
                       Item Charge Code
                     </th>
-                    <th
-                      rowSpan={2}
-                      style={{ padding: "12px", textAlign: "left" }}
-                    >
+                    <th style={{ padding: "12px", textAlign: "left" }}>
                       Item Charge Name
                     </th>
-                    <th
-                      colSpan={2}
-                      style={{ padding: "12px", textAlign: "center" }}
-                    >
-                      Origin
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Origin City
                     </th>
-                    <th
-                      colSpan={2}
-                      style={{ padding: "12px", textAlign: "center" }}
-                    >
-                      Destination
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Pickup Address
                     </th>
-                    <th
-                      rowSpan={2}
-                      style={{ padding: "12px", textAlign: "left" }}
-                    >
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Destination City
+                    </th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Delivery Address
+                    </th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>
                       Currency
                     </th>
-                    <th
-                      rowSpan={2}
-                      style={{ padding: "12px", textAlign: "left" }}
-                    >
+                    <th style={{ padding: "12px", textAlign: "left" }}>
                       4 Wheels
                     </th>
-                    <th
-                      rowSpan={2}
-                      style={{ padding: "12px", textAlign: "left" }}
-                    >
+                    <th style={{ padding: "12px", textAlign: "left" }}>
                       6 Wheels
                     </th>
-                    <th
-                      rowSpan={2}
-                      style={{ padding: "12px", textAlign: "left" }}
-                    >
+                    <th style={{ padding: "12px", textAlign: "left" }}>
                       10 Wheels
                     </th>
-                    <th
-                      colSpan={2}
-                      style={{ padding: "12px", textAlign: "center" }}
-                    >
-                      Trailer
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Trailer 20'
                     </th>
-                    <th
-                      rowSpan={2}
-                      style={{ padding: "12px", textAlign: "left" }}
-                    >
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Trailer 40'
+                    </th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>
                       Container Type
                     </th>
-                    <th
-                      rowSpan={2}
-                      style={{ padding: "12px", textAlign: "left" }}
-                    >
+                    <th style={{ padding: "12px", textAlign: "left" }}>
                       Unit
                     </th>
-                    <th
-                      rowSpan={2}
-                      style={{ padding: "12px", textAlign: "left" }}
-                    >
+                    <th style={{ padding: "12px", textAlign: "left" }}>
                       Remarks
                     </th>
-                    <th
-                      rowSpan={2}
-                      style={{ padding: "12px", textAlign: "left" }}
-                    >
+                    <th style={{ padding: "12px", textAlign: "left" }}>
                       Actions
-                    </th>
-                  </tr>
-                  <tr>
-                    <th style={{ padding: "8px 12px", textAlign: "center" }}>
-                      Origin City (Pick up)
-                    </th>
-                    <th style={{ padding: "8px 12px", textAlign: "center" }}>
-                      Place of receive (Address)
-                    </th>
-                    <th style={{ padding: "8px 12px", textAlign: "center" }}>
-                      Destination City (Delivery)
-                    </th>
-                    <th style={{ padding: "8px 12px", textAlign: "center" }}>
-                      Place of Delivery (Address)
-                    </th>
-                    <th style={{ padding: "8px 12px", textAlign: "center" }}>
-                      20'
-                    </th>
-                    <th style={{ padding: "8px 12px", textAlign: "center" }}>
-                      40'
                     </th>
                   </tr>
                 </thead>
@@ -3841,12 +3739,7 @@ export default function SeaTriangleQuotationForm() {
                           }}
                         />
                       </td>
-                      <td
-                        style={{
-                          padding: "8px",
-                          borderRight: `1px solid ${WICE_COLORS.border}`,
-                        }}
-                      >
+                      <td style={{ padding: "8px" }}>
                         <select
                           value={row.currency}
                           onChange={(e) =>
