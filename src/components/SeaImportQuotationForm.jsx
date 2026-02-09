@@ -171,6 +171,9 @@ const CURRENCIES = [
   "ZMW",
   "ZWL",
 ];
+const CONTAINER_TYPE_OPTIONS = ["DC", "DG", "HC", "RF", "OT"];
+const SHIPPING_LINE_OPTIONS = ["MSC", "YML", "HMM", "ONE", "TSL", "RCL"];
+const UNIT_OPTIONS = ["Per Container", "Per CBM", "Per Shipment", "Per Set"];
 
 const FONT_FAMILY = 'Inter, "Segoe UI", Arial, sans-serif';
 
@@ -479,7 +482,19 @@ export default function SeaImportQuotationForm() {
     );
   }
 
+  function updateRateValue(setter, row, idx, key, value) {
+    if (["20", "40", "45"].includes(String(key))) {
+      const strVal = String(value ?? "");
+      if (strVal.startsWith("-")) return;
+    }
+    updateCell(setter, idx, "rates", { ...row.rates, [key]: value });
+  }
+
   function updateRate(setter, idx, key, value) {
+    if (["20", "40", "45"].includes(String(key))) {
+      const strVal = String(value ?? "");
+      if (strVal.startsWith("-")) return;
+    }
     setter((rows) =>
       rows.map((row, i) =>
         i === idx ? { ...row, rates: { ...row.rates, [key]: value } } : row,
@@ -2095,7 +2110,9 @@ export default function SeaImportQuotationForm() {
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
-                          type="text"
+                          type="number"
+                          min="0"
+                          step="any"
                           value={
                             typeof row.rates["20"] === "string"
                               ? row.rates["20"]
@@ -2105,10 +2122,7 @@ export default function SeaImportQuotationForm() {
                                 : ""
                           }
                           onChange={(e) =>
-                            updateCell(setOceanRows, i, "rates", {
-                              ...row.rates,
-                              20: e.target.value,
-                            })
+                            updateRateValue(setOceanRows, row, i, "20", e.target.value)
                           }
                           style={{
                             width: "100%",
@@ -2123,7 +2137,9 @@ export default function SeaImportQuotationForm() {
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
-                          type="text"
+                          type="number"
+                          min="0"
+                          step="any"
                           value={
                             typeof row.rates["40"] === "string"
                               ? row.rates["40"]
@@ -2133,10 +2149,7 @@ export default function SeaImportQuotationForm() {
                                 : ""
                           }
                           onChange={(e) =>
-                            updateCell(setOceanRows, i, "rates", {
-                              ...row.rates,
-                              40: e.target.value,
-                            })
+                            updateRateValue(setOceanRows, row, i, "40", e.target.value)
                           }
                           style={{
                             width: "100%",
@@ -2151,7 +2164,9 @@ export default function SeaImportQuotationForm() {
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
-                          type="text"
+                          type="number"
+                          min="0"
+                          step="any"
                           value={
                             typeof row.rates["45"] === "string"
                               ? row.rates["45"]
@@ -2161,10 +2176,7 @@ export default function SeaImportQuotationForm() {
                                 : ""
                           }
                           onChange={(e) =>
-                            updateCell(setOceanRows, i, "rates", {
-                              ...row.rates,
-                              45: e.target.value,
-                            })
+                            updateRateValue(setOceanRows, row, i, "45", e.target.value)
                           }
                           style={{
                             width: "100%",
@@ -2206,7 +2218,7 @@ export default function SeaImportQuotationForm() {
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
-                        <input
+                        <select
                           value={row.containerType}
                           onChange={(e) =>
                             updateCell(
@@ -2224,10 +2236,17 @@ export default function SeaImportQuotationForm() {
                             fontSize: 13,
                             background: "#fff",
                           }}
-                        />
+                        >
+                          <option value=""></option>
+                          {CONTAINER_TYPE_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td style={{ padding: "8px" }}>
-                        <input
+                        <select
                           value={row.shippingLine}
                           onChange={(e) =>
                             updateCell(
@@ -2245,7 +2264,14 @@ export default function SeaImportQuotationForm() {
                             fontSize: 13,
                             background: "#fff",
                           }}
-                        />
+                        >
+                          <option value=""></option>
+                          {SHIPPING_LINE_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
@@ -2619,12 +2645,11 @@ export default function SeaImportQuotationForm() {
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["20"]}
                           onChange={(e) =>
-                            updateCell(setLocalRows, i, "rates", {
-                              ...row.rates,
-                              20: e.target.value,
-                            })
+                            updateRateValue(setLocalRows, row, i, "20", e.target.value)
                           }
                           style={{
                             width: "100%",
@@ -2640,12 +2665,11 @@ export default function SeaImportQuotationForm() {
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["40"]}
                           onChange={(e) =>
-                            updateCell(setLocalRows, i, "rates", {
-                              ...row.rates,
-                              40: e.target.value,
-                            })
+                            updateRateValue(setLocalRows, row, i, "40", e.target.value)
                           }
                           style={{
                             width: "100%",
@@ -2661,12 +2685,11 @@ export default function SeaImportQuotationForm() {
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["45"]}
                           onChange={(e) =>
-                            updateCell(setLocalRows, i, "rates", {
-                              ...row.rates,
-                              45: e.target.value,
-                            })
+                            updateRateValue(setLocalRows, row, i, "45", e.target.value)
                           }
                           style={{
                             width: "100%",
@@ -2969,12 +2992,11 @@ export default function SeaImportQuotationForm() {
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["20"]}
                           onChange={(e) =>
-                            updateCell(setCustomsRows, i, "rates", {
-                              ...row.rates,
-                              20: e.target.value,
-                            })
+                            updateRateValue(setCustomsRows, row, i, "20", e.target.value)
                           }
                           style={{
                             width: "100%",
@@ -2990,12 +3012,11 @@ export default function SeaImportQuotationForm() {
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["40"]}
                           onChange={(e) =>
-                            updateCell(setCustomsRows, i, "rates", {
-                              ...row.rates,
-                              40: e.target.value,
-                            })
+                            updateRateValue(setCustomsRows, row, i, "40", e.target.value)
                           }
                           style={{
                             width: "100%",
@@ -3011,12 +3032,11 @@ export default function SeaImportQuotationForm() {
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["45"]}
                           onChange={(e) =>
-                            updateCell(setCustomsRows, i, "rates", {
-                              ...row.rates,
-                              45: e.target.value,
-                            })
+                            updateRateValue(setCustomsRows, row, i, "45", e.target.value)
                           }
                           style={{
                             width: "100%",
@@ -3051,7 +3071,7 @@ export default function SeaImportQuotationForm() {
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
-                        <input
+                        <select
                           value={row.containerType}
                           onChange={(e) =>
                             updateCell(
@@ -3069,10 +3089,17 @@ export default function SeaImportQuotationForm() {
                             fontSize: 13,
                             background: "#fff",
                           }}
-                        />
+                        >
+                          <option value=""></option>
+                          {CONTAINER_TYPE_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td style={{ padding: "8px" }}>
-                        <input
+                        <select
                           value={row.unit}
                           onChange={(e) =>
                             updateCell(
@@ -3090,7 +3117,14 @@ export default function SeaImportQuotationForm() {
                             fontSize: 13,
                             background: "#fff",
                           }}
-                        />
+                        >
+                          <option value=""></option>
+                          {UNIT_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
@@ -3553,7 +3587,7 @@ export default function SeaImportQuotationForm() {
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
-                        <input
+                        <select
                           value={row.containerType}
                           onChange={(e) =>
                             updateCell(
@@ -3571,10 +3605,17 @@ export default function SeaImportQuotationForm() {
                             fontSize: 13,
                             background: "#fff",
                           }}
-                        />
+                        >
+                          <option value=""></option>
+                          {CONTAINER_TYPE_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td style={{ padding: "8px" }}>
-                        <input
+                        <select
                           value={row.unit}
                           onChange={(e) =>
                             updateCell(
@@ -3592,7 +3633,14 @@ export default function SeaImportQuotationForm() {
                             fontSize: 13,
                             background: "#fff",
                           }}
-                        />
+                        >
+                          <option value=""></option>
+                          {UNIT_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
@@ -3858,12 +3906,11 @@ export default function SeaImportQuotationForm() {
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["20"]}
                           onChange={(e) =>
-                            updateCell(setOtherRows, i, "rates", {
-                              ...row.rates,
-                              20: e.target.value,
-                            })
+                            updateRateValue(setOtherRows, row, i, "20", e.target.value)
                           }
                           style={{
                             width: "100%",
@@ -3879,12 +3926,11 @@ export default function SeaImportQuotationForm() {
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["40"]}
                           onChange={(e) =>
-                            updateCell(setOtherRows, i, "rates", {
-                              ...row.rates,
-                              40: e.target.value,
-                            })
+                            updateRateValue(setOtherRows, row, i, "40", e.target.value)
                           }
                           style={{
                             width: "100%",
@@ -3900,12 +3946,11 @@ export default function SeaImportQuotationForm() {
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["45"]}
                           onChange={(e) =>
-                            updateCell(setOtherRows, i, "rates", {
-                              ...row.rates,
-                              45: e.target.value,
-                            })
+                            updateRateValue(setOtherRows, row, i, "45", e.target.value)
                           }
                           style={{
                             width: "100%",
@@ -3940,7 +3985,7 @@ export default function SeaImportQuotationForm() {
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
-                        <input
+                        <select
                           value={row.containerType || ""}
                           onChange={(e) =>
                             updateCell(
@@ -3958,11 +4003,17 @@ export default function SeaImportQuotationForm() {
                             fontSize: 13,
                             background: "#fff",
                           }}
-                          placeholder="Container Type"
-                        />
+                        >
+                          <option value=""></option>
+                          {CONTAINER_TYPE_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td style={{ padding: "8px" }}>
-                        <input
+                        <select
                           value={row.unit || ""}
                           onChange={(e) =>
                             updateCell(setOtherRows, i, "unit", e.target.value)
@@ -3975,8 +4026,14 @@ export default function SeaImportQuotationForm() {
                             fontSize: 13,
                             background: "#fff",
                           }}
-                          placeholder="Unit"
-                        />
+                        >
+                          <option value=""></option>
+                          {UNIT_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input

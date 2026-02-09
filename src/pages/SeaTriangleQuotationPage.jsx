@@ -172,6 +172,9 @@ const CURRENCIES = [
   "ZMW",
   "ZWL",
 ];
+const CONTAINER_TYPE_OPTIONS = ["DC", "DG", "HC", "RF", "OT"];
+const SHIPPING_LINE_OPTIONS = ["MSC", "YML", "HMM", "ONE", "TSL", "RCL"];
+const UNIT_OPTIONS = ["Per Container", "Per CBM", "Per Shipment", "Per Set"];
 
 const emptyOceanRow = {
   originPortCode: "",
@@ -494,6 +497,10 @@ export default function SeaTriangleQuotationForm() {
   }
 
   function updateRate(setter, idx, key, value) {
+    if (["20", "40", "45"].includes(String(key))) {
+      const strVal = String(value ?? "");
+      if (strVal.startsWith("-")) return;
+    }
     setter((rows) =>
       rows.map((row, i) =>
         i === idx ? { ...row, rates: { ...row.rates, [key]: value } } : row,
@@ -2168,6 +2175,8 @@ export default function SeaTriangleQuotationForm() {
                       >
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["20"]}
                           onChange={(e) =>
                             updateRate(setOceanRows, i, "20", e.target.value)
@@ -2191,6 +2200,8 @@ export default function SeaTriangleQuotationForm() {
                       >
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["40"]}
                           onChange={(e) =>
                             updateRate(setOceanRows, i, "40", e.target.value)
@@ -2214,6 +2225,8 @@ export default function SeaTriangleQuotationForm() {
                       >
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["45"]}
                           onChange={(e) =>
                             updateRate(setOceanRows, i, "45", e.target.value)
@@ -2258,7 +2271,7 @@ export default function SeaTriangleQuotationForm() {
                           borderRight: `1px solid ${WICE_COLORS.border}`,
                         }}
                       >
-                        <input
+                        <select
                           value={row.containerType}
                           onChange={(e) =>
                             updateCell(
@@ -2276,7 +2289,14 @@ export default function SeaTriangleQuotationForm() {
                             fontSize: 13,
                             background: "#fff",
                           }}
-                        />
+                        >
+                          <option value=""></option>
+                          {CONTAINER_TYPE_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td
                         style={{
@@ -2284,7 +2304,7 @@ export default function SeaTriangleQuotationForm() {
                           borderRight: `1px solid ${WICE_COLORS.border}`,
                         }}
                       >
-                        <input
+                        <select
                           value={row.shippingLine}
                           onChange={(e) =>
                             updateCell(
@@ -2302,7 +2322,14 @@ export default function SeaTriangleQuotationForm() {
                             fontSize: 13,
                             background: "#fff",
                           }}
-                        />
+                        >
+                          <option value=""></option>
+                          {SHIPPING_LINE_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td
                         style={{
@@ -2720,6 +2747,8 @@ export default function SeaTriangleQuotationForm() {
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["20"]}
                           onChange={(e) =>
                             updateRate(setLocalRows, i, "20", e.target.value)
@@ -2738,6 +2767,8 @@ export default function SeaTriangleQuotationForm() {
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["40"]}
                           onChange={(e) =>
                             updateRate(setLocalRows, i, "40", e.target.value)
@@ -2756,6 +2787,8 @@ export default function SeaTriangleQuotationForm() {
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["45"]}
                           onChange={(e) =>
                             updateRate(setLocalRows, i, "45", e.target.value)
@@ -2790,7 +2823,7 @@ export default function SeaTriangleQuotationForm() {
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
-                        <input
+                        <select
                           value={row.containerType}
                           onChange={(e) =>
                             updateCell(
@@ -2808,10 +2841,17 @@ export default function SeaTriangleQuotationForm() {
                             fontSize: 13,
                             background: "#fff",
                           }}
-                        />
+                        >
+                          <option value=""></option>
+                          {CONTAINER_TYPE_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td style={{ padding: "8px" }}>
-                        <input
+                        <select
                           value={row.unit}
                           onChange={(e) =>
                             updateCell(setLocalRows, i, "unit", e.target.value)
@@ -2824,7 +2864,14 @@ export default function SeaTriangleQuotationForm() {
                             fontSize: 13,
                             background: "#fff",
                           }}
-                        />
+                        >
+                          <option value=""></option>
+                          {UNIT_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
@@ -3100,6 +3147,8 @@ export default function SeaTriangleQuotationForm() {
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["20"]}
                           onChange={(e) =>
                             updateRate(setCustomsRows, i, "20", e.target.value)
@@ -3118,6 +3167,8 @@ export default function SeaTriangleQuotationForm() {
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["40"]}
                           onChange={(e) =>
                             updateRate(setCustomsRows, i, "40", e.target.value)
@@ -3136,6 +3187,8 @@ export default function SeaTriangleQuotationForm() {
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["45"]}
                           onChange={(e) =>
                             updateRate(setCustomsRows, i, "45", e.target.value)
@@ -3170,7 +3223,7 @@ export default function SeaTriangleQuotationForm() {
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
-                        <input
+                        <select
                           value={row.containerType}
                           onChange={(e) =>
                             updateCell(
@@ -3188,10 +3241,17 @@ export default function SeaTriangleQuotationForm() {
                             fontSize: 13,
                             background: "#fff",
                           }}
-                        />
+                        >
+                          <option value=""></option>
+                          {CONTAINER_TYPE_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td style={{ padding: "8px" }}>
-                        <input
+                        <select
                           value={row.unit}
                           onChange={(e) =>
                             updateCell(
@@ -3209,7 +3269,14 @@ export default function SeaTriangleQuotationForm() {
                             fontSize: 13,
                             background: "#fff",
                           }}
-                        />
+                        >
+                          <option value=""></option>
+                          {UNIT_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
@@ -3729,7 +3796,7 @@ export default function SeaTriangleQuotationForm() {
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
-                        <input
+                        <select
                           value={row.containerType}
                           onChange={(e) =>
                             updateCell(
@@ -3747,10 +3814,17 @@ export default function SeaTriangleQuotationForm() {
                             fontSize: 13,
                             background: "#fff",
                           }}
-                        />
+                        >
+                          <option value=""></option>
+                          {CONTAINER_TYPE_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td style={{ padding: "8px" }}>
-                        <input
+                        <select
                           value={row.unit}
                           onChange={(e) =>
                             updateCell(
@@ -3768,7 +3842,14 @@ export default function SeaTriangleQuotationForm() {
                             fontSize: 13,
                             background: "#fff",
                           }}
-                        />
+                        >
+                          <option value=""></option>
+                          {UNIT_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
@@ -4039,6 +4120,8 @@ export default function SeaTriangleQuotationForm() {
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["20"]}
                           onChange={(e) =>
                             updateRate(setOtherRows, i, "20", e.target.value)
@@ -4057,6 +4140,8 @@ export default function SeaTriangleQuotationForm() {
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["40"]}
                           onChange={(e) =>
                             updateRate(setOtherRows, i, "40", e.target.value)
@@ -4075,6 +4160,8 @@ export default function SeaTriangleQuotationForm() {
                       <td style={{ padding: "8px" }}>
                         <input
                           type="number"
+                          min="0"
+                          step="any"
                           value={row.rates["45"]}
                           onChange={(e) =>
                             updateRate(setOtherRows, i, "45", e.target.value)
@@ -4109,7 +4196,7 @@ export default function SeaTriangleQuotationForm() {
                         />
                       </td>
                       <td style={{ padding: "8px" }}>
-                        <input
+                        <select
                           value={row.containerType || ""}
                           onChange={(e) =>
                             updateCell(
@@ -4127,11 +4214,17 @@ export default function SeaTriangleQuotationForm() {
                             fontSize: 13,
                             background: "#fff",
                           }}
-                          placeholder="Container Type"
-                        />
+                        >
+                          <option value=""></option>
+                          {CONTAINER_TYPE_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td style={{ padding: "8px" }}>
-                        <input
+                        <select
                           value={row.unit || ""}
                           onChange={(e) =>
                             updateCell(setOtherRows, i, "unit", e.target.value)
@@ -4144,8 +4237,14 @@ export default function SeaTriangleQuotationForm() {
                             fontSize: 13,
                             background: "#fff",
                           }}
-                          placeholder="Unit"
-                        />
+                        >
+                          <option value=""></option>
+                          {UNIT_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input

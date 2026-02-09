@@ -16,6 +16,8 @@ const WICE_COLORS = {
   success: "#4CAF50"
 };
 const FONT_FAMILY = 'Inter, "Segoe UI", Arial, sans-serif';
+const CONTAINER_TYPE_OPTIONS = ["DC", "DG", "HC", "RF", "OT"];
+const UNIT_OPTIONS = ["Per Container", "Per CBM", "Per Shipment", "Per Set"];
 
 // Excel-like column widths for all tables
 const columnWidths = {
@@ -976,19 +978,41 @@ export default function AirImportQuotationPage() {
                     }}>
                       {Object.keys(emptyLocalChargeRow).map((field) => (
                         <td key={field} style={{ padding: "8px" }}>
-                          <input
-                            value={row[field]}
-                            onChange={e => updateRow(localChargeRows, setLocalChargeRows, i, field, e.target.value)}
-                            style={{
-                              width: "100%",
-                              padding: "6px 8px",
-                              border: `1px solid ${WICE_COLORS.border}`,
-                              borderRadius: 4,
-                              fontSize: 13,
-                              textAlign: ["minimum","overMinimum"].includes(field) ? "right" : "left",
-                              background: "#fff"
-                            }}
-                          />
+                          {field === "unit" ? (
+                            <select
+                              value={row[field]}
+                              onChange={e => updateRow(localChargeRows, setLocalChargeRows, i, field, e.target.value)}
+                              style={{
+                                width: "100%",
+                                padding: "6px 8px",
+                                border: `1px solid ${WICE_COLORS.border}`,
+                                borderRadius: 4,
+                                fontSize: 13,
+                                background: "#fff"
+                              }}
+                            >
+                              <option value=""></option>
+                              {UNIT_OPTIONS.map((opt) => (
+                                <option key={opt} value={opt}>
+                                  {opt}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <input
+                              value={row[field]}
+                              onChange={e => updateRow(localChargeRows, setLocalChargeRows, i, field, e.target.value)}
+                              style={{
+                                width: "100%",
+                                padding: "6px 8px",
+                                border: `1px solid ${WICE_COLORS.border}`,
+                                borderRadius: 4,
+                                fontSize: 13,
+                                textAlign: ["minimum","overMinimum"].includes(field) ? "right" : "left",
+                                background: "#fff"
+                              }}
+                            />
+                          )}
                         </td>
                       ))}
                       <td style={{ padding: "8px", textAlign: "center" }}>
@@ -1085,19 +1109,41 @@ export default function AirImportQuotationPage() {
                     }}>
                       {Object.keys(emptyCustomsRow).map((field) => (
                         <td key={field} style={{ padding: "8px" }}>
-                          <input
-                            value={row[field]}
-                            onChange={e => updateRow(customsRows, setCustomsRows, i, field, e.target.value)}
-                            style={{
-                              width: "100%",
-                              padding: "6px 8px",
-                              border: `1px solid ${WICE_COLORS.border}`,
-                              borderRadius: 4,
-                              fontSize: 13,
-                              textAlign: field === "chargeRate" ? "right" : "left",
-                              background: "#fff"
-                            }}
-                          />
+                          {field === "unit" ? (
+                            <select
+                              value={row[field]}
+                              onChange={e => updateRow(customsRows, setCustomsRows, i, field, e.target.value)}
+                              style={{
+                                width: "100%",
+                                padding: "6px 8px",
+                                border: `1px solid ${WICE_COLORS.border}`,
+                                borderRadius: 4,
+                                fontSize: 13,
+                                background: "#fff"
+                              }}
+                            >
+                              <option value=""></option>
+                              {UNIT_OPTIONS.map((opt) => (
+                                <option key={opt} value={opt}>
+                                  {opt}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <input
+                              value={row[field]}
+                              onChange={e => updateRow(customsRows, setCustomsRows, i, field, e.target.value)}
+                              style={{
+                                width: "100%",
+                                padding: "6px 8px",
+                                border: `1px solid ${WICE_COLORS.border}`,
+                                borderRadius: 4,
+                                fontSize: 13,
+                                textAlign: field === "chargeRate" ? "right" : "left",
+                                background: "#fff"
+                              }}
+                            />
+                          )}
                         </td>
                       ))}
                       <td style={{ padding: "8px", textAlign: "center" }}>
@@ -1199,19 +1245,61 @@ export default function AirImportQuotationPage() {
                     }}>
                       {Object.keys(emptyTransportRow).map((field) => (
                         <td key={field} style={{ padding: "8px" }}>
-                          <input
-                            value={row[field]}
-                            onChange={e => updateRow(transportRows, setTransportRows, i, field, e.target.value)}
-                            style={{
-                              width: "100%",
-                              padding: "6px 8px",
-                              border: `1px solid ${WICE_COLORS.border}`,
-                              borderRadius: 4,
-                              fontSize: 13,
-                              textAlign: ["wheels4","wheels6","wheels10","trailer20","trailer40"].includes(field) ? "right" : "left",
-                              background: "#fff"
-                            }}
-                          />
+                          {field === "containerType" ? (
+                            <select
+                              value={row[field]}
+                              onChange={e => updateRow(transportRows, setTransportRows, i, field, e.target.value)}
+                              style={{
+                                width: "100%",
+                                padding: "6px 8px",
+                                border: `1px solid ${WICE_COLORS.border}`,
+                                borderRadius: 4,
+                                fontSize: 13,
+                                background: "#fff"
+                              }}
+                            >
+                              <option value=""></option>
+                              {CONTAINER_TYPE_OPTIONS.map((opt) => (
+                                <option key={opt} value={opt}>
+                                  {opt}
+                                </option>
+                              ))}
+                            </select>
+                          ) : field === "unit" ? (
+                            <select
+                              value={row[field]}
+                              onChange={e => updateRow(transportRows, setTransportRows, i, field, e.target.value)}
+                              style={{
+                                width: "100%",
+                                padding: "6px 8px",
+                                border: `1px solid ${WICE_COLORS.border}`,
+                                borderRadius: 4,
+                                fontSize: 13,
+                                background: "#fff"
+                              }}
+                            >
+                              <option value=""></option>
+                              {UNIT_OPTIONS.map((opt) => (
+                                <option key={opt} value={opt}>
+                                  {opt}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <input
+                              value={row[field]}
+                              onChange={e => updateRow(transportRows, setTransportRows, i, field, e.target.value)}
+                              style={{
+                                width: "100%",
+                                padding: "6px 8px",
+                                border: `1px solid ${WICE_COLORS.border}`,
+                                borderRadius: 4,
+                                fontSize: 13,
+                                textAlign: ["wheels4","wheels6","wheels10","trailer20","trailer40"].includes(field) ? "right" : "left",
+                                background: "#fff"
+                              }}
+                            />
+                          )}
                         </td>
                       ))}
                       <td style={{ padding: "8px", textAlign: "center" }}>
@@ -1326,19 +1414,41 @@ export default function AirImportQuotationPage() {
                     }}>
                       {Object.keys(emptyOthersRow).map((field) => (
                         <td key={field} style={{ padding: "8px" }}>
-                          <input
-                            value={row[field]}
-                            onChange={e => updateRow(othersRows, setOthersRows, i, field, e.target.value)}
-                            style={{
-                              width: "100%",
-                              padding: "6px 8px",
-                              border: `1px solid ${WICE_COLORS.border}`,
-                              borderRadius: 4,
-                              fontSize: 13,
-                              textAlign: field === "chargeRate" ? "right" : "left",
-                              background: "#fff"
-                            }}
-                          />
+                          {field === "unit" ? (
+                            <select
+                              value={row[field]}
+                              onChange={e => updateRow(othersRows, setOthersRows, i, field, e.target.value)}
+                              style={{
+                                width: "100%",
+                                padding: "6px 8px",
+                                border: `1px solid ${WICE_COLORS.border}`,
+                                borderRadius: 4,
+                                fontSize: 13,
+                                background: "#fff"
+                              }}
+                            >
+                              <option value=""></option>
+                              {UNIT_OPTIONS.map((opt) => (
+                                <option key={opt} value={opt}>
+                                  {opt}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <input
+                              value={row[field]}
+                              onChange={e => updateRow(othersRows, setOthersRows, i, field, e.target.value)}
+                              style={{
+                                width: "100%",
+                                padding: "6px 8px",
+                                border: `1px solid ${WICE_COLORS.border}`,
+                                borderRadius: 4,
+                                fontSize: 13,
+                                textAlign: field === "chargeRate" ? "right" : "left",
+                                background: "#fff"
+                              }}
+                            />
+                          )}
                         </td>
                       ))}
                       <td style={{ padding: "8px", textAlign: "center" }}>
