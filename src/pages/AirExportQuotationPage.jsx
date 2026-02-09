@@ -110,6 +110,21 @@ export default function AirExportQuotationPage() {
     return main || nicknamePart;
   }
 
+  function normalizePositiveNumberInput(value) {
+    const strVal = String(value ?? "");
+    let normalized = "";
+    let seenDot = false;
+    for (const ch of strVal) {
+      if (ch >= "0" && ch <= "9") {
+        normalized += ch;
+      } else if (ch === "." && !seenDot) {
+        normalized += ch;
+        seenDot = true;
+      }
+    }
+    return normalized;
+  }
+
   async function resolveAirportName(code) {
     const trimmed = (code || "").trim().toUpperCase();
     if (!trimmed) return "";
@@ -576,50 +591,72 @@ export default function AirExportQuotationPage() {
                       borderBottom: `1px solid ${WICE_COLORS.border}`,
                       background: i % 2 === 0 ? "#fff" : "#F9FAFC"
                     }}>
-                      {Object.keys(emptyAirFreightRow).map((field) => (
-                        <td key={field} style={{ padding: "8px" }}>
-                          {field === "effectiveRate" || field === "validityRate" ? (
-                            <input
-                              type="date"
-                              value={row[field]}
-                              readOnly
-                              style={{
-                                width: "100%",
-                                padding: "6px 8px",
-                                border: `1px solid ${WICE_COLORS.border}`,
-                                borderRadius: 4,
-                                fontSize: 13,
-                                background: "#F5F7FA"
-                              }}
-                            />
-                          ) : (
-                            <input
-                              value={row[field]}
-                              onChange={e => {
-                                const value =
-                                  field === "originAirportCode" || field === "destinationAirportCode"
-                                    ? e.target.value.toUpperCase()
-                                    : e.target.value;
-                                updateRow(airFreightRows, setAirFreightRows, i, field, value);
-                              }}
-                              onBlur={e => {
-                                if (field === "originAirportCode" || field === "destinationAirportCode") {
-                                  handleAirportCodeBlur(i, field, e.target.value);
-                                }
-                              }}
-                              style={{
-                                width: "100%",
-                                padding: "6px 8px",
-                                border: `1px solid ${WICE_COLORS.border}`,
-                                borderRadius: 4,
-                                fontSize: 13,
-                                textAlign: ["min","rateMinus45Kg","ratePlus45Kg","ratePlus100Kg","ratePlus500Kg","ratePlus1000Kg","ssc","fsc"].includes(field) ? "right" : "left",
-                                background: "#fff"
-                              }}
-                            />
-                          )}
-                        </td>
-                      ))}
+                      {Object.keys(emptyAirFreightRow).map((field) => {
+                        const isRateField = [
+                          "min",
+                          "rateMinus45Kg",
+                          "ratePlus45Kg",
+                          "ratePlus100Kg",
+                          "ratePlus500Kg",
+                          "ratePlus1000Kg",
+                          "ssc",
+                          "fsc",
+                        ].includes(field);
+                        return (
+                          <td key={field} style={{ padding: "8px" }}>
+                            {field === "effectiveRate" || field === "validityRate" ? (
+                              <input
+                                type="date"
+                                value={row[field]}
+                                readOnly
+                                style={{
+                                  width: "100%",
+                                  padding: "6px 8px",
+                                  border: `1px solid ${WICE_COLORS.border}`,
+                                  borderRadius: 4,
+                                  fontSize: 13,
+                                  background: "#F5F7FA",
+                                }}
+                              />
+                            ) : (
+                              <input
+                                type={isRateField ? "number" : "text"}
+                                {...(isRateField ? { min: 0, step: "any" } : {})}
+                                value={row[field]}
+                                onChange={(e) => {
+                                  const raw = e.target.value;
+                                  const sanitized = isRateField
+                                    ? normalizePositiveNumberInput(raw)
+                                    : raw;
+                                  const value =
+                                    field === "originAirportCode" ||
+                                    field === "destinationAirportCode"
+                                      ? sanitized.toUpperCase()
+                                      : sanitized;
+                                  updateRow(airFreightRows, setAirFreightRows, i, field, value);
+                                }}
+                                onBlur={(e) => {
+                                  if (
+                                    field === "originAirportCode" ||
+                                    field === "destinationAirportCode"
+                                  ) {
+                                    handleAirportCodeBlur(i, field, e.target.value);
+                                  }
+                                }}
+                                style={{
+                                  width: "100%",
+                                  padding: "6px 8px",
+                                  border: `1px solid ${WICE_COLORS.border}`,
+                                  borderRadius: 4,
+                                  fontSize: 13,
+                                  textAlign: isRateField ? "right" : "left",
+                                  background: "#fff",
+                                }}
+                              />
+                            )}
+                          </td>
+                        );
+                      })}
                       <td style={{ padding: "8px", textAlign: "center" }}>
                         <button
                           type="button"
@@ -980,65 +1017,107 @@ export default function AirExportQuotationPage() {
                       borderBottom: `1px solid ${WICE_COLORS.border}`,
                       background: i % 2 === 0 ? "#fff" : "#F9FAFC"
                     }}>
-                      {Object.keys(emptyTransportRow).map((field) => (
-                        <td key={field} style={{ padding: "8px" }}>
-                          {field === "containerType" ? (
-                            <select
-                              value={row[field]}
-                              onChange={e => updateRow(transportRows, setTransportRows, i, field, e.target.value)}
-                              style={{
-                                width: "100%",
-                                padding: "6px 8px",
-                                border: `1px solid ${WICE_COLORS.border}`,
-                                borderRadius: 4,
-                                fontSize: 13,
-                                background: "#fff"
-                              }}
-                            >
-                              <option value=""></option>
-                              {CONTAINER_TYPE_OPTIONS.map((opt) => (
-                                <option key={opt} value={opt}>
-                                  {opt}
-                                </option>
-                              ))}
-                            </select>
-                          ) : field === "unit" ? (
-                            <select
-                              value={row[field]}
-                              onChange={e => updateRow(transportRows, setTransportRows, i, field, e.target.value)}
-                              style={{
-                                width: "100%",
-                                padding: "6px 8px",
-                                border: `1px solid ${WICE_COLORS.border}`,
-                                borderRadius: 4,
-                                fontSize: 13,
-                                background: "#fff"
-                              }}
-                            >
-                              <option value=""></option>
-                              {UNIT_OPTIONS.map((opt) => (
-                                <option key={opt} value={opt}>
-                                  {opt}
-                                </option>
-                              ))}
-                            </select>
-                          ) : (
-                            <input
-                              value={row[field]}
-                              onChange={e => updateRow(transportRows, setTransportRows, i, field, e.target.value)}
-                              style={{
-                                width: "100%",
-                                padding: "6px 8px",
-                                border: `1px solid ${WICE_COLORS.border}`,
-                                borderRadius: 4,
-                                fontSize: 13,
-                                textAlign: ["wheels4","wheels6","wheels10","trailer20","trailer40"].includes(field) ? "right" : "left",
-                                background: "#fff"
-                              }}
-                            />
-                          )}
-                        </td>
-                      ))}
+                      {Object.keys(emptyTransportRow).map((field) => {
+                        const isTransportNumberField = [
+                          "wheels4",
+                          "wheels6",
+                          "wheels10",
+                          "trailer20",
+                          "trailer40",
+                        ].includes(field);
+                        return (
+                          <td key={field} style={{ padding: "8px" }}>
+                            {field === "containerType" ? (
+                              <select
+                                value={row[field]}
+                                onChange={(e) =>
+                                  updateRow(
+                                    transportRows,
+                                    setTransportRows,
+                                    i,
+                                    field,
+                                    e.target.value,
+                                  )
+                                }
+                                style={{
+                                  width: "100%",
+                                  padding: "6px 8px",
+                                  border: `1px solid ${WICE_COLORS.border}`,
+                                  borderRadius: 4,
+                                  fontSize: 13,
+                                  background: "#fff",
+                                }}
+                              >
+                                <option value=""></option>
+                                {CONTAINER_TYPE_OPTIONS.map((opt) => (
+                                  <option key={opt} value={opt}>
+                                    {opt}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : field === "unit" ? (
+                              <select
+                                value={row[field]}
+                                onChange={(e) =>
+                                  updateRow(
+                                    transportRows,
+                                    setTransportRows,
+                                    i,
+                                    field,
+                                    e.target.value,
+                                  )
+                                }
+                                style={{
+                                  width: "100%",
+                                  padding: "6px 8px",
+                                  border: `1px solid ${WICE_COLORS.border}`,
+                                  borderRadius: 4,
+                                  fontSize: 13,
+                                  background: "#fff",
+                                }}
+                              >
+                                <option value=""></option>
+                                {UNIT_OPTIONS.map((opt) => (
+                                  <option key={opt} value={opt}>
+                                    {opt}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <input
+                                type={isTransportNumberField ? "number" : "text"}
+                                {...(isTransportNumberField
+                                  ? { min: 0, step: "any" }
+                                  : {})}
+                                value={row[field]}
+                                onChange={(e) => {
+                                  const nextValue = isTransportNumberField
+                                    ? normalizePositiveNumberInput(e.target.value)
+                                    : e.target.value;
+                                  updateRow(
+                                    transportRows,
+                                    setTransportRows,
+                                    i,
+                                    field,
+                                    nextValue,
+                                  );
+                                }}
+                                style={{
+                                  width: "100%",
+                                  padding: "6px 8px",
+                                  border: `1px solid ${WICE_COLORS.border}`,
+                                  borderRadius: 4,
+                                  fontSize: 13,
+                                  textAlign: isTransportNumberField
+                                    ? "right"
+                                    : "left",
+                                  background: "#fff",
+                                }}
+                              />
+                            )}
+                          </td>
+                        );
+                      })}
                       <td style={{ padding: "8px", textAlign: "center" }}>
                         <button
                           type="button"

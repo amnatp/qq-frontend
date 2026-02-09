@@ -3,16 +3,31 @@ import React from "react";
 const containerTypes = ["20", "40", "45", "LCL"];
 const unitOptions = ["Per Container", "Per Set", "Per Shipment", "Per CBM"];
 
+function normalizePositiveNumberInput(value) {
+  const strVal = String(value ?? "");
+  let normalized = "";
+  let seenDot = false;
+  for (const ch of strVal) {
+    if (ch >= "0" && ch <= "9") {
+      normalized += ch;
+    } else if (ch === "." && !seenDot) {
+      normalized += ch;
+      seenDot = true;
+    }
+  }
+  return normalized;
+}
+
 function RatesCells({ rates, onChange }) {
   return containerTypes.map((type) => (
     <td key={type} style={{ width: 80, padding: 0 }}>
       <input
         type="number"
         min="0"
+        step="any"
         value={rates[type] ?? ""}
-        onChange={e => {
-          const nextValue = e.target.value;
-          if (type === "LCL" && String(nextValue).startsWith("-")) return;
+        onChange={(e) => {
+          const nextValue = normalizePositiveNumberInput(e.target.value);
           onChange(type, nextValue);
         }}
         className="w-full px-2 py-1 text-right border border-blue-400 focus:border-blue-600 focus:ring-2 focus:ring-wice-accent"

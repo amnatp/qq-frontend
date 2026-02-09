@@ -355,6 +355,33 @@ function App() {
     };
   }, []);
 
+  useEffect(() => {
+    const handler = (event) => {
+      const target = event.target;
+      if (!target || !target.tagName) return;
+      if (String(target.tagName).toLowerCase() !== "input") return;
+      if (String(target.type || "").toLowerCase() !== "number") return;
+      const raw = String(target.value || "");
+      let normalized = "";
+      let seenDot = false;
+      for (const ch of raw) {
+        if (ch >= "0" && ch <= "9") {
+          normalized += ch;
+        } else if (ch === "." && !seenDot) {
+          normalized += ch;
+          seenDot = true;
+        }
+      }
+      if (normalized !== raw) {
+        target.value = normalized;
+      }
+    };
+    document.addEventListener("input", handler, true);
+    return () => {
+      document.removeEventListener("input", handler, true);
+    };
+  }, []);
+
   return (
     <Routes>
       {/* Public routes (no authentication required) */}

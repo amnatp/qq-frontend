@@ -2,6 +2,21 @@ import React, { useState } from "react";
 
 const containerTypes = ["20", "40", "45", "LCL"];
 
+function normalizePositiveNumberInput(value) {
+  const strVal = String(value ?? "");
+  let normalized = "";
+  let seenDot = false;
+  for (const ch of strVal) {
+    if (ch >= "0" && ch <= "9") {
+      normalized += ch;
+    } else if (ch === "." && !seenDot) {
+      normalized += ch;
+      seenDot = true;
+    }
+  }
+  return normalized;
+}
+
 function OceanFreightRow({ row, onChange, onRemove, canRemove }) {
   return (
     <tr>
@@ -11,10 +26,10 @@ function OceanFreightRow({ row, onChange, onRemove, canRemove }) {
       <td><input value={row.destinationPortName} onChange={e => onChange("destinationPortName", e.target.value)} className="input" /></td>
       <td><input value={row.via} onChange={e => onChange("via", e.target.value)} className="input" /></td>
       <td><input value={row.currency} onChange={e => onChange("currency", e.target.value)} className="input" required /></td>
-      <td><input type="number" min="0" value={row.rates["20"] ?? ""} onChange={e => onChange("rates", { ...row.rates, "20": e.target.value })} className="input w-16" /></td>
-      <td><input type="number" min="0" value={row.rates["40"] ?? ""} onChange={e => onChange("rates", { ...row.rates, "40": e.target.value })} className="input w-16" /></td>
-      <td><input type="number" min="0" value={row.rates["45"] ?? ""} onChange={e => onChange("rates", { ...row.rates, "45": e.target.value })} className="input w-16" /></td>
-      <td><input type="number" min="0" value={row.rates["LCL"] ?? ""} onChange={e => { const nextValue = e.target.value; if (String(nextValue).startsWith("-")) return; onChange("rates", { ...row.rates, "LCL": nextValue }); }} className="input w-16" /></td>
+      <td><input type="number" min="0" step="any" value={row.rates["20"] ?? ""} onChange={e => { const nextValue = normalizePositiveNumberInput(e.target.value); onChange("rates", { ...row.rates, "20": nextValue }); }} className="input w-16" /></td>
+      <td><input type="number" min="0" step="any" value={row.rates["40"] ?? ""} onChange={e => { const nextValue = normalizePositiveNumberInput(e.target.value); onChange("rates", { ...row.rates, "40": nextValue }); }} className="input w-16" /></td>
+      <td><input type="number" min="0" step="any" value={row.rates["45"] ?? ""} onChange={e => { const nextValue = normalizePositiveNumberInput(e.target.value); onChange("rates", { ...row.rates, "45": nextValue }); }} className="input w-16" /></td>
+      <td><input type="number" min="0" step="any" value={row.rates["LCL"] ?? ""} onChange={e => { const nextValue = normalizePositiveNumberInput(e.target.value); onChange("rates", { ...row.rates, "LCL": nextValue }); }} className="input w-16" /></td>
       <td><input value={row.containerType} onChange={e => onChange("containerType", e.target.value)} className="input" /></td>
       <td><input value={row.shippingLine} onChange={e => onChange("shippingLine", e.target.value)} className="input" /></td>
       <td><input value={row.transitTime} onChange={e => onChange("transitTime", e.target.value)} className="input" /></td>
@@ -36,10 +51,10 @@ function ChargeRow({ row, onChange, onRemove, canRemove }) {
       <td><input value={row.code} onChange={e => onChange("code", e.target.value)} className="input" /></td>
       <td><input value={row.name} onChange={e => onChange("name", e.target.value)} className="input" /></td>
       <td><input value={row.currency} onChange={e => onChange("currency", e.target.value)} className="input" required /></td>
-      <td><input type="number" min="0" value={row.rates["20"] ?? ""} onChange={e => onChange("rates", { ...row.rates, "20": e.target.value })} className="input w-16" /></td>
-      <td><input type="number" min="0" value={row.rates["40"] ?? ""} onChange={e => onChange("rates", { ...row.rates, "40": e.target.value })} className="input w-16" /></td>
-      <td><input type="number" min="0" value={row.rates["45"] ?? ""} onChange={e => onChange("rates", { ...row.rates, "45": e.target.value })} className="input w-16" /></td>
-      <td><input type="number" min="0" value={row.rates["LCL"] ?? ""} onChange={e => { const nextValue = e.target.value; if (String(nextValue).startsWith("-")) return; onChange("rates", { ...row.rates, "LCL": nextValue }); }} className="input w-16" /></td>
+      <td><input type="number" min="0" step="any" value={row.rates["20"] ?? ""} onChange={e => { const nextValue = normalizePositiveNumberInput(e.target.value); onChange("rates", { ...row.rates, "20": nextValue }); }} className="input w-16" /></td>
+      <td><input type="number" min="0" step="any" value={row.rates["40"] ?? ""} onChange={e => { const nextValue = normalizePositiveNumberInput(e.target.value); onChange("rates", { ...row.rates, "40": nextValue }); }} className="input w-16" /></td>
+      <td><input type="number" min="0" step="any" value={row.rates["45"] ?? ""} onChange={e => { const nextValue = normalizePositiveNumberInput(e.target.value); onChange("rates", { ...row.rates, "45": nextValue }); }} className="input w-16" /></td>
+      <td><input type="number" min="0" step="any" value={row.rates["LCL"] ?? ""} onChange={e => { const nextValue = normalizePositiveNumberInput(e.target.value); onChange("rates", { ...row.rates, "LCL": nextValue }); }} className="input w-16" /></td>
       <td><input value={row.containerType} onChange={e => onChange("containerType", e.target.value)} className="input" /></td>
       <td><input value={row.unit} onChange={e => onChange("unit", e.target.value)} className="input" /></td>
       <td><input value={row.remarks} onChange={e => onChange("remarks", e.target.value)} className="input" /></td>

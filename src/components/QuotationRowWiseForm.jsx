@@ -511,6 +511,21 @@ export default function SeaExportQuotationForm() {
     );
   }
 
+  function normalizePositiveNumberInput(value) {
+    const strVal = String(value ?? "");
+    let normalized = "";
+    let seenDot = false;
+    for (const ch of strVal) {
+      if (ch >= "0" && ch <= "9") {
+        normalized += ch;
+      } else if (ch === "." && !seenDot) {
+        normalized += ch;
+        seenDot = true;
+      }
+    }
+    return normalized;
+  }
+
   function normalizeSeaportQuery(value) {
     return String(value || "").trim().toUpperCase();
   }
@@ -616,13 +631,12 @@ export default function SeaExportQuotationForm() {
   }
 
   function updateRate(setter, idx, key, value) {
-    if (["20", "40", "45", "LCL"].includes(String(key))) {
-      const strVal = String(value ?? "");
-      if (strVal.startsWith("-")) return;
-    }
+    const normalized = ["20", "40", "45", "LCL"].includes(String(key))
+      ? normalizePositiveNumberInput(value)
+      : value;
     setter((rows) =>
       rows.map((row, i) =>
-        i === idx ? { ...row, rates: { ...row.rates, [key]: value } } : row,
+        i === idx ? { ...row, rates: { ...row.rates, [key]: normalized } } : row,
       ),
     );
   }
@@ -3563,15 +3577,21 @@ export default function SeaExportQuotationForm() {
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
+                          type="number"
+                          min="0"
+                          step="any"
                           value={row.wheels4}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            const nextValue = normalizePositiveNumberInput(
+                              e.target.value,
+                            );
                             updateCell(
                               setTransportRows,
                               i,
                               "wheels4",
-                              e.target.value,
-                            )
-                          }
+                              nextValue,
+                            );
+                          }}
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -3585,15 +3605,21 @@ export default function SeaExportQuotationForm() {
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
+                          type="number"
+                          min="0"
+                          step="any"
                           value={row.wheels6}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            const nextValue = normalizePositiveNumberInput(
+                              e.target.value,
+                            );
                             updateCell(
                               setTransportRows,
                               i,
                               "wheels6",
-                              e.target.value,
-                            )
-                          }
+                              nextValue,
+                            );
+                          }}
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -3607,15 +3633,21 @@ export default function SeaExportQuotationForm() {
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
+                          type="number"
+                          min="0"
+                          step="any"
                           value={row.wheels10}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            const nextValue = normalizePositiveNumberInput(
+                              e.target.value,
+                            );
                             updateCell(
                               setTransportRows,
                               i,
                               "wheels10",
-                              e.target.value,
-                            )
-                          }
+                              nextValue,
+                            );
+                          }}
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -3629,15 +3661,21 @@ export default function SeaExportQuotationForm() {
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
+                          type="number"
+                          min="0"
+                          step="any"
                           value={row.trailer20}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            const nextValue = normalizePositiveNumberInput(
+                              e.target.value,
+                            );
                             updateCell(
                               setTransportRows,
                               i,
                               "trailer20",
-                              e.target.value,
-                            )
-                          }
+                              nextValue,
+                            );
+                          }}
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -3651,15 +3689,21 @@ export default function SeaExportQuotationForm() {
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
+                          type="number"
+                          min="0"
+                          step="any"
                           value={row.trailer40}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            const nextValue = normalizePositiveNumberInput(
+                              e.target.value,
+                            );
                             updateCell(
                               setTransportRows,
                               i,
                               "trailer40",
-                              e.target.value,
-                            )
-                          }
+                              nextValue,
+                            );
+                          }}
                           style={{
                             width: "100%",
                             padding: "6px 8px",
