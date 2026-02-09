@@ -19,6 +19,10 @@ const SEAPORT_DATALIST_ID = "seaport-options";
 const LOCATION_DATALIST_ID = "location-options";
 const LOCATION_API_URL = "https://masterdata-api.azurewebsites.net/api/locations";
 const LOCATION_API_KEY = "7mK9pL3xR8wQ2vN6fJ4hT1yB5zC0aE8dG7sU9iO6mP3";
+const CHARGE_CODE_DATALIST_ID = "charge-code-options";
+const CHARGE_CODE_API_URL =
+  "https://masterdata-api.azurewebsites.net/api/chargecodes/freight";
+const CHARGE_CODE_API_KEY = "7mK9pL3xR8wQ2vN6fJ4hT1yB5zC0aE8dG7sU9iO6mP3";
 
 // Currency options
 const CURRENCIES = [
@@ -337,6 +341,10 @@ export default function SeaExportQuotationForm() {
   const seaportInflightRef = useRef(new Map());
   const seaportQueryRef = useRef("");
   const [seaportOptions, setSeaportOptions] = useState([]);
+  const chargeCodeCacheRef = useRef(new Map());
+  const chargeCodeInflightRef = useRef(new Map());
+  const chargeCodeQueryRef = useRef("");
+  const [chargeCodeOptions, setChargeCodeOptions] = useState([]);
   const locationCacheRef = useRef(new Map());
   const locationInflightRef = useRef(new Map());
   const locationQueryRef = useRef("");
@@ -730,6 +738,120 @@ export default function SeaExportQuotationForm() {
     updateCell(setter, rowIndex, field, formatLocationLabel(match));
   }
 
+  function normalizeChargeCodeQuery(value) {
+    return String(value || "").trim().toUpperCase();
+  }
+
+  function filterChargeCodeList(list, query) {
+    const normalized = normalizeChargeCodeQuery(query);
+    if (!normalized) return [];
+    return list.filter((item) =>
+      String(item?.itemCode || "")
+        .toUpperCase()
+        .startsWith(normalized),
+    );
+  }
+
+  async function loadChargeCodeOptions(value) {
+    const query = normalizeChargeCodeQuery(value);
+    chargeCodeQueryRef.current = query;
+    if (!query || query.length < 2) {
+      setChargeCodeOptions([]);
+      return [];
+    }
+    if (chargeCodeCacheRef.current.has(query)) {
+      const cached = chargeCodeCacheRef.current.get(query);
+      setChargeCodeOptions(cached);
+      return cached;
+    }
+    if (chargeCodeCacheRef.current.has("*")) {
+      const fullList = chargeCodeCacheRef.current.get("*");
+      const filtered = filterChargeCodeList(fullList, query);
+      chargeCodeCacheRef.current.set(query, filtered);
+      setChargeCodeOptions(filtered);
+      return filtered;
+    }
+    if (chargeCodeInflightRef.current.has(query)) {
+      const inflight = chargeCodeInflightRef.current.get(query);
+      const list = await inflight;
+      if (chargeCodeQueryRef.current === query) {
+        setChargeCodeOptions(list);
+      }
+      return list;
+    }
+    const request = (async () => {
+      try {
+        const res = await fetch(CHARGE_CODE_API_URL, {
+          headers: { "X-Api-Key": CHARGE_CODE_API_KEY },
+        });
+        if (!res.ok) return [];
+        const data = await res.json();
+        const list = Array.isArray(data) ? data : [];
+        chargeCodeCacheRef.current.set("*", list);
+        return filterChargeCodeList(list, query);
+      } catch {
+        return [];
+      } finally {
+        chargeCodeInflightRef.current.delete(query);
+      }
+    })();
+    chargeCodeInflightRef.current.set(query, request);
+    const filtered = await request;
+    chargeCodeCacheRef.current.set(query, filtered);
+    if (chargeCodeQueryRef.current === query) {
+      setChargeCodeOptions(filtered);
+    }
+    return filtered;
+  }
+
+  function findChargeCodeByCode(code, options = chargeCodeOptions) {
+    const normalized = normalizeChargeCodeQuery(code);
+    if (!normalized) return null;
+    return (
+      options.find(
+        (item) =>
+          String(item?.itemCode || "").toUpperCase() === normalized,
+      ) || null
+    );
+  }
+
+  function handleChargeCodeInputChange(
+    setter,
+    rowIndex,
+    codeField,
+    nameField,
+    value,
+  ) {
+    const normalized = normalizeChargeCodeQuery(value);
+    updateCell(setter, rowIndex, codeField, normalized);
+    void loadChargeCodeOptions(normalized);
+    const match = findChargeCodeByCode(normalized);
+    if (match?.itemDescription) {
+      updateCell(setter, rowIndex, nameField, match.itemDescription);
+    }
+  }
+
+  async function handleChargeCodeBlur(
+    setter,
+    rowIndex,
+    codeField,
+    nameField,
+    value,
+  ) {
+    const normalized = normalizeChargeCodeQuery(value);
+    if (!normalized) return;
+    let match = findChargeCodeByCode(normalized);
+    if (!match) {
+      const list = await loadChargeCodeOptions(normalized);
+      match = findChargeCodeByCode(normalized, list);
+    }
+    if (!match) return;
+    updateCell(setter, rowIndex, codeField, match.itemCode || normalized);
+    if (match.itemDescription) {
+      updateCell(setter, rowIndex, nameField, match.itemDescription);
+    }
+  }
+
   function updateRate(setter, idx, key, value) {
     const normalized = ["20", "40", "45", "LCL"].includes(String(key))
       ? normalizePositiveNumberInput(value)
@@ -1005,6 +1127,15 @@ export default function SeaExportQuotationForm() {
               />
             );
           })}
+        </datalist>
+        <datalist id={CHARGE_CODE_DATALIST_ID}>
+          {chargeCodeOptions.map((item) => (
+            <option
+              key={`${item.itemCode || "code"}-${item.itemDescription || ""}`}
+              value={item.itemCode || ""}
+              label={item.itemDescription || ""}
+            />
+          ))}
         </datalist>
 
         {fail && (
@@ -2738,9 +2869,25 @@ export default function SeaExportQuotationForm() {
                     >
                       <td style={{ padding: "8px" }}>
                         <input
+                          list={CHARGE_CODE_DATALIST_ID}
                           value={row.code}
                           onChange={(e) =>
-                            updateCell(setLocalRows, i, "code", e.target.value)
+                            handleChargeCodeInputChange(
+                              setLocalRows,
+                              i,
+                              "code",
+                              "name",
+                              e.target.value,
+                            )
+                          }
+                          onBlur={(e) =>
+                            handleChargeCodeBlur(
+                              setLocalRows,
+                              i,
+                              "code",
+                              "name",
+                              e.target.value,
+                            )
                           }
                           style={{
                             width: "100%",
@@ -3137,12 +3284,23 @@ export default function SeaExportQuotationForm() {
                     >
                       <td style={{ padding: "8px" }}>
                         <input
+                          list={CHARGE_CODE_DATALIST_ID}
                           value={row.code}
                           onChange={(e) =>
-                            updateCell(
+                            handleChargeCodeInputChange(
                               setCustomsRows,
                               i,
                               "code",
+                              "name",
+                              e.target.value,
+                            )
+                          }
+                          onBlur={(e) =>
+                            handleChargeCodeBlur(
+                              setCustomsRows,
+                              i,
+                              "code",
+                              "name",
                               e.target.value,
                             )
                           }
@@ -3538,12 +3696,23 @@ export default function SeaExportQuotationForm() {
                     >
                       <td style={{ padding: "8px" }}>
                         <input
+                          list={CHARGE_CODE_DATALIST_ID}
                           value={row.code}
                           onChange={(e) =>
-                            updateCell(
+                            handleChargeCodeInputChange(
                               setTransportRows,
                               i,
                               "code",
+                              "name",
+                              e.target.value,
+                            )
+                          }
+                          onBlur={(e) =>
+                            handleChargeCodeBlur(
+                              setTransportRows,
+                              i,
+                              "code",
+                              "name",
                               e.target.value,
                             )
                           }
@@ -4114,9 +4283,25 @@ export default function SeaExportQuotationForm() {
                     >
                       <td style={{ padding: "8px" }}>
                         <input
+                          list={CHARGE_CODE_DATALIST_ID}
                           value={row.code}
                           onChange={(e) =>
-                            updateCell(setOtherRows, i, "code", e.target.value)
+                            handleChargeCodeInputChange(
+                              setOtherRows,
+                              i,
+                              "code",
+                              "name",
+                              e.target.value,
+                            )
+                          }
+                          onBlur={(e) =>
+                            handleChargeCodeBlur(
+                              setOtherRows,
+                              i,
+                              "code",
+                              "name",
+                              e.target.value,
+                            )
                           }
                           style={{
                             width: "100%",
