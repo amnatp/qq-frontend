@@ -16,6 +16,163 @@ const WICE_COLORS = {
   error: "#E53935",
   success: "#4CAF50"
 };
+const CURRENCIES = [
+  "AED",
+  "AFN",
+  "ALL",
+  "AMD",
+  "ANG",
+  "AOA",
+  "ARS",
+  "AUD",
+  "AWG",
+  "AZN",
+  "BAM",
+  "BBD",
+  "BDT",
+  "BGN",
+  "BHD",
+  "BIF",
+  "BMD",
+  "BND",
+  "BOB",
+  "BRL",
+  "BSD",
+  "BTN",
+  "BWP",
+  "BYN",
+  "BZD",
+  "CAD",
+  "CDF",
+  "CHF",
+  "CLP",
+  "CNY",
+  "COP",
+  "CRC",
+  "CUP",
+  "CVE",
+  "CZK",
+  "DJF",
+  "DKK",
+  "DOP",
+  "DZD",
+  "EGP",
+  "ERN",
+  "ETB",
+  "EUR",
+  "FJD",
+  "FKP",
+  "GBP",
+  "GEL",
+  "GHS",
+  "GIP",
+  "GMD",
+  "GNF",
+  "GTQ",
+  "GYD",
+  "HKD",
+  "HNL",
+  "HRK",
+  "HTG",
+  "HUF",
+  "IDR",
+  "ILS",
+  "INR",
+  "IQD",
+  "IRR",
+  "ISK",
+  "JMD",
+  "JOD",
+  "JPY",
+  "KES",
+  "KGS",
+  "KHR",
+  "KMF",
+  "KPW",
+  "KRW",
+  "KWD",
+  "KYD",
+  "KZT",
+  "LAK",
+  "LBP",
+  "LKR",
+  "LRD",
+  "LSL",
+  "LYD",
+  "MAD",
+  "MDL",
+  "MGA",
+  "MKD",
+  "MMK",
+  "MNT",
+  "MOP",
+  "MRU",
+  "MUR",
+  "MVR",
+  "MWK",
+  "MXN",
+  "MYR",
+  "MZN",
+  "NAD",
+  "NGN",
+  "NIO",
+  "NOK",
+  "NPR",
+  "NZD",
+  "OMR",
+  "PAB",
+  "PEN",
+  "PGK",
+  "PHP",
+  "PKR",
+  "PLN",
+  "PYG",
+  "QAR",
+  "RON",
+  "RSD",
+  "RUB",
+  "RWF",
+  "SAR",
+  "SBD",
+  "SCR",
+  "SDG",
+  "SEK",
+  "SGD",
+  "SHP",
+  "SLE",
+  "SOS",
+  "SRD",
+  "SSP",
+  "STN",
+  "SYP",
+  "SZL",
+  "THB",
+  "TJS",
+  "TMT",
+  "TND",
+  "TOP",
+  "TRY",
+  "TTD",
+  "TWD",
+  "TZS",
+  "UAH",
+  "UGX",
+  "USD",
+  "UYU",
+  "UZS",
+  "VES",
+  "VND",
+  "VUV",
+  "WST",
+  "XAF",
+  "XCD",
+  "XOF",
+  "XPF",
+  "YER",
+  "ZAR",
+  "ZMW",
+  "ZWL",
+];
 const FONT_FAMILY = 'Inter, "Segoe UI", Arial, sans-serif';
 const CONTAINER_TYPE_OPTIONS = ["DC", "DG", "HC", "RF", "OT"];
 const UNIT_OPTIONS = ["Per Container", "Per CBM", "Per Shipment", "Per Set"];
@@ -672,6 +829,33 @@ export default function AirExportQuotationPage() {
                                   background: "#F5F7FA",
                                 }}
                               />
+                            ) : field === "currency" ? (
+                              <select
+                                value={row[field]}
+                                onChange={(e) =>
+                                  updateRow(
+                                    airFreightRows,
+                                    setAirFreightRows,
+                                    i,
+                                    field,
+                                    e.target.value,
+                                  )
+                                }
+                                style={{
+                                  width: "100%",
+                                  padding: "6px 8px",
+                                  border: `1px solid ${WICE_COLORS.border}`,
+                                  borderRadius: 4,
+                                  fontSize: 13,
+                                  background: "#fff",
+                                }}
+                              >
+                                {CURRENCIES.map((currency) => (
+                                  <option key={currency} value={currency}>
+                                    {currency}
+                                  </option>
+                                ))}
+                              </select>
                             ) : (
                               <input
                                 type={isRateField ? "number" : "text"}
@@ -810,7 +994,28 @@ export default function AirExportQuotationPage() {
                     }}>
                       {Object.keys(emptyLocalChargeRow).map((field) => (
                         <td key={field} style={{ padding: "8px" }}>
-                          {field === "unit" ? (
+                          {field === "currency" ? (
+                            <select
+                              value={row[field]}
+                              onChange={e =>
+                                updateRow(localChargeRows, setLocalChargeRows, i, field, e.target.value)
+                              }
+                              style={{
+                                width: "100%",
+                                padding: "6px 8px",
+                                border: `1px solid ${WICE_COLORS.border}`,
+                                borderRadius: 4,
+                                fontSize: 13,
+                                background: "#fff"
+                              }}
+                            >
+                              {CURRENCIES.map((currency) => (
+                                <option key={currency} value={currency}>
+                                  {currency}
+                                </option>
+                              ))}
+                            </select>
+                          ) : field === "unit" ? (
                             <select
                               value={row[field]}
                               onChange={e => updateRow(localChargeRows, setLocalChargeRows, i, field, e.target.value)}
@@ -941,7 +1146,26 @@ export default function AirExportQuotationPage() {
                     }}>
                       {Object.keys(emptyCustomsRow).map((field) => (
                         <td key={field} style={{ padding: "8px" }}>
-                          {field === "unit" ? (
+                          {field === "currency" ? (
+                            <select
+                              value={row[field]}
+                              onChange={e => updateRow(customsRows, setCustomsRows, i, field, e.target.value)}
+                              style={{
+                                width: "100%",
+                                padding: "6px 8px",
+                                border: `1px solid ${WICE_COLORS.border}`,
+                                borderRadius: 4,
+                                fontSize: 13,
+                                background: "#fff"
+                              }}
+                            >
+                              {CURRENCIES.map((currency) => (
+                                <option key={currency} value={currency}>
+                                  {currency}
+                                </option>
+                              ))}
+                            </select>
+                          ) : field === "unit" ? (
                             <select
                               value={row[field]}
                               onChange={e => updateRow(customsRows, setCustomsRows, i, field, e.target.value)}
@@ -1085,7 +1309,34 @@ export default function AirExportQuotationPage() {
                         ].includes(field);
                         return (
                           <td key={field} style={{ padding: "8px" }}>
-                            {field === "containerType" ? (
+                            {field === "currency" ? (
+                              <select
+                                value={row[field]}
+                                onChange={(e) =>
+                                  updateRow(
+                                    transportRows,
+                                    setTransportRows,
+                                    i,
+                                    field,
+                                    e.target.value,
+                                  )
+                                }
+                                style={{
+                                  width: "100%",
+                                  padding: "6px 8px",
+                                  border: `1px solid ${WICE_COLORS.border}`,
+                                  borderRadius: 4,
+                                  fontSize: 13,
+                                  background: "#fff",
+                                }}
+                              >
+                                {CURRENCIES.map((currency) => (
+                                  <option key={currency} value={currency}>
+                                    {currency}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : field === "containerType" ? (
                               <select
                                 value={row[field]}
                                 onChange={(e) =>
@@ -1270,7 +1521,26 @@ export default function AirExportQuotationPage() {
                     }}>
                       {Object.keys(emptyOthersRow).map((field) => (
                         <td key={field} style={{ padding: "8px" }}>
-                          {field === "unit" ? (
+                          {field === "currency" ? (
+                            <select
+                              value={row[field]}
+                              onChange={e => updateRow(othersRows, setOthersRows, i, field, e.target.value)}
+                              style={{
+                                width: "100%",
+                                padding: "6px 8px",
+                                border: `1px solid ${WICE_COLORS.border}`,
+                                borderRadius: 4,
+                                fontSize: 13,
+                                background: "#fff"
+                              }}
+                            >
+                              {CURRENCIES.map((currency) => (
+                                <option key={currency} value={currency}>
+                                  {currency}
+                                </option>
+                              ))}
+                            </select>
+                          ) : field === "unit" ? (
                             <select
                               value={row[field]}
                               onChange={e => updateRow(othersRows, setOthersRows, i, field, e.target.value)}
