@@ -5,7 +5,6 @@ import {
   Input,
   Button,
   message,
-  Spin,
   Card,
   Tabs,
   Tag,
@@ -31,6 +30,7 @@ import {
 
 import { getProfile, updatePassword } from "./api";
 import { getToken, clearToken } from "./auth";
+import LoadingSpinner from "./components/LoadingSpinner";
 
 const { TabPane } = Tabs;
 
@@ -111,7 +111,7 @@ export default function Profile({ onLogout }) {
         backgroundColor: WICE_COLORS.light,
         fontFamily: FONTS.body
       }}>
-        <Spin size="large" style={{ color: WICE_COLORS.primary }} />
+        <LoadingSpinner />
       </div>
     );
   }

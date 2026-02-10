@@ -10,10 +10,15 @@ const spinnerStyle = {
 const imgStyle = {
   width: 64,
   height: 64,
-  animation: "spin 1s linear infinite",
+  animation: "skate 1.2s ease-in-out infinite",
+  willChange: "transform",
 };
 
-const styleSheet = `@keyframes spin { 100% { transform: rotate(360deg); } }`;
+const styleSheet = `@keyframes skate {
+  0% { transform: translateX(-18px); }
+  50% { transform: translateX(18px); }
+  100% { transform: translateX(-18px); }
+}`;
 
 const LoadingSpinner = () => (
   <div style={spinnerStyle}>

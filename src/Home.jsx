@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Typography, Card, Row, Col, Divider, Spin, Alert } from "antd";
+import { Typography, Card, Row, Col, Divider, Alert } from "antd";
 import { useNavigate } from "react-router-dom";
 import {
   RocketOutlined,
@@ -10,6 +10,7 @@ import {
   CarOutlined,
 } from "@ant-design/icons";
 import { getToken } from "./auth";
+import LoadingSpinner from "./components/LoadingSpinner";
 
 const { Title, Text } = Typography;
 
@@ -350,7 +351,7 @@ export default function Home({ name }) {
 
         {loading ? (
           <div style={{ textAlign: "center", padding: "80px 0" }}>
-            <Spin size="large" />
+            <LoadingSpinner />
             <Text style={{ display: "block", marginTop: "16px", color: COLORS.textSecondary }}>
               Loading dashboard data...
             </Text>
