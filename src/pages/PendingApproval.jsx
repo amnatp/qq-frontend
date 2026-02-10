@@ -73,7 +73,12 @@ export default function PendingApproval() {
   const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
 
   const canAccess = useMemo(() => {
-    const allowed = ["SalesManager", "MarketingManager", "SeniorManager", "GeneralManager"];
+    const allowed = [
+      "SalesManager",
+      "MarketingManager",
+      "SeniorManager",
+      "GeneralManager",
+    ];
     return allowed.includes(role);
   }, [role]);
 
@@ -130,10 +135,13 @@ export default function PendingApproval() {
     try {
       const token = getToken();
       const meta = TYPE_META[normalizeType(q.type)];
-      const res = await fetch(`${API_URL}/api/quotations/${meta.apiType}/${q.id}/approve`, {
-        method: "POST",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
+      const res = await fetch(
+        `${API_URL}/api/quotations/${meta.apiType}/${q.id}/approve`,
+        {
+          method: "POST",
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        },
+      );
       if (!res.ok) throw new Error("Approve failed");
       await fetchPending();
     } catch (err) {
@@ -156,14 +164,17 @@ export default function PendingApproval() {
     try {
       const token = getToken();
       const meta = TYPE_META[normalizeType(rejectTarget.type)];
-      const res = await fetch(`${API_URL}/api/quotations/${meta.apiType}/${rejectTarget.id}/reject`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      const res = await fetch(
+        `${API_URL}/api/quotations/${meta.apiType}/${rejectTarget.id}/reject`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ reason: rejectReason.trim() }),
         },
-        body: JSON.stringify({ reason: rejectReason.trim() }),
-      });
+      );
       if (!res.ok) throw new Error("Reject failed");
       setRejectOpen(false);
       setRejectTarget(null);
@@ -175,7 +186,11 @@ export default function PendingApproval() {
   };
 
   if (loading) {
-    return <div className="p-10 text-center text-slate-600">Loading pending approvals...</div>;
+    return (
+      <div className="p-10 text-center text-slate-600">
+        Loading pending approvals...
+      </div>
+    );
   }
 
   if (!canAccess) {
@@ -202,8 +217,12 @@ export default function PendingApproval() {
     <div className="p-6">
       <div className="mb-6 flex items-end justify-between flex-wrap gap-3">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900">Pending Approvals</h2>
-          <p className="text-sm text-slate-500">Showing {quotations.length} pending quotations</p>
+          <h2 className="text-2xl font-bold text-slate-900">
+            Pending Approvals
+          </h2>
+          <p className="text-sm text-slate-500">
+            Showing {quotations.length} pending quotations
+          </p>
         </div>
       </div>
 
@@ -211,14 +230,25 @@ export default function PendingApproval() {
         {quotations.map((q) => {
           const meta = TYPE_META[normalizeType(q.type)];
           return (
-            <div key={`${q.type}-${q.id}`} className="bg-white rounded-2xl shadow-[0_10px_30px_rgba(2,6,23,0.08)] p-5 border border-slate-200 flex flex-col gap-3">
+            <div
+              key={`${q.type}-${q.id}`}
+              className="bg-white rounded-2xl shadow-[0_10px_30px_rgba(2,6,23,0.08)] p-5 border border-slate-200 flex flex-col gap-3"
+            >
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <div className="text-xs text-slate-500 tracking-wide uppercase">Quotation No.</div>
-                  <div className="text-lg font-bold text-slate-900">{q.quotationNo || "-"}</div>
-                  <div className="text-xs text-slate-500 mt-1">Sub: {q.subQuotationNo || "-"}</div>
+                  <div className="text-xs text-slate-500 tracking-wide uppercase">
+                    Quotation No.
+                  </div>
+                  <div className="text-lg font-bold text-slate-900">
+                    {q.quotationNo || "-"}
+                  </div>
+                  <div className="text-xs text-slate-500 mt-1">
+                    Sub: {q.subQuotationNo || "-"}
+                  </div>
                 </div>
-                <span className={`px-3 py-1 rounded-full text-xs font-semibold ${meta.pill}`}>
+                <span
+                  className={`px-3 py-1 rounded-full text-xs font-semibold ${meta.pill}`}
+                >
                   {meta.label}
                 </span>
               </div>
@@ -226,19 +256,33 @@ export default function PendingApproval() {
               <div className="grid grid-cols-2 gap-3 text-sm text-slate-700">
                 <div>
                   <div className="text-xs uppercase text-slate-400">Status</div>
-                  <div className="font-semibold text-amber-700">{q.status || "Pending"}</div>
+                  <div className="font-semibold text-amber-700">
+                    {q.status || "Pending"}
+                  </div>
                 </div>
                 <div>
-                  <div className="text-xs uppercase text-slate-400">Shipment</div>
-                  <div className="font-semibold text-slate-900">{q.shipmentType || "-"}</div>
+                  <div className="text-xs uppercase text-slate-400">
+                    Shipment
+                  </div>
+                  <div className="font-semibold text-slate-900">
+                    {q.shipmentType || "-"}
+                  </div>
                 </div>
                 <div className="col-span-2">
-                  <div className="text-xs uppercase text-slate-400">Customer</div>
-                  <div className="font-semibold text-slate-900 truncate">{q.customerName || "-"}</div>
+                  <div className="text-xs uppercase text-slate-400">
+                    Customer
+                  </div>
+                  <div className="font-semibold text-slate-900 truncate">
+                    {q.customerName || "-"}
+                  </div>
                 </div>
                 <div>
-                  <div className="text-xs uppercase text-slate-400">Effective</div>
-                  <div className="font-medium">{formatDate(q.effectiveDate)}</div>
+                  <div className="text-xs uppercase text-slate-400">
+                    Effective
+                  </div>
+                  <div className="font-medium">
+                    {formatDate(q.effectiveDate)}
+                  </div>
                 </div>
                 <div>
                   <div className="text-xs uppercase text-slate-400">Valid</div>
@@ -257,9 +301,14 @@ export default function PendingApproval() {
                   onClick={async () => {
                     const token = getToken();
                     try {
-                      const res = await fetch(`${API_URL}/api/quotations/${meta.apiType}/${q.id}/download`, {
-                        headers: token ? { Authorization: `Bearer ${token}` } : {},
-                      });
+                      const res = await fetch(
+                        `${API_URL}/api/quotations/${meta.apiType}/${q.id}/download`,
+                        {
+                          headers: token
+                            ? { Authorization: `Bearer ${token}` }
+                            : {},
+                        },
+                      );
                       if (!res.ok) throw new Error("Download failed");
                       const blob = await res.blob();
                       const url = window.URL.createObjectURL(blob);
@@ -300,11 +349,19 @@ export default function PendingApproval() {
         title="Reject Quotation"
         open={rejectOpen}
         okText="Reject"
-        okButtonProps={{ danger: true }}
+        okButtonProps={{
+          style: {
+            backgroundColor: "#dc2626", // red-600
+            borderColor: "#dc2626",
+            color: "#fff",
+          },
+        }}
         onCancel={() => setRejectOpen(false)}
         onOk={handleReject}
       >
-        <p className="text-sm text-slate-600 mb-2">Please enter the reason for rejection.</p>
+        <p className="text-sm text-slate-600 mb-2">
+          Please enter the reason for rejection.
+        </p>
         <Input.TextArea
           rows={4}
           value={rejectReason}
