@@ -637,7 +637,7 @@ export default function SeaExportQuotationForm() {
   async function loadSeaportOptions(value) {
     const query = extractSeaportQuery(value);
     seaportQueryRef.current = query;
-    if (!query || query.length < 3) {
+    if (!query || query.length < 2) {
       setSeaportOptions([]);
       return [];
     }
@@ -1186,9 +1186,8 @@ export default function SeaExportQuotationForm() {
             <option
               key={`${port.portCode || "port"}-${port.portName || ""}`}
               value={port.portCode || ""}
-            >
-              {port.portName || ""}
-            </option>
+              label={port.portCode || ""}
+            />
           ))}
         </datalist>
         <datalist id={LOCATION_DATALIST_ID}>

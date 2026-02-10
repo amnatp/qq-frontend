@@ -1080,8 +1080,8 @@ export default function AirExportQuotationPage() {
                     textTransform: "uppercase",
                     letterSpacing: 0.5
                   }}>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Code</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Name</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Code</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Name</th>
                     <th style={{ padding: "12px", textAlign: "left" }}>Currency</th>
                     <th style={{ padding: "12px", textAlign: "left" }}>Minimum</th>
                     <th style={{ padding: "12px", textAlign: "left" }}>Over Min</th>
@@ -1233,8 +1233,8 @@ export default function AirExportQuotationPage() {
                     textTransform: "uppercase",
                     letterSpacing: 0.5
                   }}>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Code</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Name</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Code</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Name</th>
                     <th style={{ padding: "12px", textAlign: "left" }}>Currency</th>
                     <th style={{ padding: "12px", textAlign: "left" }}>Charge Rate</th>
                     <th style={{ padding: "12px", textAlign: "left" }}>Unit</th>
@@ -1383,8 +1383,8 @@ export default function AirExportQuotationPage() {
                     textTransform: "uppercase",
                     letterSpacing: 0.5
                   }}>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Code</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Name</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Code</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Name</th>
                     <th style={{ padding: "12px", textAlign: "left" }}>Currency</th>
                     <th style={{ padding: "12px", textAlign: "left" }}>4 Wheels</th>
                     <th style={{ padding: "12px", textAlign: "left" }}>6 Wheels</th>
@@ -1626,8 +1626,8 @@ export default function AirExportQuotationPage() {
                     textTransform: "uppercase",
                     letterSpacing: 0.5
                   }}>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Code</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Name</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Code</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Name</th>
                     <th style={{ padding: "12px", textAlign: "left" }}>Currency</th>
                     <th style={{ padding: "12px", textAlign: "left" }}>Charge Rate</th>
                     <th style={{ padding: "12px", textAlign: "left" }}>Unit</th>
