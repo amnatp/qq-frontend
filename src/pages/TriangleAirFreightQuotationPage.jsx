@@ -232,6 +232,7 @@ const CHARGE_CODE_DATALIST_ID = "charge-code-options";
 const CHARGE_CODE_API_URL =
   "https://masterdata-api.azurewebsites.net/api/chargecodes/freight";
 const CHARGE_CODE_API_KEY = "7mK9pL3xR8wQ2vN6fJ4hT1yB5zC0aE8dG7sU9iO6mP3";
+const AIRPORT_DATALIST_ID = "airport-options";
 
 export default function TriangleAirFreightQuotationPage() {
   const [header, setHeader] = useState(defaultHeader);
@@ -254,6 +255,10 @@ export default function TriangleAirFreightQuotationPage() {
   const approvedTouchedRef = useRef(false);
   const airportCacheRef = useRef(new Map());
   const airportInflightRef = useRef(new Map());
+  const [airportOptions, setAirportOptions] = useState([]);
+  const airportQueryRef = useRef("");
+  const airportOptionsCacheRef = useRef(new Map());
+  const airportOptionsInflightRef = useRef(new Map());
   const [chargeCodeOptions, setChargeCodeOptions] = useState([]);
   const chargeCodeQueryRef = useRef("");
   const chargeCodeCacheRef = useRef(new Map());
@@ -314,6 +319,68 @@ export default function TriangleAirFreightQuotationPage() {
     return cleanedName ? `${cleaned} - (${cleanedName})` : cleaned;
   }
 
+  function normalizeAirportQuery(value) {
+    return extractAirportCode(value);
+  }
+
+  function filterAirportList(list, query) {
+    const normalized = normalizeAirportCode(query);
+    if (!normalized) return [];
+    return list.filter((item) =>
+      normalizeAirportCode(item?.iatacode).startsWith(normalized),
+    );
+  }
+
+  async function loadAirportOptions(value) {
+    const query = normalizeAirportQuery(value);
+    airportQueryRef.current = query;
+    if (!query || query.length < 2) {
+      setAirportOptions([]);
+      return [];
+    }
+    if (airportOptionsCacheRef.current.has(query)) {
+      const cached = airportOptionsCacheRef.current.get(query);
+      setAirportOptions(cached);
+      return cached;
+    }
+    if (airportOptionsInflightRef.current.has(query)) {
+      const inflight = airportOptionsInflightRef.current.get(query);
+      const list = await inflight;
+      if (airportQueryRef.current === query) {
+        setAirportOptions(list);
+      }
+      return list;
+    }
+    const request = (async () => {
+      try {
+        const data = await getAirportByCode(query);
+        const list = Array.isArray(data) ? data : [];
+        return filterAirportList(list, query);
+      } catch {
+        return [];
+      } finally {
+        airportOptionsInflightRef.current.delete(query);
+      }
+    })();
+    airportOptionsInflightRef.current.set(query, request);
+    const filtered = await request;
+    airportOptionsCacheRef.current.set(query, filtered);
+    if (airportQueryRef.current === query) {
+      setAirportOptions(filtered);
+    }
+    return filtered;
+  }
+
+  function findAirportByCode(code, options = airportOptions) {
+    const normalized = normalizeAirportCode(code);
+    if (!normalized) return null;
+    return (
+      options.find(
+        (item) => normalizeAirportCode(item?.iatacode) === normalized,
+      ) || null
+    );
+  }
+
   async function resolveAirport(code) {
     const trimmed = normalizeAirportCode(code);
     if (!trimmed) return null;
@@ -355,6 +422,7 @@ export default function TriangleAirFreightQuotationPage() {
         ? "originAirportName"
         : "destinationAirportName";
     if (!code) {
+      setAirportOptions([]);
       setAirFreightRows((rows) =>
         rows.map((row, idx) =>
           idx === rowIndex ? { ...row, [nameField]: "" } : row,
@@ -362,8 +430,19 @@ export default function TriangleAirFreightQuotationPage() {
       );
       return;
     }
+    void loadAirportOptions(code);
     if (code.length < 3) return;
-    const airport = await resolveAirport(code);
+    let match = findAirportByCode(code);
+    if (!match) {
+      const list = await loadAirportOptions(code);
+      match = findAirportByCode(code, list);
+    }
+    const airport = match
+      ? {
+          code: normalizeAirportCode(match?.iatacode || code),
+          name: String(match?.name || "").trim(),
+        }
+      : await resolveAirport(code);
     if (!airport) return;
     setAirFreightRows((rows) =>
       rows.map((row, idx) =>
@@ -380,8 +459,20 @@ export default function TriangleAirFreightQuotationPage() {
 
   async function handleFinalDestinationInput(rowIndex, value) {
     const code = extractAirportCode(value);
-    if (!code || code.length < 3) return;
-    const airport = await resolveAirport(code);
+    if (!code) return;
+    void loadAirportOptions(code);
+    if (code.length < 3) return;
+    let match = findAirportByCode(code);
+    if (!match) {
+      const list = await loadAirportOptions(code);
+      match = findAirportByCode(code, list);
+    }
+    const airport = match
+      ? {
+          code: normalizeAirportCode(match?.iatacode || code),
+          name: String(match?.name || "").trim(),
+        }
+      : await resolveAirport(code);
     if (!airport) return;
     const label = formatAirportLabel(airport.code || code, airport.name);
     setAirFreightRows((rows) =>
@@ -869,6 +960,19 @@ export default function TriangleAirFreightQuotationPage() {
         >
           {isEdit ? "Edit Air Triangle Quotation" : "Air Triangle Quotation Form"}
         </h1>
+        <datalist id={AIRPORT_DATALIST_ID}>
+          {airportOptions.map((airport) => {
+            const code = normalizeAirportCode(airport?.iatacode || "");
+            if (!code) return null;
+            return (
+              <option
+                key={`${code}-${airport?.name || ""}`}
+                value={code}
+                label={code}
+              />
+            );
+          })}
+        </datalist>
         <datalist id={CHARGE_CODE_DATALIST_ID}>
           {chargeCodeOptions.map((item) => (
             <option
@@ -1224,6 +1328,10 @@ export default function TriangleAirFreightQuotationPage() {
                           field === "originAirportCode" ||
                           field === "destinationAirportCode";
                         const isFinalDestinationField = field === "finalDestination";
+                        const listId =
+                          isAirportCodeField || isFinalDestinationField
+                            ? AIRPORT_DATALIST_ID
+                            : undefined;
                         return (
                           <td key={field} style={{ padding: "8px" }}>
                             {field === "effectiveRate" || field === "validityRate" ? (
@@ -1272,6 +1380,7 @@ export default function TriangleAirFreightQuotationPage() {
                                 type={isRateField ? "number" : "text"}
                                 {...(isRateField ? { min: 0, step: "any" } : {})}
                                 value={row[field]}
+                                list={listId}
                                 onChange={(e) => {
                                   const raw = e.target.value;
                                   const sanitized = isRateField
