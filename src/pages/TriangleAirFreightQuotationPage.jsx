@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Modal } from "antd";
 import { getToken } from "../auth";
 import { getAirportByCode, getNextQuotationNumber, getProfile } from "../api";
+import airlinesData from "../data/airlines.json";
 import { useNavigate, useParams } from "react-router-dom";
 
 const defaultHeader = {
@@ -233,6 +234,7 @@ const CHARGE_CODE_API_URL =
   "https://masterdata-api.azurewebsites.net/api/chargecodes/freight";
 const CHARGE_CODE_API_KEY = "7mK9pL3xR8wQ2vN6fJ4hT1yB5zC0aE8dG7sU9iO6mP3";
 const AIRPORT_DATALIST_ID = "airport-options";
+const AIRLINE_DATALIST_ID = "airline-options";
 
 export default function TriangleAirFreightQuotationPage() {
   const [header, setHeader] = useState(defaultHeader);
@@ -257,6 +259,7 @@ export default function TriangleAirFreightQuotationPage() {
   const airportCacheRef = useRef(new Map());
   const airportInflightRef = useRef(new Map());
   const [airportOptions, setAirportOptions] = useState([]);
+  const [airlineOptions, setAirlineOptions] = useState([]);
   const airportQueryRef = useRef("");
   const airportOptionsCacheRef = useRef(new Map());
   const airportOptionsInflightRef = useRef(new Map());
@@ -501,6 +504,63 @@ export default function TriangleAirFreightQuotationPage() {
       ),
     );
   }
+
+  const formatAirlineOptionLabel = (airline) => {
+    const code = String(airline?.id || "").trim();
+    const name = String(airline?.name || "").trim();
+    if (!code && !name) return "";
+    if (!name) return code;
+    return `${code} - ${name}`;
+  };
+
+  const formatAirlineValue = (airline) => {
+    const code = String(airline?.id || "").trim();
+    const name = String(airline?.name || "").trim();
+    if (!code && !name) return "";
+    if (!name) return code;
+    return `${code} - (${name})`;
+  };
+
+  const extractAirlineCode = (value) => {
+    const raw = String(value || "");
+    return raw.split("-")[0].trim();
+  };
+
+  const findAirlineByCode = (code) => {
+    const normalized = extractAirlineCode(code).toLowerCase();
+    if (!normalized) return null;
+    return (
+      (airlinesData || []).find(
+        (item) => String(item?.id || "").toLowerCase() === normalized,
+      ) || null
+    );
+  };
+
+  const applyAirlineSelection = (value) => {
+    const match = findAirlineByCode(value);
+    return match ? formatAirlineValue(match) : value;
+  };
+
+  const handleAirlineInput = (value) => {
+    const codePart = extractAirlineCode(value);
+    if (codePart.length < 1) {
+      setAirlineOptions([]);
+      return;
+    }
+    const lower = codePart.toLowerCase();
+    const matches = (airlinesData || [])
+      .filter((item) => String(item?.id || "").toLowerCase().startsWith(lower))
+      .slice(0, 50)
+      .map((item) => {
+        const label = formatAirlineOptionLabel(item);
+        return {
+          value: label,
+          label,
+        };
+      })
+      .filter((item) => item.value);
+    setAirlineOptions(matches);
+  };
 
   function updateRowField(setter, rowIndex, field, value) {
     setter((rows) =>
@@ -993,6 +1053,15 @@ export default function TriangleAirFreightQuotationPage() {
             );
           })}
         </datalist>
+        <datalist id={AIRLINE_DATALIST_ID}>
+          {airlineOptions.map((airline) => (
+            <option
+              key={airline.value}
+              value={airline.value}
+              label={airline.label || airline.value}
+            />
+          ))}
+        </datalist>
         <datalist id={CHARGE_CODE_DATALIST_ID}>
           {chargeCodeOptions.map((item) => (
             <option
@@ -1417,9 +1486,12 @@ export default function TriangleAirFreightQuotationPage() {
                           field === "originAirportCode" ||
                           field === "destinationAirportCode";
                         const isFinalDestinationField = field === "finalDestination";
+                        const isAirlineField = field === "airline";
                         const listId =
                           isAirportCodeField || isFinalDestinationField
                             ? AIRPORT_DATALIST_ID
+                            : isAirlineField
+                              ? AIRLINE_DATALIST_ID
                             : undefined;
                         return (
                           <td key={field} style={{ padding: "8px" }}>
@@ -1478,12 +1550,19 @@ export default function TriangleAirFreightQuotationPage() {
                                   const value = isAirportCodeField
                                     ? extractAirportCode(raw)
                                     : sanitized;
-                                  updateRow(airFreightRows, setAirFreightRows, i, field, value);
+                                  const nextValue =
+                                    isAirlineField && raw.includes(" - ")
+                                      ? applyAirlineSelection(raw)
+                                      : value;
+                                  updateRow(airFreightRows, setAirFreightRows, i, field, nextValue);
                                   if (isAirportCodeField) {
                                     handleAirportCodeInput(i, field, value);
                                   }
                                   if (isFinalDestinationField) {
                                     handleFinalDestinationInput(i, value);
+                                  }
+                                  if (isAirlineField) {
+                                    handleAirlineInput(raw);
                                   }
                                 }}
                                 onBlur={(e) => {
@@ -1492,6 +1571,17 @@ export default function TriangleAirFreightQuotationPage() {
                                   }
                                   if (isFinalDestinationField) {
                                     handleFinalDestinationInput(i, e.target.value);
+                                  }
+                                  if (isAirlineField) {
+                                    const formatted = applyAirlineSelection(e.target.value);
+                                    updateRow(
+                                      airFreightRows,
+                                      setAirFreightRows,
+                                      i,
+                                      field,
+                                      formatted,
+                                    );
+                                    handleAirlineInput(e.target.value);
                                   }
                                 }}
                                 style={{

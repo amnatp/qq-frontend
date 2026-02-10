@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Modal } from "antd";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
+import carrierData from "../data/carrier.json";
 const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
 // Wice Logistics color palette and font
 const WICE_COLORS = {
@@ -173,11 +174,11 @@ const CURRENCIES = [
   "ZWL",
 ];
 const CONTAINER_TYPE_OPTIONS = ["DC", "DG", "HC", "RF", "OT"];
-const SHIPPING_LINE_OPTIONS = ["MSC", "YML", "HMM", "ONE", "TSL", "RCL"];
 const UNIT_OPTIONS = ["Per Container", "Per CBM", "Per Shipment", "Per Set"];
 
 const FONT_FAMILY = 'Inter, "Segoe UI", Arial, sans-serif';
 const SEAPORT_DATALIST_ID = "seaport-options";
+const SHIPPING_LINE_DATALIST_ID = "shippingline-options";
 const LOCATION_DATALIST_ID = "location-options";
 const LOCATION_API_URL = "https://masterdata-api.azurewebsites.net/api/locations";
 const LOCATION_API_KEY = "7mK9pL3xR8wQ2vN6fJ4hT1yB5zC0aE8dG7sU9iO6mP3";
@@ -337,6 +338,7 @@ export default function SeaImportQuotationForm() {
   const seaportInflightRef = useRef(new Map());
   const seaportQueryRef = useRef("");
   const [seaportOptions, setSeaportOptions] = useState([]);
+  const [shippingLineOptions, setShippingLineOptions] = useState([]);
   const chargeCodeCacheRef = useRef(new Map());
   const chargeCodeInflightRef = useRef(new Map());
   const chargeCodeQueryRef = useRef("");
@@ -696,6 +698,63 @@ export default function SeaImportQuotationForm() {
   function handleSeaportInputChange(value) {
     void loadSeaportOptions(value);
   }
+
+  const formatShippingLineOptionLabel = (line) => {
+    const code = String(line?.ShippinglineCode || "").trim();
+    const name = String(line?.ShippinglineName || "").trim();
+    if (!code && !name) return "";
+    if (!name) return code;
+    return `${code} - ${name}`;
+  };
+
+  const formatShippingLineValue = (line) => {
+    const code = String(line?.ShippinglineCode || "").trim();
+    const name = String(line?.ShippinglineName || "").trim();
+    if (!code && !name) return "";
+    if (!name) return code;
+    return `${code} - (${name})`;
+  };
+
+  const extractShippingLineCode = (value) => {
+    const raw = String(value || "");
+    return raw.split("-")[0].trim();
+  };
+
+  const findShippingLineByCode = (code) => {
+    const normalized = extractShippingLineCode(code).toLowerCase();
+    if (!normalized) return null;
+    return (
+      (carrierData || []).find(
+        (item) =>
+          String(item?.ShippinglineCode || "").toLowerCase() === normalized,
+      ) || null
+    );
+  };
+
+  const applyShippingLineSelection = (value) => {
+    const match = findShippingLineByCode(value);
+    return match ? formatShippingLineValue(match) : value;
+  };
+
+  const handleShippingLineInput = (value) => {
+    const codePart = extractShippingLineCode(value);
+    if (codePart.length < 1) {
+      setShippingLineOptions([]);
+      return;
+    }
+    const lower = codePart.toLowerCase();
+    const matches = (carrierData || [])
+      .filter((item) =>
+        String(item?.ShippinglineCode || "").toLowerCase().startsWith(lower),
+      )
+      .slice(0, 50)
+      .map((item) => {
+        const label = formatShippingLineOptionLabel(item);
+        return { value: label, label };
+      })
+      .filter((item) => item.value);
+    setShippingLineOptions(matches);
+  };
 
   function normalizeLocationQuery(value) {
     return String(value || "").trim();
@@ -1161,6 +1220,15 @@ export default function SeaImportQuotationForm() {
               key={`${port.portCode || "port"}-${port.portName || ""}`}
               value={port.portCode || ""}
               label={port.portCode || ""}
+            />
+          ))}
+        </datalist>
+        <datalist id={SHIPPING_LINE_DATALIST_ID}>
+          {shippingLineOptions.map((line) => (
+            <option
+              key={line.value}
+              value={line.value}
+              label={line.label || line.value}
             />
           ))}
         </datalist>
@@ -2724,16 +2792,32 @@ export default function SeaImportQuotationForm() {
                         </select>
                       </td>
                       <td style={{ padding: "8px" }}>
-                        <select
+                        <input
                           value={row.shippingLine}
-                          onChange={(e) =>
+                          list={SHIPPING_LINE_DATALIST_ID}
+                          onChange={(e) => {
+                            const raw = e.target.value;
+                            const nextValue = raw.includes(" - ")
+                              ? applyShippingLineSelection(raw)
+                              : raw;
                             updateCell(
                               setOceanRows,
                               i,
                               "shippingLine",
-                              e.target.value,
-                            )
-                          }
+                              nextValue,
+                            );
+                            handleShippingLineInput(raw);
+                          }}
+                          onBlur={(e) => {
+                            const formatted = applyShippingLineSelection(e.target.value);
+                            updateCell(
+                              setOceanRows,
+                              i,
+                              "shippingLine",
+                              formatted,
+                            );
+                            handleShippingLineInput(e.target.value);
+                          }}
                           style={{
                             width: "100%",
                             padding: "6px 8px",
@@ -2742,14 +2826,7 @@ export default function SeaImportQuotationForm() {
                             fontSize: 13,
                             background: "#fff",
                           }}
-                        >
-                          <option value=""></option>
-                          {SHIPPING_LINE_OPTIONS.map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt}
-                            </option>
-                          ))}
-                        </select>
+                        />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
