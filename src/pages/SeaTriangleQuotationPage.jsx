@@ -2379,15 +2379,6 @@ export default function SeaTriangleQuotationForm() {
                         borderBottom: `1px solid ${WICE_COLORS.border}`,
                       }}
                     >
-                      Remarks
-                    </th>
-                    <th
-                      style={{
-                        padding: "12px",
-                        textAlign: "left",
-                        borderBottom: `1px solid ${WICE_COLORS.border}`,
-                      }}
-                    >
                       Actions
                     </th>
                   </tr>
@@ -2926,33 +2917,6 @@ export default function SeaTriangleQuotationForm() {
                             fontSize: 13,
                             background: "#fff",
                           }}
-                        />
-                      </td>
-                      <td
-                        style={{
-                          padding: "8px",
-                          borderRight: `1px solid ${WICE_COLORS.border}`,
-                        }}
-                      >
-                        <input
-                          value={row.remarks}
-                          onChange={(e) =>
-                            updateCell(
-                              setOceanRows,
-                              i,
-                              "remarks",
-                              e.target.value,
-                            )
-                          }
-                          style={{
-                            width: "100%",
-                            padding: "6px 8px",
-                            border: `1px solid ${WICE_COLORS.border}`,
-                            borderRadius: 4,
-                            fontSize: 13,
-                            background: "#fff",
-                          }}
-                          placeholder="Remarks"
                         />
                       </td>
                       <td style={{ padding: "8px", textAlign: "center" }}>

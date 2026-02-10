@@ -828,6 +828,7 @@ export default function AirImportQuotationPage() {
                   ["Shipment Type", "shipmentType"],
                 ].map(([label, key, type]) => {
                   const isAutoField = ["dateOfIssue", "timeOfIssue", "quotationNo"].includes(key);
+                  const isReadOnly = isAutoField || key === "quotationStatus";
                   return (
                   <div key={key} style={{ marginBottom: 12 }}>
                     <label style={{
@@ -839,21 +840,42 @@ export default function AirImportQuotationPage() {
                     }}>
                       {label}
                     </label>
-                    <input
-                      type={type || "text"}
-                      value={header[key]}
-                      onChange={e => setHeader({ ...header, [key]: e.target.value })}
-                      style={{
-                        width: "100%",
-                        padding: "8px 12px",
-                        border: `1px solid ${WICE_COLORS.border}`,
-                        borderRadius: 6,
-                        fontSize: 14,
-                        transition: "all 0.2s",
-                        background: isAutoField ? "#F5F7FA" : "#fff"
-                      }}
-                      readOnly={isAutoField}
-                    />
+                    {key === "shipmentType" ? (
+                      <select
+                        value={header[key]}
+                        onChange={e => setHeader({ ...header, [key]: e.target.value })}
+                        style={{
+                          width: "100%",
+                          padding: "8px 12px",
+                          border: `1px solid ${WICE_COLORS.border}`,
+                          borderRadius: 6,
+                          fontSize: 14,
+                          transition: "all 0.2s",
+                          background: "#fff"
+                        }}
+                      >
+                        <option value="">Select</option>
+                        <option value="FCL">FCL</option>
+                        <option value="LCL">LCL</option>
+                        <option value="HA">HA</option>
+                      </select>
+                    ) : (
+                      <input
+                        type={type || "text"}
+                        value={header[key]}
+                        onChange={e => setHeader({ ...header, [key]: e.target.value })}
+                        style={{
+                          width: "100%",
+                          padding: "8px 12px",
+                          border: `1px solid ${WICE_COLORS.border}`,
+                          borderRadius: 6,
+                          fontSize: 14,
+                          transition: "all 0.2s",
+                          background: isReadOnly ? "#F5F7FA" : "#fff"
+                        }}
+                        readOnly={isReadOnly}
+                      />
+                    )}
                   </div>
                 );
                 })}
@@ -993,6 +1015,17 @@ export default function AirImportQuotationPage() {
             </div>
           </div>
 
+          <div style={{ marginBottom: 16 }}>
+            <p style={{
+              color: WICE_COLORS.text,
+              fontSize: 15,
+              lineHeight: 1.6,
+              fontFamily: FONT_FAMILY
+            }}>
+              Firstly, we really appreciate you so much for your inquiry. We would like to offer you our import rate as per the following details:
+            </p>
+          </div>
+
           {/* Air Freight Charge Table */}
           <div style={{ marginBottom: 32 }}>
             <div style={{
@@ -1062,8 +1095,8 @@ export default function AirImportQuotationPage() {
                     <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>SSC</th>
                     <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>FSC</th>
                     <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Airline</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Eff. Rate</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Valid Rate</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Effective Date</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Valid Date</th>
                     <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Inquiry No</th>
                     <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Actions</th>
                   </tr>

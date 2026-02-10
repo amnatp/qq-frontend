@@ -812,6 +812,7 @@ export default function TriangleAirFreightQuotationPage() {
                   ["Shipment Type", "shipmentType"],
                 ].map(([label, key, type]) => {
                   const isAutoField = ["dateOfIssue", "timeOfIssue", "quotationNo"].includes(key);
+                  const isReadOnly = isAutoField || key === "quotationStatus";
                   return (
                   <div key={key} style={{ marginBottom: 12 }}>
                     <label style={{
@@ -834,9 +835,9 @@ export default function TriangleAirFreightQuotationPage() {
                         borderRadius: 6,
                         fontSize: 14,
                         transition: "all 0.2s",
-                        background: isAutoField ? "#F5F7FA" : "#fff"
+                        background: isReadOnly ? "#F5F7FA" : "#fff"
                       }}
-                      readOnly={isAutoField}
+                      readOnly={isReadOnly}
                     />
                   </div>
                 );
@@ -975,6 +976,17 @@ export default function TriangleAirFreightQuotationPage() {
                 </div>
               </div>
             </div>
+          </div>
+
+          <div style={{ marginBottom: 16 }}>
+            <p style={{
+              color: WICE_COLORS.text,
+              fontSize: 15,
+              lineHeight: 1.6,
+              fontFamily: FONT_FAMILY
+            }}>
+              Firstly, we really appreciate you so much for your inquiry. We would like to offer you our import rate as per the following details:
+            </p>
           </div>
 
           {/* Air Freight Charge Table */}

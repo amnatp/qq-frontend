@@ -239,6 +239,7 @@ export default function AirExportQuotationPage() {
   const [transportRows, setTransportRows] = useState([{ ...emptyTransportRow }]);
   const [othersRows, setOthersRows] = useState([{ ...emptyOthersRow }]);
   const [creditTermDays, setCreditTermDays] = useState(30);
+  const [fhlFwbAmount, setFhlFwbAmount] = useState("");
   const [signatureProposed, setSignatureProposed] = useState({ name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
   const [signatureApproved, setSignatureApproved] = useState({ name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
   const proposedTouchedRef = useRef({
@@ -422,6 +423,7 @@ export default function AirExportQuotationPage() {
         setTransportRows(data.transportCharge?.rows?.length ? data.transportCharge.rows : [{ ...emptyTransportRow }]);
         setOthersRows(data.othersCharge?.rows?.length ? data.othersCharge.rows : [{ ...emptyOthersRow }]);
         setCreditTermDays(data.creditTermDays ?? 30);
+        setFhlFwbAmount(data.airFreightRemarks?.fhlFwbAmount ?? "");
         setSignatureProposed(data.signatureProposed || { name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
         setSignatureApproved(data.signatureApproved || { name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
       } catch (err) {
@@ -586,6 +588,13 @@ export default function AirExportQuotationPage() {
       type: "AirExport",
       airHeader: header,
       airFreight: { rows: airFreightRowsNum },
+      airFreightRemarks: {
+        cancellationRemarkText: "***Any cancellation/ amend/ no show is subject to additional charges once booking is made***",
+        sscFscRemarkText: "- Above SSC & FSC is subject to change per Airline's announcement.",
+        fhlFwbCurrency: "THB",
+        fhlFwbAmount: fhlFwbAmount === "" ? undefined : Number(fhlFwbAmount),
+        fhlFwbPerText: "per HAWB.",
+      },
       localCharge: { rows: localChargeRowsNum },
       customsClearance: { rows: customsRowsNum },
       transportCharge: { rows: transportRowsNum },
@@ -837,8 +846,8 @@ export default function AirExportQuotationPage() {
                     <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>SSC</th>
                     <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>FSC</th>
                     <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Airline</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Eff. Rate</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Valid Rate</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Effective Date</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Valid Date</th>
                     <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Inquiry No</th>
                     <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Actions</th>
                   </tr>
@@ -972,6 +981,50 @@ export default function AirExportQuotationPage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+
+            {/* Air Freight Remarks */}
+            <div style={{
+              marginTop: 16,
+              padding: 16,
+              background: "#F8FBFF",
+              border: `1px solid ${WICE_COLORS.border}`,
+              borderRadius: 8,
+              fontSize: 14
+            }}>
+              <div style={{ fontWeight: 600, marginBottom: 8, color: WICE_COLORS.primary }}>
+                Remarks:
+              </div>
+              <div style={{ marginBottom: 4 }}>
+                ***Any cancellation/ amend/ no show is subject to additional charges once booking is made***
+              </div>
+              <div style={{ marginBottom: 8 }}>
+                - Above SSC & FSC is subject to change per Airline's announcement.
+              </div>
+              <div style={{ display: "flex", alignItems: "center" }}>
+                <span>- Rate subject to FHL / FWB:</span>
+                <span style={{ fontWeight: 600, margin: "0 4px 0 8px" }}>THB</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={fhlFwbAmount}
+                  onChange={(e) =>
+                    setFhlFwbAmount(normalizePositiveNumberInput(e.target.value))
+                  }
+                  style={{
+                    width: 80,
+                    padding: "4px 8px",
+                    border: `1px solid ${WICE_COLORS.border}`,
+                    borderRadius: 4,
+                    margin: "0 4px",
+                    fontSize: 14,
+                    background: "#FFF8E1",
+                    textAlign: "right",
+                  }}
+                />
+                <span>per HAWB.</span>
+              </div>
             </div>
           </div>
 
@@ -1500,6 +1553,24 @@ export default function AirExportQuotationPage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+
+            {/* Transport Charge Notes */}
+            <div style={{
+              marginTop: 16,
+              padding: 16,
+              background: "#F8FBFF",
+              border: `1px solid ${WICE_COLORS.border}`,
+              borderRadius: 8,
+              fontSize: 14
+            }}>
+              <div style={{ fontWeight: 600, marginBottom: 8, color: WICE_COLORS.primary }}>
+                If Any:
+              </div>
+              <div style={{ marginBottom: 4 }}>Chassis Detention</div>
+              <div>
+                *** Exclude any customs inspection, inspection for lift on/off and any additional charges if incurred which will be advised case by case or as per official receipt***
+              </div>
             </div>
           </div>
 

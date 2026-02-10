@@ -2391,15 +2391,6 @@ export default function SeaImportQuotationForm() {
                         borderBottom: `1px solid ${WICE_COLORS.border}`,
                       }}
                     >
-                      Remarks
-                    </th>
-                    <th
-                      style={{
-                        padding: "12px",
-                        textAlign: "left",
-                        borderBottom: `1px solid ${WICE_COLORS.border}`,
-                      }}
-                    >
                       Actions
                     </th>
                   </tr>
@@ -2875,28 +2866,6 @@ export default function SeaImportQuotationForm() {
                           }}
                         />
                       </td>
-                      <td style={{ padding: "8px" }}>
-                        <input
-                          value={row.remarks || ""}
-                          onChange={(e) =>
-                            updateCell(
-                              setOceanRows,
-                              i,
-                              "remarks",
-                              e.target.value,
-                            )
-                          }
-                          style={{
-                            width: "100%",
-                            padding: "6px 8px",
-                            border: `1px solid ${WICE_COLORS.border}`,
-                            borderRadius: 4,
-                            fontSize: 13,
-                            background: "#fff",
-                          }}
-                          placeholder="Remarks"
-                        />
-                      </td>
                       <td style={{ padding: "8px", textAlign: "center" }}>
                         <button
                           type="button"
@@ -3024,7 +2993,7 @@ export default function SeaImportQuotationForm() {
             >
               <table
                 style={{
-                  minWidth: 950,
+                  minWidth: 1200,
                   width: "100%",
                   borderCollapse: "collapse",
                 }}
@@ -3054,6 +3023,10 @@ export default function SeaImportQuotationForm() {
                     <th style={{ padding: "12px", textAlign: "left" }}>40'</th>
                     <th style={{ padding: "12px", textAlign: "left" }}>45'</th>
                     <th style={{ padding: "12px", textAlign: "left" }}>LCL</th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Container Type
+                    </th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>Unit</th>
                     <th style={{ padding: "12px", textAlign: "left" }}>
                       Remarks
                     </th>
@@ -3225,6 +3198,62 @@ export default function SeaImportQuotationForm() {
                             background: "#fff",
                           }}
                         />
+                      </td>
+                      <td style={{ padding: "8px" }}>
+                        <select
+                          value={row.containerType}
+                          onChange={(e) =>
+                            updateCell(
+                              setLocalRows,
+                              i,
+                              "containerType",
+                              e.target.value,
+                            )
+                          }
+                          style={{
+                            width: "100%",
+                            padding: "6px 8px",
+                            border: `1px solid ${WICE_COLORS.border}`,
+                            borderRadius: 4,
+                            fontSize: 13,
+                            background: "#fff",
+                          }}
+                        >
+                          <option value=""></option>
+                          {CONTAINER_TYPE_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td style={{ padding: "8px" }}>
+                        <select
+                          value={row.unit}
+                          onChange={(e) =>
+                            updateCell(
+                              setLocalRows,
+                              i,
+                              "unit",
+                              e.target.value,
+                            )
+                          }
+                          style={{
+                            width: "100%",
+                            padding: "6px 8px",
+                            border: `1px solid ${WICE_COLORS.border}`,
+                            borderRadius: 4,
+                            fontSize: 13,
+                            background: "#fff",
+                          }}
+                        >
+                          <option value=""></option>
+                          {UNIT_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
