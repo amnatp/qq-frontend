@@ -228,6 +228,10 @@ const CURRENCIES = [
 const FONT_FAMILY = 'Inter, "Segoe UI", Arial, sans-serif';
 const CONTAINER_TYPE_OPTIONS = ["DC", "DG", "HC", "RF", "OT"];
 const UNIT_OPTIONS = ["Per Container", "Per CBM", "Per Shipment", "Per Set"];
+const CHARGE_CODE_DATALIST_ID = "charge-code-options";
+const CHARGE_CODE_API_URL =
+  "https://masterdata-api.azurewebsites.net/api/chargecodes/freight";
+const CHARGE_CODE_API_KEY = "7mK9pL3xR8wQ2vN6fJ4hT1yB5zC0aE8dG7sU9iO6mP3";
 
 export default function TriangleAirFreightQuotationPage() {
   const [header, setHeader] = useState(defaultHeader);
@@ -250,6 +254,10 @@ export default function TriangleAirFreightQuotationPage() {
   const approvedTouchedRef = useRef(false);
   const airportCacheRef = useRef(new Map());
   const airportInflightRef = useRef(new Map());
+  const [chargeCodeOptions, setChargeCodeOptions] = useState([]);
+  const chargeCodeQueryRef = useRef("");
+  const chargeCodeCacheRef = useRef(new Map());
+  const chargeCodeInflightRef = useRef(new Map());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -381,6 +389,128 @@ export default function TriangleAirFreightQuotationPage() {
         idx === rowIndex ? { ...row, finalDestination: label } : row,
       ),
     );
+  }
+
+  function updateRowField(setter, rowIndex, field, value) {
+    setter((rows) =>
+      rows.map((row, idx) =>
+        idx === rowIndex ? { ...row, [field]: value } : row,
+      ),
+    );
+  }
+
+  function normalizeChargeCodeQuery(value) {
+    return String(value || "").trim().toUpperCase();
+  }
+
+  function filterChargeCodeList(list, query) {
+    const normalized = normalizeChargeCodeQuery(query);
+    if (!normalized) return [];
+    return list.filter((item) =>
+      String(item?.itemCode || "")
+        .toUpperCase()
+        .startsWith(normalized),
+    );
+  }
+
+  async function loadChargeCodeOptions(value) {
+    const query = normalizeChargeCodeQuery(value);
+    chargeCodeQueryRef.current = query;
+    if (!query || query.length < 2) {
+      setChargeCodeOptions([]);
+      return [];
+    }
+    if (chargeCodeCacheRef.current.has(query)) {
+      const cached = chargeCodeCacheRef.current.get(query);
+      setChargeCodeOptions(cached);
+      return cached;
+    }
+    if (chargeCodeCacheRef.current.has("*")) {
+      const fullList = chargeCodeCacheRef.current.get("*");
+      const filtered = filterChargeCodeList(fullList, query);
+      chargeCodeCacheRef.current.set(query, filtered);
+      setChargeCodeOptions(filtered);
+      return filtered;
+    }
+    if (chargeCodeInflightRef.current.has(query)) {
+      const inflight = chargeCodeInflightRef.current.get(query);
+      const list = await inflight;
+      if (chargeCodeQueryRef.current === query) {
+        setChargeCodeOptions(list);
+      }
+      return list;
+    }
+    const request = (async () => {
+      try {
+        const res = await fetch(CHARGE_CODE_API_URL, {
+          headers: { "X-Api-Key": CHARGE_CODE_API_KEY },
+        });
+        if (!res.ok) return [];
+        const data = await res.json();
+        const list = Array.isArray(data) ? data : [];
+        chargeCodeCacheRef.current.set("*", list);
+        return filterChargeCodeList(list, query);
+      } catch {
+        return [];
+      } finally {
+        chargeCodeInflightRef.current.delete(query);
+      }
+    })();
+    chargeCodeInflightRef.current.set(query, request);
+    const filtered = await request;
+    chargeCodeCacheRef.current.set(query, filtered);
+    if (chargeCodeQueryRef.current === query) {
+      setChargeCodeOptions(filtered);
+    }
+    return filtered;
+  }
+
+  function findChargeCodeByCode(code, options = chargeCodeOptions) {
+    const normalized = normalizeChargeCodeQuery(code);
+    if (!normalized) return null;
+    return (
+      options.find(
+        (item) =>
+          String(item?.itemCode || "").toUpperCase() === normalized,
+      ) || null
+    );
+  }
+
+  function handleChargeCodeInputChange(
+    setter,
+    rowIndex,
+    codeField,
+    nameField,
+    value,
+  ) {
+    const normalized = normalizeChargeCodeQuery(value);
+    updateRowField(setter, rowIndex, codeField, normalized);
+    void loadChargeCodeOptions(normalized);
+    const match = findChargeCodeByCode(normalized);
+    if (match?.itemDescription) {
+      updateRowField(setter, rowIndex, nameField, match.itemDescription);
+    }
+  }
+
+  async function handleChargeCodeBlur(
+    setter,
+    rowIndex,
+    codeField,
+    nameField,
+    value,
+  ) {
+    const normalized = normalizeChargeCodeQuery(value);
+    if (!normalized) return;
+    let match = findChargeCodeByCode(normalized);
+    if (!match) {
+      const list = await loadChargeCodeOptions(normalized);
+      match = findChargeCodeByCode(normalized, list);
+    }
+    if (!match) return;
+    updateRowField(setter, rowIndex, codeField, match.itemCode || normalized);
+    if (match.itemDescription) {
+      updateRowField(setter, rowIndex, nameField, match.itemDescription);
+    }
   }
 
   useEffect(() => {
@@ -739,6 +869,15 @@ export default function TriangleAirFreightQuotationPage() {
         >
           {isEdit ? "Edit Air Triangle Quotation" : "Air Triangle Quotation Form"}
         </h1>
+        <datalist id={CHARGE_CODE_DATALIST_ID}>
+          {chargeCodeOptions.map((item) => (
+            <option
+              key={`${item.itemCode || "code"}-${item.itemDescription || ""}`}
+              value={item.itemCode || ""}
+              label={item.itemDescription || ""}
+            />
+          ))}
+        </datalist>
 
         {error && (
           <div style={{
@@ -1304,7 +1443,38 @@ export default function TriangleAirFreightQuotationPage() {
                     }}>
                       {Object.keys(emptyLocalChargeRow).map((field) => (
                         <td key={field} style={{ padding: "8px" }}>
-                          {field === "currency" ? (
+                          {field === "code" ? (
+                            <input
+                              list={CHARGE_CODE_DATALIST_ID}
+                              value={row[field] || ""}
+                              onChange={(e) =>
+                                handleChargeCodeInputChange(
+                                  setLocalChargeRows,
+                                  i,
+                                  "code",
+                                  "name",
+                                  e.target.value,
+                                )
+                              }
+                              onBlur={(e) =>
+                                handleChargeCodeBlur(
+                                  setLocalChargeRows,
+                                  i,
+                                  "code",
+                                  "name",
+                                  e.target.value,
+                                )
+                              }
+                              style={{
+                                width: "100%",
+                                padding: "6px 8px",
+                                border: `1px solid ${WICE_COLORS.border}`,
+                                borderRadius: 4,
+                                fontSize: 13,
+                                background: "#fff",
+                              }}
+                            />
+                          ) : field === "currency" ? (
                             <select
                               value={row[field]}
                               onChange={e =>
@@ -1456,7 +1626,38 @@ export default function TriangleAirFreightQuotationPage() {
                     }}>
                       {Object.keys(emptyCustomsRow).map((field) => (
                         <td key={field} style={{ padding: "8px" }}>
-                          {field === "currency" ? (
+                          {field === "code" ? (
+                            <input
+                              list={CHARGE_CODE_DATALIST_ID}
+                              value={row[field] || ""}
+                              onChange={(e) =>
+                                handleChargeCodeInputChange(
+                                  setCustomsRows,
+                                  i,
+                                  "code",
+                                  "name",
+                                  e.target.value,
+                                )
+                              }
+                              onBlur={(e) =>
+                                handleChargeCodeBlur(
+                                  setCustomsRows,
+                                  i,
+                                  "code",
+                                  "name",
+                                  e.target.value,
+                                )
+                              }
+                              style={{
+                                width: "100%",
+                                padding: "6px 8px",
+                                border: `1px solid ${WICE_COLORS.border}`,
+                                borderRadius: 4,
+                                fontSize: 13,
+                                background: "#fff",
+                              }}
+                            />
+                          ) : field === "currency" ? (
                             <select
                               value={row[field]}
                               onChange={e => updateRow(customsRows, setCustomsRows, i, field, e.target.value)}
@@ -1622,7 +1823,38 @@ export default function TriangleAirFreightQuotationPage() {
                         ].includes(field);
                         return (
                           <td key={field} style={{ padding: "8px" }}>
-                            {field === "currency" ? (
+                            {field === "code" ? (
+                              <input
+                                list={CHARGE_CODE_DATALIST_ID}
+                                value={row[field] || ""}
+                                onChange={(e) =>
+                                  handleChargeCodeInputChange(
+                                    setTransportRows,
+                                    i,
+                                    "code",
+                                    "name",
+                                    e.target.value,
+                                  )
+                                }
+                                onBlur={(e) =>
+                                  handleChargeCodeBlur(
+                                    setTransportRows,
+                                    i,
+                                    "code",
+                                    "name",
+                                    e.target.value,
+                                  )
+                                }
+                                style={{
+                                  width: "100%",
+                                  padding: "6px 8px",
+                                  border: `1px solid ${WICE_COLORS.border}`,
+                                  borderRadius: 4,
+                                  fontSize: 13,
+                                  background: "#fff",
+                                }}
+                              />
+                            ) : field === "currency" ? (
                               <select
                                 value={row[field]}
                                 onChange={(e) =>
@@ -1852,7 +2084,38 @@ export default function TriangleAirFreightQuotationPage() {
                     }}>
                       {Object.keys(emptyOthersRow).map((field) => (
                         <td key={field} style={{ padding: "8px" }}>
-                          {field === "currency" ? (
+                          {field === "code" ? (
+                            <input
+                              list={CHARGE_CODE_DATALIST_ID}
+                              value={row[field] || ""}
+                              onChange={(e) =>
+                                handleChargeCodeInputChange(
+                                  setOthersRows,
+                                  i,
+                                  "code",
+                                  "name",
+                                  e.target.value,
+                                )
+                              }
+                              onBlur={(e) =>
+                                handleChargeCodeBlur(
+                                  setOthersRows,
+                                  i,
+                                  "code",
+                                  "name",
+                                  e.target.value,
+                                )
+                              }
+                              style={{
+                                width: "100%",
+                                padding: "6px 8px",
+                                border: `1px solid ${WICE_COLORS.border}`,
+                                borderRadius: 4,
+                                fontSize: 13,
+                                background: "#fff",
+                              }}
+                            />
+                          ) : field === "currency" ? (
                             <select
                               value={row[field]}
                               onChange={e => updateRow(othersRows, setOthersRows, i, field, e.target.value)}
