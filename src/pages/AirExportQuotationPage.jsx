@@ -247,6 +247,7 @@ export default function AirExportQuotationPage() {
   const [fhlFwbAmount, setFhlFwbAmount] = useState("");
   const [signatureProposed, setSignatureProposed] = useState({ name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
   const [signatureApproved, setSignatureApproved] = useState({ name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
+  const [isSales, setIsSales] = useState(false);
   const proposedTouchedRef = useRef({
     name: false,
     company: false,
@@ -271,6 +272,25 @@ export default function AirExportQuotationPage() {
   const { id } = useParams();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadRole = async () => {
+      try {
+        const token = getToken();
+        if (!token) return;
+        const profile = await getProfile(token);
+        if (cancelled) return;
+        setIsSales(profile?.userRole === "Sales");
+      } catch {
+        // ignore role fetch failures
+      }
+    };
+    loadRole();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function normalizeDateInput(value) {
     if (!value) return "";
@@ -1017,7 +1037,12 @@ export default function AirExportQuotationPage() {
             }}>
               Quotation Details
             </h3>
-            <QuotationHeader header={header} setHeader={setHeader} isEdit={isEdit} />
+            <QuotationHeader
+              header={header}
+              setHeader={setHeader}
+              isEdit={isEdit}
+              isSales={isSales}
+            />
           </div>
 
           {/* Air Freight Charge Table */}

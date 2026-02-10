@@ -245,6 +245,7 @@ export default function TriangleAirFreightQuotationPage() {
   const [creditTermDays, setCreditTermDays] = useState(30);
   const [signatureProposed, setSignatureProposed] = useState({ name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
   const [signatureApproved, setSignatureApproved] = useState({ name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
+  const [isSales, setIsSales] = useState(false);
   const proposedTouchedRef = useRef({
     name: false,
     company: false,
@@ -269,6 +270,25 @@ export default function TriangleAirFreightQuotationPage() {
   const { id } = useParams();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadRole = async () => {
+      try {
+        const token = getToken();
+        if (!token) return;
+        const profile = await getProfile(token);
+        if (cancelled) return;
+        setIsSales(profile?.userRole === "Sales");
+      } catch {
+        // ignore role fetch failures
+      }
+    };
+    loadRole();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function normalizeDateInput(value) {
     if (!value) return "";
@@ -1055,7 +1075,7 @@ export default function TriangleAirFreightQuotationPage() {
                   ["Shipment Type", "shipmentType"],
                 ].map(([label, key, type]) => {
                   const isAutoField = ["dateOfIssue", "timeOfIssue", "quotationNo"].includes(key);
-                  const isReadOnly = isAutoField || key === "quotationStatus";
+                  const isReadOnly = isAutoField;
                   return (
                   <div key={key} style={{ marginBottom: 12 }}>
                     <label style={{
@@ -1067,21 +1087,90 @@ export default function TriangleAirFreightQuotationPage() {
                     }}>
                       {label}
                     </label>
-                    <input
-                      type={type || "text"}
-                      value={header[key]}
-                      onChange={e => setHeader({ ...header, [key]: e.target.value })}
-                      style={{
-                        width: "100%",
-                        padding: "8px 12px",
-                        border: `1px solid ${WICE_COLORS.border}`,
-                        borderRadius: 6,
-                        fontSize: 14,
-                        transition: "all 0.2s",
-                        background: isReadOnly ? "#F5F7FA" : "#fff"
-                      }}
-                      readOnly={isReadOnly}
-                    />
+                    {key === "quotationStatus" ? (
+                      <select
+                        value={header[key] || "Pending"}
+                        onChange={e => setHeader({ ...header, [key]: e.target.value })}
+                        disabled={isSales}
+                        style={{
+                          width: "100%",
+                          padding: "8px 12px",
+                          border: `1px solid ${WICE_COLORS.border}`,
+                          borderRadius: 6,
+                          fontSize: 14,
+                          transition: "all 0.2s",
+                          background: isSales ? "#F5F7FA" : "#fff"
+                        }}
+                      >
+                        <option value="Pending">Pending</option>
+                        <option value="Postponed">Postponed</option>
+                        <option value="Cancelled">Cancelled</option>
+                        <option value="Won">Won</option>
+                        <option value="Lost">Lost</option>
+                      </select>
+                    ) : key === "incoterm" ? (
+                      <select
+                        value={header[key] || ""}
+                        onChange={e => setHeader({ ...header, [key]: e.target.value })}
+                        style={{
+                          width: "100%",
+                          padding: "8px 12px",
+                          border: `1px solid ${WICE_COLORS.border}`,
+                          borderRadius: 6,
+                          fontSize: 14,
+                          transition: "all 0.2s",
+                          background: "#fff"
+                        }}
+                      >
+                        <option value="">Select</option>
+                        <option value="EXW">EXW</option>
+                        <option value="FCA">FCA</option>
+                        <option value="FAS">FAS</option>
+                        <option value="FOB">FOB</option>
+                        <option value="CFR">CFR</option>
+                        <option value="CIF">CIF</option>
+                        <option value="CPT">CPT</option>
+                        <option value="CIP">CIP</option>
+                        <option value="DAP">DAP</option>
+                        <option value="DPU">DPU</option>
+                        <option value="DDP">DDP</option>
+                      </select>
+                    ) : key === "shipmentType" ? (
+                      <select
+                        value={header[key] || ""}
+                        onChange={e => setHeader({ ...header, [key]: e.target.value })}
+                        style={{
+                          width: "100%",
+                          padding: "8px 12px",
+                          border: `1px solid ${WICE_COLORS.border}`,
+                          borderRadius: 6,
+                          fontSize: 14,
+                          transition: "all 0.2s",
+                          background: "#fff"
+                        }}
+                      >
+                        <option value="">Select</option>
+                        <option value="FCL">FCL</option>
+                        <option value="LCL">LCL</option>
+                        <option value="HA">HA</option>
+                      </select>
+                    ) : (
+                      <input
+                        type={type || "text"}
+                        value={header[key]}
+                        onChange={e => setHeader({ ...header, [key]: e.target.value })}
+                        style={{
+                          width: "100%",
+                          padding: "8px 12px",
+                          border: `1px solid ${WICE_COLORS.border}`,
+                          borderRadius: 6,
+                          fontSize: 14,
+                          transition: "all 0.2s",
+                          background: isReadOnly ? "#F5F7FA" : "#fff"
+                        }}
+                        readOnly={isReadOnly}
+                      />
+                    )}
                   </div>
                 );
                 })}

@@ -1,6 +1,11 @@
 import React from "react";
 
-export default function QuotationHeader({ header, setHeader, isEdit = false }) {
+export default function QuotationHeader({
+  header,
+  setHeader,
+  isEdit = false,
+  isSales = false,
+}) {
   function handleChange(e) {
     const { name, value } = e.target;
     setHeader(prev => ({ ...prev, [name]: value }));
@@ -59,7 +64,19 @@ export default function QuotationHeader({ header, setHeader, isEdit = false }) {
             <label className="font-semibold">Sub-quotation No.</label>
             <input name="subQuotationNo" value={header.subQuotationNo || ""} readOnly className="w-full px-2 py-1 border border-blue-300 rounded bg-gray-100" />
             <label className="font-semibold">Quotation Status</label>
-            <input name="quotationStatus" value={header.quotationStatus || ""} readOnly className="w-full px-2 py-1 border border-blue-300 rounded bg-gray-100" />
+            <select
+              name="quotationStatus"
+              value={header.quotationStatus || "Pending"}
+              onChange={handleChange}
+              disabled={isSales}
+              className={`w-full px-2 py-1 border border-blue-300 rounded ${isSales ? "bg-gray-100" : ""}`}
+            >
+              <option value="Pending">Pending</option>
+              <option value="Postponed">Postponed</option>
+              <option value="Cancelled">Cancelled</option>
+              <option value="Won">Won</option>
+              <option value="Lost">Lost</option>
+            </select>
           </div>
           <div className="border-t border-blue-200 my-2"></div>
           <div className="grid grid-cols-2 gap-x-4 gap-y-2">
