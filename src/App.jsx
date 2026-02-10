@@ -236,7 +236,10 @@ function MainLayout() {
             }}
           >
             <Routes>
-              <Route path="/" element={<Home name={user?.name || "User"} />} />
+              <Route
+                path="/"
+                element={<Home name={user?.name || "User"} userRole={user?.userRole || ""} />}
+              />
               <Route
                 path="/profile"
                 element={<Profile onLogout={() => handleMenuClick("logout")} />}

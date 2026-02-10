@@ -43,7 +43,7 @@ const API_CONFIG = {
 //   return localStorage.getItem("token");
 // };
 
-export default function Home({ name }) {
+export default function Home({ name, userRole = "" }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [counts, setCounts] = useState({
@@ -152,13 +152,24 @@ export default function Home({ name }) {
     return () => clearInterval(interval);
   }, []);
 
+  const normalizedRole = (userRole || "").trim();
+  const isSales = normalizedRole === "Sales";
+  const managerRoles = new Set(["SalesManager", "MarketingManager", "SeniorManager", "GeneralManager"]);
+  const isManager = managerRoles.has(normalizedRole);
+  const isSuperAdmin = normalizedRole === "SuperAdmin";
+  const dashboardTitle = isSuperAdmin
+    ? "All Quotations"
+    : isManager
+      ? "Your Team Quotations"
+      : "Your Quotations";
+
   const cards = [
     {
       key: "seaExport",
       label: "Sea Export",
       count: counts.seaExport,
       icon: <ContainerOutlined style={{ fontSize: 28 }} />,
-      route: "/sea-export-list",
+      route: isSales || isManager || isSuperAdmin ? "/quotations" : "/sea-export-list",
       color: "#3B82F6",
       gradient: "linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%)",
     },
@@ -167,7 +178,7 @@ export default function Home({ name }) {
       label: "Sea Import",
       count: counts.seaImport,
       icon: <CarOutlined style={{ fontSize: 28 }} />,
-      route: "/sea-import-list",
+      route: isSales || isManager || isSuperAdmin ? "/quotations" : "/sea-import-list",
       color: "#2563EB",
       gradient: "linear-gradient(135deg, #2563EB 0%, #1E40AF 100%)",
     },
@@ -176,7 +187,7 @@ export default function Home({ name }) {
       label: "Sea Triangle",
       count: counts.seaTriangle,
       icon: <GlobalOutlined style={{ fontSize: 28 }} />,
-      route: "/sea-triangle-list",
+      route: isSales || isManager || isSuperAdmin ? "/quotations" : "/sea-triangle-list",
       color: "#1D4ED8",
       gradient: "linear-gradient(135deg, #1D4ED8 0%, #1E3A8A 100%)",
     },
@@ -185,7 +196,7 @@ export default function Home({ name }) {
       label: "Air Export",
       count: counts.airExport,
       icon: <RocketOutlined style={{ fontSize: 28 }} />,
-      route: "/air-export-list",
+      route: isSales || isManager || isSuperAdmin ? "/quotations" : "/air-export-list",
       color: "#10B981",
       gradient: "linear-gradient(135deg, #10B981 0%, #059669 100%)",
     },
@@ -194,7 +205,7 @@ export default function Home({ name }) {
       label: "Air Import",
       count: counts.airImport,
       icon: <CloudOutlined style={{ fontSize: 28 }} />,
-      route: "/air-import-list",
+      route: isSales || isManager || isSuperAdmin ? "/quotations" : "/air-import-list",
       color: "#059669",
       gradient: "linear-gradient(135deg, #059669 0%, #047857 100%)",
     },
@@ -203,7 +214,7 @@ export default function Home({ name }) {
       label: "Air Triangle",
       count: counts.airTriangle,
       icon: <ThunderboltOutlined style={{ fontSize: 28 }} />,
-      route: "/air-triangle-list",
+      route: isSales || isManager || isSuperAdmin ? "/quotations" : "/air-triangle-list",
       color: "#7C3AED",
       gradient: "linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%)",
     },
@@ -310,7 +321,7 @@ export default function Home({ name }) {
               fontSize: "22px",
             }}
           >
-            Your Quotations
+            {dashboardTitle}
           </Title>
           <Text
             style={{
