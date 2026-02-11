@@ -238,7 +238,13 @@ function MainLayout() {
             <Routes>
               <Route
                 path="/"
-                element={<Home name={user?.name || "User"} userRole={user?.userRole || ""} />}
+                element={
+                  <Home
+                    name={user?.name || "User"}
+                    userRole={user?.userRole || ""}
+                    userTeam={user?.userTeam || ""}
+                  />
+                }
               />
               <Route
                 path="/profile"

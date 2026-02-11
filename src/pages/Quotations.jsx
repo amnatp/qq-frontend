@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import QuotationCard from "../components/QuotationCard";
 import { getToken } from "../auth";
 import { getProfile, listUsers } from "../api";
+import { isSuperAdminTeam } from "../utils/access";
 
 export default function Quotations() {
   const [quotations, setQuotations] = useState([]);
@@ -22,7 +23,7 @@ export default function Quotations() {
   const teamManagerRoles = ["SalesManager", "SeniorManager", "GeneralManager"];
   const globalRoles = ["MarketingManager", "SuperAdmin"];
   const isTeamManager = teamManagerRoles.includes(role);
-  const isGlobal = globalRoles.includes(role);
+  const isGlobal = globalRoles.includes(role) || isSuperAdminTeam(profile?.userTeam);
   const managerTeam = profile?.userTeam || "";
   const statusOptions = [
     "ALL",
@@ -38,7 +39,20 @@ export default function Quotations() {
     "Rejected",
   ];
   const teamOptions = useMemo(
-    () => ["BD", "BE-IN", "SALES FORCE 1", "VICTORY", "MARKETING", "OTHER", "SUPER ADMIN"],
+    () => [
+      "BD",
+      "BE-IN",
+      "SALES FORCE 1",
+      "VICTORY",
+      "Oveaseas",
+      "Transport",
+      "Procurement",
+      "Sales-Co",
+      "DataAnalysis",
+      "MARKETING",
+      "OTHER",
+      "SUPER ADMIN",
+    ],
     []
   );
 
