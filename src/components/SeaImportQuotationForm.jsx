@@ -1241,13 +1241,19 @@ export default function SeaImportQuotationForm() {
           })}
         </datalist>
         <datalist id={CHARGE_CODE_DATALIST_ID}>
-          {chargeCodeOptions.map((item) => (
-            <option
-              key={`${item.itemCode || "code"}-${item.itemDescription || ""}`}
-              value={item.itemCode || ""}
-              label={item.itemDescription || ""}
-            />
-          ))}
+          {chargeCodeOptions.map((item) => {
+            const code = String(item?.itemCode || "").trim();
+            if (!code) return null;
+            const description = String(item?.itemDescription || "").trim();
+            const label = description ? `${code} - ${description}` : code;
+            return (
+              <option
+                key={`${code}-${description}`}
+                value={code}
+                label={label}
+              />
+            );
+          })}
         </datalist>
 
         {fail && (
