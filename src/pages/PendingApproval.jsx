@@ -243,7 +243,7 @@ export default function PendingApproval() {
                     {q.quotationNo || "-"}
                   </div>
                   <div className="text-xs text-slate-500 mt-1">
-                    Sub: {q.subQuotationNo || "-"}
+                    Revision: {q.subQuotationNo || "-"}
                   </div>
                 </div>
                 <span

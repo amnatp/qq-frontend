@@ -90,7 +90,7 @@ export default function AirTriangleQuotationView({ quotation, onDownload }) {
           items={[
             { label: "Time of Issue", value: header.timeOfIssue },
             { label: "Quotation No", value: header.quotationNo },
-            { label: "Sub Quotation No", value: header.subQuotationNo },
+            { label: "Revision No.", value: header.subQuotationNo },
             { label: "Status", value: header.quotationStatus },
             { label: "Effective", value: header.quotationEffective },
             { label: "Valid", value: header.quotationValid },

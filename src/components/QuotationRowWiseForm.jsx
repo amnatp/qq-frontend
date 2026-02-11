@@ -387,6 +387,7 @@ export default function SeaExportQuotationForm() {
           setImportHeader((h) => ({
             ...h,
             quotationNo: h.quotationNo || result.quotationNo,
+            subQuotationNo: h.subQuotationNo || result.quotationNo,
           }));
         }
       } catch {
@@ -1041,7 +1042,15 @@ export default function SeaExportQuotationForm() {
     setSuccess("");
     setFail("");
 
-    const headerErrs = validateHeader(importHeader);
+    const headerForSubmit = isEdit
+      ? {
+          ...importHeader,
+          quotationStatus: "Pending",
+          rejectionReason: "",
+        }
+      : importHeader;
+
+    const headerErrs = validateHeader(headerForSubmit);
     setErrors(headerErrs);
     if (Object.keys(headerErrs).length > 0) {
       setLoading(false);
@@ -1052,7 +1061,7 @@ export default function SeaExportQuotationForm() {
     // Compose payload for backend
     const payload = {
       type: "SeaExport",
-      importHeader,
+      importHeader: headerForSubmit,
       oceanFreight: {
         rows: oceanRows.map((row) => ({
           ...row,
@@ -1510,23 +1519,18 @@ export default function SeaExportQuotationForm() {
                       marginBottom: 4,
                     }}
                   >
-                    Sub Quotation No *
+                    Revision No. *
                   </label>
                   <input
                     value={importHeader.subQuotationNo}
-                    onChange={(e) =>
-                      setImportHeader((h) => ({
-                        ...h,
-                        subQuotationNo: e.target.value,
-                      }))
-                    }
+                    readOnly
                     style={{
                       width: "100%",
                       padding: "8px 12px",
                       border: `1px solid ${WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff",
+                      background: "#F5F7FA",
                     }}
                   />
                   {errors.subQuotationNo && (

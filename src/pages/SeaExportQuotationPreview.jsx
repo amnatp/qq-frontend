@@ -144,7 +144,7 @@ export default function SeaExportQuotationPreview() {
       <div className="header-grid">
         <div className="header-label">Quotation No.</div>
         <div className="header-value">{val(h.quotationNo || data.quotationNo)}</div>
-        <div className="header-label">Sub Quotation No.</div>
+        <div className="header-label">Revision No.</div>
         <div className="header-value">{val(h.subQuotationNo)}</div>
         <div className="header-label">Status</div>
         <div className="header-value">{val(h.quotationStatus)}</div>

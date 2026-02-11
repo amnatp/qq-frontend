@@ -880,9 +880,16 @@ export default function AirExportQuotationPage() {
       ...row,
       chargeRate: row.chargeRate === "" ? undefined : Number(row.chargeRate),
     }));
+    const headerForSubmit = isEdit
+      ? {
+          ...header,
+          quotationStatus: "Pending",
+          rejectionReason: "",
+        }
+      : header;
     const payload = {
       type: "AirExport",
-      airHeader: header,
+      airHeader: headerForSubmit,
       airFreight: { rows: airFreightRowsNum },
       airFreightRemarks: {
         cancellationRemarkText: "***Any cancellation/ amend/ no show is subject to additional charges once booking is made***",

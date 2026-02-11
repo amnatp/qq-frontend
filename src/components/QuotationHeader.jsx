@@ -37,7 +37,7 @@ export default function QuotationHeader({
         dateOfIssue: prev.dateOfIssue || dateOfIssue,
         timeOfIssue: prev.timeOfIssue || timeOfIssue,
         quotationNo: prev.quotationNo || quotationNo || "",
-        subQuotationNo: prev.subQuotationNo || "",
+        subQuotationNo: prev.subQuotationNo || quotationNo || "",
         quotationStatus: prev.quotationStatus || "Pending",
       }));
     };
@@ -61,7 +61,7 @@ export default function QuotationHeader({
             <input name="timeOfIssue" value={header.timeOfIssue || ""} readOnly className="w-full px-2 py-1 border border-blue-300 rounded bg-gray-100" />
             <label className="font-semibold">Quotation No.</label>
             <input name="quotationNo" value={header.quotationNo || ""} readOnly className="w-full px-2 py-1 border border-blue-300 rounded bg-gray-100" />
-            <label className="font-semibold">Sub-quotation No.</label>
+            <label className="font-semibold">Revision No.</label>
             <input name="subQuotationNo" value={header.subQuotationNo || ""} readOnly className="w-full px-2 py-1 border border-blue-300 rounded bg-gray-100" />
             <label className="font-semibold">Quotation Status</label>
             <select

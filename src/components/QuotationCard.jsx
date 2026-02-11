@@ -95,7 +95,6 @@ export default function QuotationCard({ quotation, userRole, userId }) {
   const meta = TYPE_META[normalizedType];
   const canEdit =
     userRole === "Sales" &&
-    status === "Revision Required" &&
     owner &&
     userId &&
     String(owner) === String(userId);
@@ -106,7 +105,7 @@ export default function QuotationCard({ quotation, userRole, userId }) {
         <div>
           <div className="text-xs text-slate-500 tracking-wide uppercase">Quotation No.</div>
           <div className="text-lg font-bold text-slate-900">{quotationNo || "-"}</div>
-          <div className="text-xs text-slate-500 mt-1">Sub: {subQuotationNo || "-"}</div>
+          <div className="text-xs text-slate-500 mt-1">Revision: {subQuotationNo || "-"}</div>
         </div>
         <span className={`px-3 py-1 rounded-full text-xs font-semibold ${meta.pill}`}>
           {meta.label}

@@ -700,6 +700,7 @@ export default function TriangleAirFreightQuotationPage() {
           setHeader((h) => ({
             ...h,
             quotationNo: h.quotationNo || result.quotationNo,
+            subQuotationNo: h.subQuotationNo || result.quotationNo,
           }));
         }
       } catch {
@@ -908,9 +909,16 @@ export default function TriangleAirFreightQuotationPage() {
       ...row,
       chargeRate: row.chargeRate === "" ? undefined : Number(row.chargeRate),
     }));
+    const headerForSubmit = isEdit
+      ? {
+          ...header,
+          quotationStatus: "Pending",
+          rejectionReason: "",
+        }
+      : header;
     const payload = {
       type: "AirTriangle",
-      header,
+      header: headerForSubmit,
       airFreight: {
         rows: airFreightRowsNum,
         fhlFwbCurrency: "THB",
@@ -1137,14 +1145,14 @@ export default function TriangleAirFreightQuotationPage() {
                   ["Date of Issue (Quotation)", "dateOfIssue", "date"],
                   ["Time of Issue (Quotation)", "timeOfIssue", "time"],
                   ["Quotation No.", "quotationNo"],
-                  ["Sub-quotation No.", "subQuotationNo"],
+                  ["Revision No.", "subQuotationNo"],
                   ["Quotation Status", "quotationStatus"],
                   ["Incoterm", "incoterm"],
                   ["Quotation Effective", "quotationEffective", "date"],
                   ["Quotation Valid", "quotationValid", "date"],
                   ["Shipment Type", "shipmentType"],
                 ].map(([label, key, type]) => {
-                  const isAutoField = ["dateOfIssue", "timeOfIssue", "quotationNo"].includes(key);
+                  const isAutoField = ["dateOfIssue", "timeOfIssue", "quotationNo", "subQuotationNo"].includes(key);
                   const isReadOnly = isAutoField;
                   return (
                   <div key={key} style={{ marginBottom: 12 }}>

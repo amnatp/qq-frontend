@@ -23,7 +23,7 @@ export default function SeaTriangleQuotationView({ quotation, onDownload }) {
         <div className="col-span-4 font-semibold text-blue-900 mb-2">Quotation Basic Info</div>
         <div><span className="block text-xs font-semibold">Time of Issue</span><div>{header.timeOfIssue}</div></div>
         <div><span className="block text-xs font-semibold">Quotation No</span><div>{header.quotationNo}</div></div>
-        <div><span className="block text-xs font-semibold">Sub Quotation No</span><div>{header.subQuotationNo}</div></div>
+        <div><span className="block text-xs font-semibold">Revision No.</span><div>{header.subQuotationNo}</div></div>
         <div><span className="block text-xs font-semibold">Quotation Status</span><div>{header.quotationStatus}</div></div>
         <div><span className="block text-xs font-semibold">Quotation Effective</span><div>{header.quotationEffective}</div></div>
         <div><span className="block text-xs font-semibold">Quotation Valid</span><div>{header.quotationValid}</div></div>

@@ -29,8 +29,13 @@ export default function QuotationHeaderTriangle({ header = {}, setHeader, errors
         {errors.quotationNo && <span className="text-red-500 text-xs">{errors.quotationNo}</span>}
       </div>
       <div>
-        <label className="block text-xs font-semibold">Sub Quotation No *</label>
-        <input name="subQuotationNo" value={header.subQuotationNo || ""} onChange={e => setHeader(h => ({ ...h, subQuotationNo: e.target.value }))} className="border px-2 py-1 w-full" />
+        <label className="block text-xs font-semibold">Revision No. *</label>
+        <input
+          name="subQuotationNo"
+          value={header.subQuotationNo || ""}
+          readOnly
+          className="border px-2 py-1 w-full bg-gray-100 cursor-not-allowed"
+        />
         {errors.subQuotationNo && <span className="text-red-500 text-xs">{errors.subQuotationNo}</span>}
       </div>
       <div>

@@ -373,6 +373,7 @@ export default function SeaImportQuotationForm() {
           setImportHeader((h) => ({
             ...h,
             quotationNo: h.quotationNo || result.quotationNo,
+            subQuotationNo: h.subQuotationNo || result.quotationNo,
           }));
         }
       } catch {
@@ -1024,7 +1025,15 @@ export default function SeaImportQuotationForm() {
     setSuccess("");
     setFail("");
 
-    const headerErrs = validateHeader(importHeader);
+    const headerForSubmit = isEdit
+      ? {
+          ...importHeader,
+          quotationStatus: "Pending",
+          rejectionReason: "",
+        }
+      : importHeader;
+
+    const headerErrs = validateHeader(headerForSubmit);
     setErrors(headerErrs);
     if (Object.keys(headerErrs).length > 0) {
       setLoading(false);
@@ -1035,7 +1044,7 @@ export default function SeaImportQuotationForm() {
     // Compose payload for backend
     const payload = {
       type: "SeaImport",
-      importHeader,
+      importHeader: headerForSubmit,
       oceanFreight: {
         rows: oceanRows.map((row) => ({
           ...row,
@@ -1479,16 +1488,11 @@ export default function SeaImportQuotationForm() {
                       marginBottom: 4,
                     }}
                   >
-                    Sub Quotation No *
+                    Revision No. *
                   </label>
                   <input
                     value={importHeader.subQuotationNo}
-                    onChange={(e) =>
-                      setImportHeader((h) => ({
-                        ...h,
-                        subQuotationNo: e.target.value,
-                      }))
-                    }
+                    readOnly
                     data-field="subQuotationNo"
                     style={{
                       width: "100%",
@@ -1496,7 +1500,7 @@ export default function SeaImportQuotationForm() {
                       border: `1px solid ${errors.subQuotationNo ? WICE_COLORS.error : WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
-                      background: "#fff",
+                      background: "#F5F7FA",
                       boxShadow: errors.subQuotationNo ? "0 0 0 2px rgba(229, 57, 53, 0.15)" : "none",
                     }}
                   />
