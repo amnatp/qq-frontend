@@ -179,7 +179,7 @@ const CONTAINER_TYPE_OPTIONS = ["DC", "DG", "HC", "RF", "OT"];
 const UNIT_OPTIONS = ["Per Container", "Per CBM", "Per Shipment", "Per Set"];
 const CHARGE_CODE_DATALIST_ID = "charge-code-options";
 const CHARGE_CODE_API_URL =
-  "https://masterdata-api.azurewebsites.net/api/chargecodes/freight";
+  "https://masterdata-api.azurewebsites.net/api/chargecodes";
 const CHARGE_CODE_API_KEY = "7mK9pL3xR8wQ2vN6fJ4hT1yB5zC0aE8dG7sU9iO6mP3";
 const AIRPORT_DATALIST_ID = "airport-options";
 const AIRLINE_DATALIST_ID = "airline-options";
@@ -605,13 +605,6 @@ export default function AirImportQuotationPage() {
       setChargeCodeOptions(cached);
       return cached;
     }
-    if (chargeCodeCacheRef.current.has("*")) {
-      const fullList = chargeCodeCacheRef.current.get("*");
-      const filtered = filterChargeCodeList(fullList, query);
-      chargeCodeCacheRef.current.set(query, filtered);
-      setChargeCodeOptions(filtered);
-      return filtered;
-    }
     if (chargeCodeInflightRef.current.has(query)) {
       const inflight = chargeCodeInflightRef.current.get(query);
       const list = await inflight;
@@ -622,13 +615,15 @@ export default function AirImportQuotationPage() {
     }
     const request = (async () => {
       try {
-        const res = await fetch(CHARGE_CODE_API_URL, {
-          headers: { "X-Api-Key": CHARGE_CODE_API_KEY },
-        });
+        const res = await fetch(
+          `${CHARGE_CODE_API_URL}/${encodeURIComponent(query)}`,
+          {
+            headers: { "X-Api-Key": CHARGE_CODE_API_KEY },
+          },
+        );
         if (!res.ok) return [];
         const data = await res.json();
         const list = Array.isArray(data) ? data : [];
-        chargeCodeCacheRef.current.set("*", list);
         return filterChargeCodeList(list, query);
       } catch {
         return [];

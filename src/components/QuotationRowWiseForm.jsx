@@ -23,7 +23,7 @@ const LOCATION_API_URL = "https://masterdata-api.azurewebsites.net/api/locations
 const LOCATION_API_KEY = "7mK9pL3xR8wQ2vN6fJ4hT1yB5zC0aE8dG7sU9iO6mP3";
 const CHARGE_CODE_DATALIST_ID = "charge-code-options";
 const CHARGE_CODE_API_URL =
-  "https://masterdata-api.azurewebsites.net/api/chargecodes/freight";
+  "https://masterdata-api.azurewebsites.net/api/chargecodes";
 const CHARGE_CODE_API_KEY = "7mK9pL3xR8wQ2vN6fJ4hT1yB5zC0aE8dG7sU9iO6mP3";
 const PROPOSED_COMPANY = "WICE Logistics Public Company Limited";
 
@@ -899,13 +899,6 @@ export default function SeaExportQuotationForm() {
       setChargeCodeOptions(cached);
       return cached;
     }
-    if (chargeCodeCacheRef.current.has("*")) {
-      const fullList = chargeCodeCacheRef.current.get("*");
-      const filtered = filterChargeCodeList(fullList, query);
-      chargeCodeCacheRef.current.set(query, filtered);
-      setChargeCodeOptions(filtered);
-      return filtered;
-    }
     if (chargeCodeInflightRef.current.has(query)) {
       const inflight = chargeCodeInflightRef.current.get(query);
       const list = await inflight;
@@ -916,13 +909,15 @@ export default function SeaExportQuotationForm() {
     }
     const request = (async () => {
       try {
-        const res = await fetch(CHARGE_CODE_API_URL, {
-          headers: { "X-Api-Key": CHARGE_CODE_API_KEY },
-        });
+        const res = await fetch(
+          `${CHARGE_CODE_API_URL}/${encodeURIComponent(query)}`,
+          {
+            headers: { "X-Api-Key": CHARGE_CODE_API_KEY },
+          },
+        );
         if (!res.ok) return [];
         const data = await res.json();
         const list = Array.isArray(data) ? data : [];
-        chargeCodeCacheRef.current.set("*", list);
         return filterChargeCodeList(list, query);
       } catch {
         return [];
