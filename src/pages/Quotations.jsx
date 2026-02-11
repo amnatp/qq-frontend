@@ -14,6 +14,7 @@ export default function Quotations() {
     status: "ALL",
     fromDate: "",
     toDate: "",
+    dateField: "created",
     owner: "",
     userTeam: "",
   });
@@ -75,6 +76,7 @@ export default function Quotations() {
         if (filters.status && filters.status !== "ALL") params.set("status", filters.status);
         if (filters.fromDate) params.set("fromDate", filters.fromDate);
         if (filters.toDate) params.set("toDate", filters.toDate);
+        if (filters.dateField) params.set("dateField", filters.dateField);
         if (filters.owner) params.set("owner", filters.owner);
         if (isGlobal && filters.userTeam) params.set("userTeam", filters.userTeam);
         const url = `${API_URL}/api/quotations${params.toString() ? `?${params.toString()}` : ""}`;
@@ -127,10 +129,15 @@ export default function Quotations() {
       status: "ALL",
       fromDate: "",
       toDate: "",
+      dateField: "created",
       owner: "",
       userTeam: "",
     });
   };
+
+  const isEffectiveRange = filters.dateField === "effectiveValid";
+  const fromLabel = isEffectiveRange ? "Effective From" : "From Date";
+  const toLabel = isEffectiveRange ? "Valid To" : "To Date";
 
   if (loading) {
     return <div className="p-10 text-center text-slate-600">Loading quotations...</div>;
@@ -172,7 +179,18 @@ export default function Quotations() {
             </select>
           </div>
           <div>
-            <label className="text-xs uppercase text-slate-500">From Date</label>
+            <label className="text-xs uppercase text-slate-500">Date Type</label>
+            <select
+              value={filters.dateField}
+              onChange={(e) => setFilters((f) => ({ ...f, dateField: e.target.value }))}
+              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+            >
+              <option value="created">Created Date</option>
+              <option value="effectiveValid">Effective/Valid Range</option>
+            </select>
+          </div>
+          <div>
+            <label className="text-xs uppercase text-slate-500">{fromLabel}</label>
             <input
               type="date"
               value={filters.fromDate}
@@ -181,7 +199,7 @@ export default function Quotations() {
             />
           </div>
           <div>
-            <label className="text-xs uppercase text-slate-500">To Date</label>
+            <label className="text-xs uppercase text-slate-500">{toLabel}</label>
             <input
               type="date"
               value={filters.toDate}
