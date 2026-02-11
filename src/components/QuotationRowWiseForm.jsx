@@ -999,19 +999,20 @@ export default function SeaExportQuotationForm() {
     return isNaN(n) ? undefined : n;
   }
 
+  const HEADER_REQUIRED_FIELDS = [
+    "dateOfIssue",
+    "timeOfIssue",
+    // "subQuotationNo", // Now optional
+    "quotationStatus",
+    "quotationEffective",
+    "quotationValid",
+    "shipmentType",
+    "customerName",
+  ];
+
   function validateHeader(header) {
-    const required = [
-      "dateOfIssue",
-      "timeOfIssue",
-      // "subQuotationNo", // Now optional
-      "quotationStatus",
-      "quotationEffective",
-      "quotationValid",
-      "shipmentType",
-      "customerName",
-    ];
     const errs = {};
-    required.forEach((f) => {
+    HEADER_REQUIRED_FIELDS.forEach((f) => {
       if (
         !header[f] ||
         (typeof header[f] === "string" && header[f].trim() === "")
@@ -1020,6 +1021,18 @@ export default function SeaExportQuotationForm() {
       }
     });
     return errs;
+  }
+
+  function scrollToFirstError(errs) {
+    const firstField = HEADER_REQUIRED_FIELDS.find((field) => errs[field]);
+    if (!firstField) return;
+    const el = document.querySelector(`[data-field="${firstField}"]`);
+    if (el?.scrollIntoView) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    if (el?.focus) {
+      el.focus({ preventScroll: true });
+    }
   }
 
   async function handleSubmit(e) {
@@ -1032,6 +1045,7 @@ export default function SeaExportQuotationForm() {
     setErrors(headerErrs);
     if (Object.keys(headerErrs).length > 0) {
       setLoading(false);
+      requestAnimationFrame(() => scrollToFirstError(headerErrs));
       return;
     }
 
@@ -1379,14 +1393,16 @@ export default function SeaExportQuotationForm() {
                     type="date"
                     value={importHeader.dateOfIssue}
                     readOnly
+                    data-field="dateOfIssue"
                     style={{
                       width: "100%",
                       padding: "8px 12px",
-                      border: `1px solid ${WICE_COLORS.border}`,
+                      border: `1px solid ${errors.dateOfIssue ? WICE_COLORS.error : WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
                       background: "#F5F7FA",
                       color: WICE_COLORS.text,
+                      boxShadow: errors.dateOfIssue ? "0 0 0 2px rgba(229, 57, 53, 0.15)" : "none",
                     }}
                   />
                   {errors.dateOfIssue && (
@@ -1418,14 +1434,16 @@ export default function SeaExportQuotationForm() {
                   <input
                     value={importHeader.timeOfIssue}
                     readOnly
+                    data-field="timeOfIssue"
                     style={{
                       width: "100%",
                       padding: "8px 12px",
-                      border: `1px solid ${WICE_COLORS.border}`,
+                      border: `1px solid ${errors.timeOfIssue ? WICE_COLORS.error : WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
                       background: "#F5F7FA",
                       color: WICE_COLORS.text,
+                      boxShadow: errors.timeOfIssue ? "0 0 0 2px rgba(229, 57, 53, 0.15)" : "none",
                     }}
                     required={false}
                   />
@@ -1545,13 +1563,15 @@ export default function SeaExportQuotationForm() {
                         quotationStatus: e.target.value,
                       }))
                     }
+                    data-field="quotationStatus"
                     style={{
                       width: "100%",
                       padding: "8px 12px",
-                      border: `1px solid ${WICE_COLORS.border}`,
+                      border: `1px solid ${errors.quotationStatus ? WICE_COLORS.error : WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
                       background: "#fff",
+                      boxShadow: errors.quotationStatus ? "0 0 0 2px rgba(229, 57, 53, 0.15)" : "none",
                     }}
                   >
                     <option value="Pending">Pending</option>
@@ -1600,13 +1620,15 @@ export default function SeaExportQuotationForm() {
                         quotationEffective: e.target.value,
                       }))
                     }
+                    data-field="quotationEffective"
                     style={{
                       width: "100%",
                       padding: "8px 12px",
-                      border: `1px solid ${WICE_COLORS.border}`,
+                      border: `1px solid ${errors.quotationEffective ? WICE_COLORS.error : WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
                       background: "#fff",
+                      boxShadow: errors.quotationEffective ? "0 0 0 2px rgba(229, 57, 53, 0.15)" : "none",
                     }}
                   />
                   {errors.quotationEffective && (
@@ -1644,13 +1666,15 @@ export default function SeaExportQuotationForm() {
                         quotationValid: e.target.value,
                       }))
                     }
+                    data-field="quotationValid"
                     style={{
                       width: "100%",
                       padding: "8px 12px",
-                      border: `1px solid ${WICE_COLORS.border}`,
+                      border: `1px solid ${errors.quotationValid ? WICE_COLORS.error : WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
                       background: "#fff",
+                      boxShadow: errors.quotationValid ? "0 0 0 2px rgba(229, 57, 53, 0.15)" : "none",
                     }}
                   />
                   {errors.quotationValid && (
@@ -1744,13 +1768,15 @@ export default function SeaExportQuotationForm() {
                         shipmentType: e.target.value,
                       }))
                     }
+                    data-field="shipmentType"
                     style={{
                       width: "100%",
                       padding: "8px 12px",
-                      border: `1px solid ${WICE_COLORS.border}`,
+                      border: `1px solid ${errors.shipmentType ? WICE_COLORS.error : WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
                       background: "#fff",
+                      boxShadow: errors.shipmentType ? "0 0 0 2px rgba(229, 57, 53, 0.15)" : "none",
                     }}
                   >
                     <option value="">Select Shipment Type</option>
@@ -1795,13 +1821,15 @@ export default function SeaExportQuotationForm() {
                         customerName: e.target.value,
                       }))
                     }
+                    data-field="customerName"
                     style={{
                       width: "100%",
                       padding: "8px 12px",
-                      border: `1px solid ${WICE_COLORS.border}`,
+                      border: `1px solid ${errors.customerName ? WICE_COLORS.error : WICE_COLORS.border}`,
                       borderRadius: 6,
                       fontSize: 14,
                       background: "#fff",
+                      boxShadow: errors.customerName ? "0 0 0 2px rgba(229, 57, 53, 0.15)" : "none",
                     }}
                   />
                   {errors.customerName && (
