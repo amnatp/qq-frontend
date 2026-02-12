@@ -269,6 +269,7 @@ export default function AirImportQuotationPage() {
   });
   const approvedTouchedRef = useRef({
     name: false,
+    company: false,
     phoneNo: false,
     officeNo: false,
     ext: false,
@@ -881,9 +882,18 @@ export default function AirImportQuotationPage() {
     const nextPhone = header.phoneNumber || "";
     const nextOffice = header.officeNumber || "";
     const nextExt = header.ext || "";
+    const nextCompany = header.consignedShipmentBy || "";
     setSignatureApproved((prev) => {
       const next = { ...prev };
       let changed = false;
+      if (
+        !approvedTouchedRef.current.company &&
+        String(nextCompany).trim() &&
+        prev.company !== nextCompany
+      ) {
+        next.company = nextCompany;
+        changed = true;
+      }
       if (
         !approvedTouchedRef.current.phoneNo &&
         String(nextPhone).trim() &&
@@ -910,7 +920,12 @@ export default function AirImportQuotationPage() {
       }
       return changed ? next : prev;
     });
-  }, [header.phoneNumber, header.officeNumber, header.ext]);
+  }, [
+    header.phoneNumber,
+    header.officeNumber,
+    header.ext,
+    header.consignedShipmentBy,
+  ]);
 
   // Add/Remove/Update row handlers
   const addRow = (rows, setRows, emptyRow) => setRows([...rows, { ...emptyRow }]);
@@ -2798,7 +2813,10 @@ export default function AirImportQuotationPage() {
                   <input
                     placeholder="Company"
                     value={signatureApproved.company}
-                    onChange={e => setSignatureApproved({ ...signatureApproved, company: e.target.value })}
+                    onChange={e => {
+                      approvedTouchedRef.current.company = true;
+                      setSignatureApproved({ ...signatureApproved, company: e.target.value });
+                    }}
                     style={{
                       width: "100%",
                       padding: "10px 12px",

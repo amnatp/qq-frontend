@@ -335,6 +335,7 @@ export default function SeaTriangleQuotationForm() {
   });
   const approvedTouchedRef = useRef({
     name: false,
+    company: false,
     phoneNo: false,
     officeNo: false,
     ext: false,
@@ -587,9 +588,18 @@ export default function SeaTriangleQuotationForm() {
     const nextPhone = triangleHeader.phoneNumber || "";
     const nextOffice = triangleHeader.officeNumber || "";
     const nextExt = triangleHeader.ext || "";
+    const nextCompany = triangleHeader.consignedShipmentBy || "";
     setSignatureApproved((prev) => {
       const next = { ...prev };
       let changed = false;
+      if (
+        !approvedTouchedRef.current.company &&
+        String(nextCompany).trim() &&
+        prev.company !== nextCompany
+      ) {
+        next.company = nextCompany;
+        changed = true;
+      }
       if (
         !approvedTouchedRef.current.phoneNo &&
         String(nextPhone).trim() &&
@@ -616,7 +626,12 @@ export default function SeaTriangleQuotationForm() {
       }
       return changed ? next : prev;
     });
-  }, [triangleHeader.phoneNumber, triangleHeader.officeNumber, triangleHeader.ext]);
+  }, [
+    triangleHeader.phoneNumber,
+    triangleHeader.officeNumber,
+    triangleHeader.ext,
+    triangleHeader.consignedShipmentBy,
+  ]);
 
   // Helper functions
   function addRow(setter, emptyRow) {
@@ -5230,12 +5245,13 @@ export default function SeaTriangleQuotationForm() {
                   <input
                     placeholder="Company"
                     value={signatureApproved.company}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      approvedTouchedRef.current.company = true;
                       setSignatureApproved({
                         ...signatureApproved,
                         company: e.target.value,
-                      })
-                    }
+                      });
+                    }}
                     style={{
                       width: "100%",
                       padding: "10px 12px",

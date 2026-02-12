@@ -334,6 +334,7 @@ export default function SeaImportQuotationForm() {
   });
   const approvedTouchedRef = useRef({
     name: false,
+    company: false,
     phoneNo: false,
     officeNo: false,
     ext: false,
@@ -573,9 +574,18 @@ export default function SeaImportQuotationForm() {
     const nextPhone = importHeader.phoneNumber || "";
     const nextOffice = importHeader.officeNumber || "";
     const nextExt = importHeader.ext || "";
+    const nextCompany = importHeader.consignedShipmentBy || "";
     setSignatureApproved((prev) => {
       const next = { ...prev };
       let changed = false;
+      if (
+        !approvedTouchedRef.current.company &&
+        String(nextCompany).trim() &&
+        prev.company !== nextCompany
+      ) {
+        next.company = nextCompany;
+        changed = true;
+      }
       if (
         !approvedTouchedRef.current.phoneNo &&
         String(nextPhone).trim() &&
@@ -602,7 +612,12 @@ export default function SeaImportQuotationForm() {
       }
       return changed ? next : prev;
     });
-  }, [importHeader.phoneNumber, importHeader.officeNumber, importHeader.ext]);
+  }, [
+    importHeader.phoneNumber,
+    importHeader.officeNumber,
+    importHeader.ext,
+    importHeader.consignedShipmentBy,
+  ]);
 
   // Helper functions
   function addRow(setter, emptyRow) {
@@ -5135,12 +5150,13 @@ export default function SeaImportQuotationForm() {
                   <input
                     placeholder="Company"
                     value={signatureApproved.company}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      approvedTouchedRef.current.company = true;
                       setSignatureApproved({
                         ...signatureApproved,
                         company: e.target.value,
-                      })
-                    }
+                      });
+                    }}
                     style={{
                       width: "100%",
                       padding: "10px 12px",
