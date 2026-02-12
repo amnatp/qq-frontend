@@ -5027,6 +5027,9 @@ export default function SeaTriangleQuotationForm() {
                   Proposed by
                 </div>
                 <div style={{ marginBottom: 12 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
+                    Name
+                  </div>
                   <input
                     placeholder="Name"
                     value={signatureProposed.name}
@@ -5048,6 +5051,9 @@ export default function SeaTriangleQuotationForm() {
                   />
                 </div>
                 <div style={{ marginBottom: 12 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
+                    Company
+                  </div>
                   <input
                     placeholder="Company"
                     value={signatureProposed.company}
@@ -5069,6 +5075,9 @@ export default function SeaTriangleQuotationForm() {
                   />
                 </div>
                 <div style={{ marginBottom: 12 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
+                    Phone No.
+                  </div>
                   <input
                     placeholder="Phone No."
                     value={signatureProposed.phoneNo}
@@ -5090,6 +5099,9 @@ export default function SeaTriangleQuotationForm() {
                   />
                 </div>
                 <div style={{ marginBottom: 12 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
+                    Office No.
+                  </div>
                   <input
                     placeholder="Office No."
                     value={signatureProposed.officeNo}
@@ -5111,6 +5123,9 @@ export default function SeaTriangleQuotationForm() {
                   />
                 </div>
                 <div>
+                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
+                    Extension
+                  </div>
                   <input
                     placeholder="Extension"
                     value={signatureProposed.ext}
@@ -5145,6 +5160,9 @@ export default function SeaTriangleQuotationForm() {
                   Approved by
                 </div>
                 <div style={{ marginBottom: 12 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
+                    Name
+                  </div>
                   <input
                     placeholder="Name"
                     value={signatureApproved.name}
@@ -5166,6 +5184,9 @@ export default function SeaTriangleQuotationForm() {
                   />
                 </div>
                 <div style={{ marginBottom: 12 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
+                    Company
+                  </div>
                   <input
                     placeholder="Company"
                     value={signatureApproved.company}
@@ -5186,6 +5207,9 @@ export default function SeaTriangleQuotationForm() {
                   />
                 </div>
                 <div style={{ marginBottom: 12 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
+                    Phone No.
+                  </div>
                   <input
                     placeholder="Phone No."
                     value={signatureApproved.phoneNo}
@@ -5206,6 +5230,9 @@ export default function SeaTriangleQuotationForm() {
                   />
                 </div>
                 <div style={{ marginBottom: 12 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
+                    Office No.
+                  </div>
                   <input
                     placeholder="Office No."
                     value={signatureApproved.officeNo}
@@ -5226,6 +5253,9 @@ export default function SeaTriangleQuotationForm() {
                   />
                 </div>
                 <div>
+                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
+                    Extension
+                  </div>
                   <input
                     placeholder="Extension"
                     value={signatureApproved.ext}

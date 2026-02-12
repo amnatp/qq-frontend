@@ -17,6 +17,7 @@ export default function Quotations() {
     dateField: "created",
     owner: "",
     userTeam: "",
+    mode: "ALL",
   });
   const [salesOptions, setSalesOptions] = useState([]);
 
@@ -79,6 +80,7 @@ export default function Quotations() {
         if (filters.dateField) params.set("dateField", filters.dateField);
         if (filters.owner) params.set("owner", filters.owner);
         if (isGlobal && filters.userTeam) params.set("userTeam", filters.userTeam);
+        if (filters.mode && filters.mode !== "ALL") params.set("type", filters.mode);
         const url = `${API_URL}/api/quotations${params.toString() ? `?${params.toString()}` : ""}`;
         const res = await fetch(url, {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -132,6 +134,7 @@ export default function Quotations() {
       dateField: "created",
       owner: "",
       userTeam: "",
+      mode: "ALL",
     });
   };
 
@@ -166,6 +169,18 @@ export default function Quotations() {
 
       <div className="mb-6 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div>
+            <label className="text-xs uppercase text-slate-500">Mode</label>
+            <select
+              value={filters.mode}
+              onChange={(e) => setFilters((f) => ({ ...f, mode: e.target.value }))}
+              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+            >
+              <option value="ALL">All</option>
+              <option value="SEA">Sea</option>
+              <option value="AIR">Air</option>
+            </select>
+          </div>
           <div>
             <label className="text-xs uppercase text-slate-500">Status</label>
             <select

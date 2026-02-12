@@ -120,18 +120,20 @@ export default function AirImportQuotationView({ quotation, onDownload }) {
             { key: "originAirportName", label: "Origin Name" },
             { key: "destinationAirportCode", label: "Dest Code" },
             { key: "destinationAirportName", label: "Dest Name" },
-            { key: "transfer", label: "Transfer" },
+            { key: "transfer", label: "Transit" },
             { key: "placeOfReceive", label: "Place of Receive" },
             { key: "currency", label: "Currency" },
             { key: "min", label: "Min" },
             { key: "rateMinus45Kg", label: "-45" },
             { key: "ratePlus45Kg", label: "+45" },
             { key: "ratePlus100Kg", label: "+100" },
+            { key: "ratePlus300Kg", label: "+300" },
             { key: "ratePlus500Kg", label: "+500" },
             { key: "ratePlus1000Kg", label: "+1000" },
-            { key: "ssc", label: "SSC" },
-            { key: "fsc", label: "FSC" },
+            { key: "ssc", label: "SSC/KG" },
+            { key: "fsc", label: "FSC/KG" },
             { key: "airline", label: "Airline" },
+            { key: "frequency", label: "Frequency" },
             { key: "effectiveRate", label: "Effective" },
             { key: "validityRate", label: "Valid" },
             { key: "inquiryNo", label: "Inquiry No" },
@@ -150,6 +152,9 @@ export default function AirImportQuotationView({ quotation, onDownload }) {
               <div>FHL/FWB: <span className="font-medium">
                 {remarks.fhlFwbCurrency} {remarks.fhlFwbAmount} {remarks.fhlFwbPerText}
               </span></div>
+            ) : null}
+            {remarks.additionalRemark ? (
+              <div>Remark: <span className="font-medium">{remarks.additionalRemark}</span></div>
             ) : null}
           </div>
         ) : null}

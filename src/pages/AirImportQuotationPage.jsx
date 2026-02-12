@@ -231,11 +231,13 @@ const emptyAirFreightRow = {
   rateMinus45Kg: "",
   ratePlus45Kg: "",
   ratePlus100Kg: "",
+  ratePlus300Kg: "",
   ratePlus500Kg: "",
   ratePlus1000Kg: "",
   ssc: "",
   fsc: "",
   airline: "",
+  frequency: "",
   effectiveRate: "",
   validityRate: "",
   inquiryNo: "",
@@ -254,6 +256,7 @@ export default function AirImportQuotationPage() {
   const [othersRows, setOthersRows] = useState([{ ...emptyOthersRow }]);
   const [creditTermDays, setCreditTermDays] = useState(30);
   const [fhlFwbAmount, setFhlFwbAmount] = useState("");
+  const [airFreightAdditionalRemark, setAirFreightAdditionalRemark] = useState("");
   const [signatureProposed, setSignatureProposed] = useState({ name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
   const [signatureApproved, setSignatureApproved] = useState({ name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
   const [isSales, setIsSales] = useState(false);
@@ -749,6 +752,8 @@ export default function AirImportQuotationPage() {
         const rows = data.airFreightCharge?.rows || [];
         const mappedRows = rows.map((row) => ({
           ...row,
+          ratePlus300Kg: row.ratePlus300Kg ?? "",
+          frequency: row.frequency ?? "",
           effectiveRate: normalizeDateInput(row.effectiveRate),
           validityRate: normalizeDateInput(row.validityRate),
         }));
@@ -759,6 +764,7 @@ export default function AirImportQuotationPage() {
         setOthersRows(data.othersCharge?.rows?.length ? data.othersCharge.rows : [{ ...emptyOthersRow }]);
         setCreditTermDays(data.creditTermDays ?? 30);
         setFhlFwbAmount(data.airFreightCharge?.remarks?.fhlFwbAmount ?? "");
+        setAirFreightAdditionalRemark(data.airFreightCharge?.remarks?.additionalRemark || "");
         setSignatureProposed(data.signatureProposed || { name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
         setSignatureApproved(data.signatureApproved || { name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
       } catch (err) {
@@ -891,10 +897,11 @@ export default function AirImportQuotationPage() {
       rateMinus45Kg: row.rateMinus45Kg === "" ? undefined : Number(row.rateMinus45Kg),
       ratePlus45Kg: row.ratePlus45Kg === "" ? undefined : Number(row.ratePlus45Kg),
       ratePlus100Kg: row.ratePlus100Kg === "" ? undefined : Number(row.ratePlus100Kg),
+      ratePlus300Kg: row.ratePlus300Kg === "" ? undefined : Number(row.ratePlus300Kg),
       ratePlus500Kg: row.ratePlus500Kg === "" ? undefined : Number(row.ratePlus500Kg),
       ratePlus1000Kg: row.ratePlus1000Kg === "" ? undefined : Number(row.ratePlus1000Kg),
-      ssc: row.ssc === "" ? undefined : Number(row.ssc),
-      fsc: row.fsc === "" ? undefined : Number(row.fsc),
+      ssc: row.ssc === "" ? undefined : row.ssc,
+      fsc: row.fsc === "" ? undefined : row.fsc,
       effectiveRate: row.effectiveRate || undefined,
       validityRate: row.validityRate || undefined,
     }));
@@ -936,7 +943,8 @@ export default function AirImportQuotationPage() {
           sscFscRemarkText: "- Above SSC & FSC is subject to change per Airline's announcement.",
           fhlFwbCurrency: "THB",
           fhlFwbAmount: fhlFwbAmount === "" ? undefined : Number(fhlFwbAmount),
-          fhlFwbPerText: "per HAWB."
+          fhlFwbPerText: "per HAWB.",
+          additionalRemark: airFreightAdditionalRemark === "" ? undefined : airFreightAdditionalRemark,
         }
       },
       localCharge: { rows: localChargeRowsNum },
@@ -1458,7 +1466,7 @@ export default function AirImportQuotationPage() {
               </button>
             </div>
             <div style={{ overflowX: "auto", border: `1px solid ${WICE_COLORS.border}`, borderRadius: 8 }}>
-              <table style={{ minWidth: 1400, width: "100%", borderCollapse: "collapse" }}>
+              <table style={{ minWidth: 1700, width: "100%", borderCollapse: "collapse" }}>
                 <thead>
                   <tr style={{
                     background: "linear-gradient(135deg, #005BAC 0%, #00ADEF 100%)",
@@ -1472,18 +1480,20 @@ export default function AirImportQuotationPage() {
                     <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Origin Name</th>
                     <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Dest. Code</th>
                     <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Dest. Name</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Transfer</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Transit</th>
                     <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Place of Receive</th>
                     <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Currency</th>
                     <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Min</th>
                     <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>-45 Kg</th>
                     <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>+45 Kg</th>
                     <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>+100 Kg</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>+300 Kg</th>
                     <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>+500 Kg</th>
                     <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>+1,000 Kg</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>SSC</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>FSC</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>SSC/KG</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>FSC/KG</th>
                     <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Airline</th>
+                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Frequency</th>
                     <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Effective Date</th>
                     <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Valid Date</th>
                     <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Inquiry No</th>
@@ -1502,10 +1512,9 @@ export default function AirImportQuotationPage() {
                           "rateMinus45Kg",
                           "ratePlus45Kg",
                           "ratePlus100Kg",
+                          "ratePlus300Kg",
                           "ratePlus500Kg",
                           "ratePlus1000Kg",
-                          "ssc",
-                          "fsc",
                         ].includes(field);
                         const isAirportCodeField =
                           field === "originAirportCode" ||
@@ -1683,6 +1692,25 @@ export default function AirImportQuotationPage() {
                   }}
                 />
                 <span>per HAWB.</span>
+              </div>
+              <div style={{ marginTop: 12 }}>
+                <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 6, color: WICE_COLORS.text }}>
+                  Additional Remark
+                </div>
+                <textarea
+                  value={airFreightAdditionalRemark}
+                  onChange={(e) => setAirFreightAdditionalRemark(e.target.value)}
+                  rows={2}
+                  style={{
+                    width: "100%",
+                    padding: "8px 10px",
+                    border: `1px solid ${WICE_COLORS.border}`,
+                    borderRadius: 6,
+                    fontSize: 13,
+                    background: "#fff",
+                    resize: "vertical",
+                  }}
+                />
               </div>
             </div>
           </div>
@@ -2563,9 +2591,6 @@ export default function AirImportQuotationPage() {
                 <div style={{ marginBottom: 8, fontSize: 14, color: WICE_COLORS.text }}>
                   - Rate are subject to Customs Fee/ OT, WICE Overtime, Storage Charge and excluding to any irregularity charge which will advise case by case, also subject to other charge as per receipt.
                 </div>
-                <div style={{ fontSize: 14, color: WICE_COLORS.text }}>
-                  - Above rate is excluded to Customs Clearance, Customs inspection are at cost, OT, Labor and other charge as per receipt.
-                </div>
               </div>
 
               <div style={{ fontSize: 14, color: WICE_COLORS.text, marginBottom: 24 }}>
@@ -2590,6 +2615,9 @@ export default function AirImportQuotationPage() {
                   Proposed by
                 </div>
                 <div style={{ marginBottom: 12 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
+                    Name
+                  </div>
                   <input
                     placeholder="Name"
                     value={signatureProposed.name}
@@ -2608,6 +2636,9 @@ export default function AirImportQuotationPage() {
                   />
                 </div>
                 <div style={{ marginBottom: 12 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
+                    Company
+                  </div>
                   <input
                     placeholder="Company"
                     value={signatureProposed.company}
@@ -2626,6 +2657,9 @@ export default function AirImportQuotationPage() {
                   />
                 </div>
                 <div style={{ marginBottom: 12 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
+                    Phone No.
+                  </div>
                   <input
                     placeholder="Phone No."
                     value={signatureProposed.phoneNo}
@@ -2644,6 +2678,9 @@ export default function AirImportQuotationPage() {
                   />
                 </div>
                 <div style={{ marginBottom: 12 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
+                    Office No.
+                  </div>
                   <input
                     placeholder="Office No."
                     value={signatureProposed.officeNo}
@@ -2662,6 +2699,9 @@ export default function AirImportQuotationPage() {
                   />
                 </div>
                 <div>
+                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
+                    Extension
+                  </div>
                   <input
                     placeholder="Extension"
                     value={signatureProposed.ext}
@@ -2691,6 +2731,9 @@ export default function AirImportQuotationPage() {
                   Approved by
                 </div>
                 <div style={{ marginBottom: 12 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
+                    Name
+                  </div>
                   <input
                     placeholder="Name"
                     value={signatureApproved.name}
@@ -2709,6 +2752,9 @@ export default function AirImportQuotationPage() {
                   />
                 </div>
                 <div style={{ marginBottom: 12 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
+                    Company
+                  </div>
                   <input
                     placeholder="Company"
                     value={signatureApproved.company}
@@ -2724,6 +2770,9 @@ export default function AirImportQuotationPage() {
                   />
                 </div>
                 <div style={{ marginBottom: 12 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
+                    Phone No.
+                  </div>
                   <input
                     placeholder="Phone No."
                     value={signatureApproved.phoneNo}
@@ -2739,6 +2788,9 @@ export default function AirImportQuotationPage() {
                   />
                 </div>
                 <div style={{ marginBottom: 12 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
+                    Office No.
+                  </div>
                   <input
                     placeholder="Office No."
                     value={signatureApproved.officeNo}
@@ -2754,6 +2806,9 @@ export default function AirImportQuotationPage() {
                   />
                 </div>
                 <div>
+                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
+                    Extension
+                  </div>
                   <input
                     placeholder="Extension"
                     value={signatureApproved.ext}

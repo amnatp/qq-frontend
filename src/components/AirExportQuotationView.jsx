@@ -120,31 +120,36 @@ export default function AirExportQuotationView({ quotation, onDownload }) {
             { key: "originAirportName", label: "Origin Name" },
             { key: "destinationAirportCode", label: "Dest Code" },
             { key: "destinationAirportName", label: "Dest Name" },
-            { key: "transfer", label: "Transfer" },
-            { key: "finalDestination", label: "Final Destination" },
+            { key: "transfer", label: "Transit" },
+            { key: "finalDestination", label: "Final Destination (City, State)" },
             { key: "currency", label: "Currency" },
             { key: "min", label: "Min" },
             { key: "rateMinus45Kg", label: "-45" },
             { key: "ratePlus45Kg", label: "+45" },
             { key: "ratePlus100Kg", label: "+100" },
+            { key: "ratePlus300Kg", label: "+300" },
             { key: "ratePlus500Kg", label: "+500" },
             { key: "ratePlus1000Kg", label: "+1000" },
-            { key: "ssc", label: "SSC" },
-            { key: "fsc", label: "FSC" },
+            { key: "ssc", label: "SSC/KG" },
+            { key: "fsc", label: "FSC/KG" },
             { key: "airline", label: "Airline" },
+            { key: "frequency", label: "Frequency" },
             { key: "effectiveRate", label: "Effective" },
             { key: "validityRate", label: "Valid" },
             { key: "inquiryNo", label: "Inquiry No" },
           ]}
           rows={airFreight.rows || []}
         />
-        {remarks?.cancellationRemarkText || remarks?.sscFscRemarkText ? (
+        {remarks?.cancellationRemarkText || remarks?.sscFscRemarkText || remarks?.additionalRemark ? (
           <div className="mt-2 text-sm text-slate-600 space-y-1">
             {remarks.cancellationRemarkText ? (
               <div>Cancellation: <span className="font-medium">{remarks.cancellationRemarkText}</span></div>
             ) : null}
             {remarks.sscFscRemarkText ? (
               <div>SSC/FSC: <span className="font-medium">{remarks.sscFscRemarkText}</span></div>
+            ) : null}
+            {remarks.additionalRemark ? (
+              <div>Remark: <span className="font-medium">{remarks.additionalRemark}</span></div>
             ) : null}
           </div>
         ) : null}

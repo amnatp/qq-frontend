@@ -119,27 +119,34 @@ export default function AirTriangleQuotationView({ quotation, onDownload }) {
             { key: "originAirportName", label: "Origin Name" },
             { key: "destinationAirportCode", label: "Dest Code" },
             { key: "destinationAirportName", label: "Dest Name" },
-            { key: "transfer", label: "Transfer" },
-            { key: "finalDestination", label: "Final Destination" },
+            { key: "transfer", label: "Transit" },
+            { key: "finalDestination", label: "Final Destination (City, State)" },
             { key: "currency", label: "Currency" },
             { key: "min", label: "Min" },
             { key: "rateMinus45Kg", label: "-45" },
             { key: "ratePlus45Kg", label: "+45" },
             { key: "ratePlus100Kg", label: "+100" },
+            { key: "ratePlus300Kg", label: "+300" },
             { key: "ratePlus500Kg", label: "+500" },
             { key: "ratePlus1000Kg", label: "+1000" },
-            { key: "ssc", label: "SSC" },
-            { key: "fsc", label: "FSC" },
+            { key: "ssc", label: "SSC/KG" },
+            { key: "fsc", label: "FSC/KG" },
             { key: "airline", label: "Airline" },
+            { key: "frequency", label: "Frequency" },
             { key: "effectiveRate", label: "Effective" },
             { key: "validityRate", label: "Valid" },
             { key: "inquiryNo", label: "Inquiry No" },
           ]}
           rows={airFreight.rows || []}
         />
-        {(airFreight.fhlFwbCurrency || airFreight.fhlFwbAmount) ? (
-          <div className="mt-2 text-sm text-slate-600">
-            FHL/FWB: <span className="font-medium">{airFreight.fhlFwbCurrency} {airFreight.fhlFwbAmount}</span>
+        {(airFreight.fhlFwbCurrency || airFreight.fhlFwbAmount || quotation.airFreightRemarks?.additionalRemark) ? (
+          <div className="mt-2 text-sm text-slate-600 space-y-1">
+            {(airFreight.fhlFwbCurrency || airFreight.fhlFwbAmount) ? (
+              <div>FHL/FWB: <span className="font-medium">{airFreight.fhlFwbCurrency} {airFreight.fhlFwbAmount}</span></div>
+            ) : null}
+            {quotation.airFreightRemarks?.additionalRemark ? (
+              <div>Remark: <span className="font-medium">{quotation.airFreightRemarks.additionalRemark}</span></div>
+            ) : null}
           </div>
         ) : null}
       </Section>

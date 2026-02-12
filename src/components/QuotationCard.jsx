@@ -98,6 +98,14 @@ export default function QuotationCard({ quotation, userRole, userId }) {
     owner &&
     userId &&
     String(owner) === String(userId);
+  const statusClass =
+    status === "Pending"
+      ? "font-bold text-red-600"
+      : status === "Approved"
+        ? "font-bold text-green-600"
+        : status === "Revision Required"
+          ? "font-bold text-yellow-600"
+          : "font-semibold text-slate-900";
 
   return (
     <div className="bg-white rounded-2xl shadow-[0_10px_30px_rgba(2,6,23,0.08)] p-5 border border-slate-200 flex flex-col gap-3">
@@ -115,7 +123,7 @@ export default function QuotationCard({ quotation, userRole, userId }) {
       <div className="grid grid-cols-2 gap-3 text-sm text-slate-700">
         <div>
           <div className="text-xs uppercase text-slate-400">Status</div>
-          <div className="font-semibold text-slate-900">{status || "-"}</div>
+          <div className={statusClass}>{status || "-"}</div>
         </div>
         <div>
           <div className="text-xs uppercase text-slate-400">Shipment</div>
