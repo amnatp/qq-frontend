@@ -1,65 +1,5 @@
 import React from "react";
-
-function Section({ title, children }) {
-  return (
-    <div className="mb-8">
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
-      </div>
-      {children}
-    </div>
-  );
-}
-
-function InfoGrid({ items }) {
-  return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-slate-50 border border-slate-200 rounded-xl p-4">
-      {items.map((item) => (
-        <div key={item.label}>
-          <div className="text-xs uppercase text-slate-500">{item.label}</div>
-          <div className="text-sm font-semibold text-slate-900">{item.value || "-"}</div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function DataTable({ columns, rows }) {
-  return (
-    <div className="overflow-x-auto border border-slate-200 rounded-xl">
-      <table className="min-w-full text-sm">
-        <thead className="bg-slate-100 text-slate-700">
-          <tr>
-            {columns.map((col) => (
-              <th key={col.key} className="px-3 py-2 text-left font-semibold">
-                {col.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="bg-white">
-          {rows.length === 0 ? (
-            <tr>
-              <td colSpan={columns.length} className="px-3 py-4 text-center text-slate-500">
-                No rows
-              </td>
-            </tr>
-          ) : (
-            rows.map((row, idx) => (
-              <tr key={idx} className="border-t border-slate-100">
-                {columns.map((col) => (
-                  <td key={col.key} className="px-3 py-2">
-                    {col.render ? col.render(row) : row[col.key] || "-"}
-                  </td>
-                ))}
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
-    </div>
-  );
-}
+import { DataTable, InfoGrid, QuotationHeader, Section } from "./QuotationViewElements";
 
 export default function SeaImportQuotationView({ quotation, onDownload }) {
   if (!quotation) return null;
@@ -73,23 +13,21 @@ export default function SeaImportQuotationView({ quotation, onDownload }) {
   const rateCell = (key) => (row) => row.rates?.[key] ?? "";
 
   return (
-    <div className="max-w-6xl mx-auto bg-white border border-slate-200 rounded-2xl shadow p-6">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <div className="text-xs uppercase text-slate-500">Sea Import Quotation</div>
-          <h1 className="text-2xl font-bold text-slate-900">{header.quotationNo || "Quotation"}</h1>
-        </div>
-        {onDownload && (
-          <button
-            onClick={onDownload}
-            className="px-4 py-2 rounded-lg bg-slate-900 text-white font-semibold hover:bg-slate-800"
-          >
-            Download Excel
-          </button>
-        )}
-      </div>
+    <div className="quotation-sheet">
+      <QuotationHeader
+        title="Sea Import Quotation"
+        quotationNo={header.quotationNo}
+        status={header.quotationStatus}
+        subtitle={header.customerName ? `Customer: ${header.customerName}` : ""}
+        meta={[
+          { label: "Effective", value: header.quotationEffective },
+          { label: "Valid", value: header.quotationValid },
+          { label: "Shipment", value: header.shipmentType },
+        ]}
+        onDownload={onDownload}
+      />
 
-      <Section title="Quotation Details">
+      <Section title="Quotation Details" delay={60}>
         <InfoGrid
           items={[
             { label: "Time of Issue", value: header.timeOfIssue },
@@ -116,7 +54,7 @@ export default function SeaImportQuotationView({ quotation, onDownload }) {
         />
       </Section>
 
-      <Section title="Ocean Freight">
+      <Section title="Ocean Freight" delay={120}>
         <DataTable
           columns={[
             { key: "originPortCode", label: "Origin Code" },
@@ -143,13 +81,13 @@ export default function SeaImportQuotationView({ quotation, onDownload }) {
           rows={ocean.rows || []}
         />
         {ocean.remarks ? (
-          <div className="mt-2 text-sm text-slate-600">
+          <div className="quotation-remarks">
             Remarks: <span className="font-medium">{ocean.remarks}</span>
           </div>
         ) : null}
       </Section>
 
-      <Section title="Local Charge">
+      <Section title="Local Charge" delay={180}>
         <DataTable
           columns={[
             { key: "code", label: "Code" },
@@ -166,13 +104,13 @@ export default function SeaImportQuotationView({ quotation, onDownload }) {
           rows={local.rows || []}
         />
         {local.remarks ? (
-          <div className="mt-2 text-sm text-slate-600">
+          <div className="quotation-remarks">
             Remarks: <span className="font-medium">{local.remarks}</span>
           </div>
         ) : null}
       </Section>
 
-      <Section title="Customs Clearance">
+      <Section title="Customs Clearance" delay={240}>
         <DataTable
           columns={[
             { key: "code", label: "Code" },
@@ -190,7 +128,7 @@ export default function SeaImportQuotationView({ quotation, onDownload }) {
         />
       </Section>
 
-      <Section title="Transport Charge">
+      <Section title="Transport Charge" delay={300}>
         <DataTable
           columns={[
             { key: "code", label: "Code" },
@@ -212,13 +150,13 @@ export default function SeaImportQuotationView({ quotation, onDownload }) {
           rows={transport.rows || []}
         />
         {transport.notes ? (
-          <div className="mt-2 text-sm text-slate-600">
+          <div className="quotation-remarks">
             Notes: <span className="font-medium">{transport.notes}</span>
           </div>
         ) : null}
       </Section>
 
-      <Section title="Others Charge">
+      <Section title="Others Charge" delay={360}>
         <DataTable
           columns={[
             { key: "code", label: "Code" },
@@ -236,15 +174,19 @@ export default function SeaImportQuotationView({ quotation, onDownload }) {
         />
       </Section>
 
-      <Section title="Footer">
+      <Section title="Footer" delay={420}>
         <InfoGrid
           items={[
             { label: "Credit Term (Days)", value: quotation.creditTermDays },
-            { label: "Footer Remark", value: quotation.footerRemark },
             { label: "Proposed By", value: quotation.signatureProposed?.name },
             { label: "Approved By", value: quotation.signatureApproved?.name },
           ]}
         />
+        {quotation.footerRemark ? (
+          <div className="quotation-remarks">
+            Footer Remark: <span className="font-medium">{quotation.footerRemark}</span>
+          </div>
+        ) : null}
       </Section>
     </div>
   );

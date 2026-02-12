@@ -29,7 +29,7 @@ import Quotations from "./pages/Quotations";
 import QuotationPreviewPage from "./components/QuotationPreviewPage";
 import SeaExportQuotationPreview from "./pages/SeaExportQuotationPreview";
 import SeaTriangleQuotationMenuPage from "./pages/SeaTriangleQuotationMenuPage";
-import SeaTriangleQuotationView from "./components/SeaTriangleQuotationView";
+import SeaTriangleQuotationPreview from "./pages/SeaTriangleQuotationPreview";
 import LoadingSpinner from "./components/LoadingSpinner";
 import AirExportQuotationPage from "./pages/AirExportQuotationPage";
 import AirExportQuotationsList from "./pages/AirExportQuotationsList";
@@ -321,7 +321,7 @@ function MainLayout() {
               />
               <Route
                 path="/sea-triangle-quotation/:id"
-                element={<SeaTriangleQuotationView />}
+                element={<SeaTriangleQuotationPreview />}
               />
               <Route
                 path="/air-export-quotations/:id"

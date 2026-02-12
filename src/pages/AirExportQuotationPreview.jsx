@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { getToken } from "../auth";
 import AirExportQuotationView from "../components/AirExportQuotationView";
+import { downloadWithAuth } from "../utils/download";
 
 export default function AirExportQuotationPreview() {
   const { id } = useParams();
@@ -26,34 +27,26 @@ export default function AirExportQuotationPreview() {
       .finally(() => setLoading(false));
   }, [id]);
 
-  if (loading) return <div className="p-8 text-center">Loading...</div>;
-  if (error) return <div className="p-8 text-center text-red-600">{error}</div>;
+  if (loading) return <div className="quotation-page">Loading...</div>;
+  if (error) return <div className="quotation-page">{error}</div>;
   if (!quotation) return null;
 
   const handleDownload = async () => {
     const token = getToken();
     const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
     try {
-      const res = await fetch(`${API_URL}/api/air-export-quotations/${id}/download`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      await downloadWithAuth({
+        url: `${API_URL}/api/quotations/air-export/${id}/download`,
+        token,
+        filename: `AirExport_${quotation?.airHeader?.quotationNo || id}.xlsx`,
       });
-      if (!res.ok) throw new Error("Download failed");
-      const blob = await res.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `AirExport_${quotation?.airHeader?.quotationNo || id}.xlsx`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
     } catch (err) {
       alert(err.message || "Download failed");
     }
   };
 
   return (
-    <div className="p-8">
+    <div className="quotation-page">
       <AirExportQuotationView quotation={quotation} onDownload={handleDownload} />
     </div>
   );

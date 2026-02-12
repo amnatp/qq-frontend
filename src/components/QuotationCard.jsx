@@ -1,6 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { getToken } from "../auth";
+import { downloadWithAuth } from "../utils/download";
 
 const TYPE_META = {
   SeaExport: {
@@ -8,7 +9,7 @@ const TYPE_META = {
     pill: "bg-blue-100 text-blue-800",
     previewPath: (id) => `/sea-export-quotations/${id}`,
     editPath: (id) => `/sea-export/${id}/edit`,
-    downloadPath: (id) => `/api/sea-export-quotations/${id}/download`,
+    downloadType: "export",
     filePrefix: "SeaExport",
   },
   SeaImport: {
@@ -16,7 +17,7 @@ const TYPE_META = {
     pill: "bg-emerald-100 text-emerald-800",
     previewPath: (id) => `/sea-import-quotations/${id}`,
     editPath: (id) => `/sea-import/${id}/edit`,
-    downloadPath: (id) => `/api/quotations/import/${id}/download`,
+    downloadType: "import",
     filePrefix: "SeaImport",
   },
   SeaTriangle: {
@@ -24,7 +25,7 @@ const TYPE_META = {
     pill: "bg-amber-100 text-amber-800",
     previewPath: (id) => `/sea-triangle-quotation/${id}`,
     editPath: (id) => `/sea-triangle/${id}/edit`,
-    downloadPath: (id) => `/api/quotations/triangle/${id}/download`,
+    downloadType: "triangle",
     filePrefix: "SeaTriangle",
   },
   AirExport: {
@@ -32,7 +33,7 @@ const TYPE_META = {
     pill: "bg-indigo-100 text-indigo-800",
     previewPath: (id) => `/air-export-quotations/${id}`,
     editPath: (id) => `/air-export/${id}/edit`,
-    downloadPath: (id) => `/api/air-export-quotations/${id}/download`,
+    downloadType: "air-export",
     filePrefix: "AirExport",
   },
   AirImport: {
@@ -40,7 +41,7 @@ const TYPE_META = {
     pill: "bg-cyan-100 text-cyan-800",
     previewPath: (id) => `/air-import-quotations/${id}`,
     editPath: (id) => `/air-import/${id}/edit`,
-    downloadPath: (id) => `/api/air-import-quotations/${id}/download`,
+    downloadType: "air-import",
     filePrefix: "AirImport",
   },
   AirTriangle: {
@@ -48,7 +49,7 @@ const TYPE_META = {
     pill: "bg-fuchsia-100 text-fuchsia-800",
     previewPath: (id) => `/air-triangle-quotations/${id}`,
     editPath: (id) => `/air-triangle/${id}/edit`,
-    downloadPath: (id) => `/api/air-triangle-quotations/${id}/download`,
+    downloadType: "air-triangle",
     filePrefix: "AirTriangle",
   },
 };
@@ -161,19 +162,12 @@ export default function QuotationCard({ quotation, userRole, userId }) {
             const token = getToken();
             const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
             try {
-              const res = await fetch(`${API_URL}${meta.downloadPath(resolvedId)}`, {
-                headers: token ? { Authorization: `Bearer ${token}` } : {},
+              const url = `${API_URL}/api/quotations/${meta.downloadType}/${resolvedId}/download`;
+              await downloadWithAuth({
+                url,
+                token,
+                filename: `${meta.filePrefix}_${quotationNo || resolvedId}.xlsx`,
               });
-              if (!res.ok) throw new Error("Download failed");
-              const blob = await res.blob();
-              const url = window.URL.createObjectURL(blob);
-              const a = document.createElement("a");
-              a.href = url;
-              a.download = `${meta.filePrefix}_${quotationNo || resolvedId}.xlsx`;
-              document.body.appendChild(a);
-              a.click();
-              a.remove();
-              window.URL.revokeObjectURL(url);
             } catch (err) {
               alert(err.message || "Download failed");
             }

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { getToken } from "../auth";
 import AirTriangleQuotationView from "../components/AirTriangleQuotationView";
+import { downloadWithAuth } from "../utils/download";
 
 export default function TriangleAirFreightQuotationPreview() {
   const { id } = useParams();
@@ -30,30 +31,22 @@ export default function TriangleAirFreightQuotationPreview() {
     const token = getToken();
     try {
       const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
-      const res = await fetch(`${API_URL}/api/air-triangle-quotations/${id}/download`, {
-        headers: token ? { "Authorization": `Bearer ${token}` } : {}
+      await downloadWithAuth({
+        url: `${API_URL}/api/quotations/air-triangle/${id}/download`,
+        token,
+        filename: `TriangleAirQuotation_${quotation?.header?.quotationNo || id}.xlsx`,
       });
-      if (!res.ok) throw new Error("Failed to download");
-      const blob = await res.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `TriangleAirQuotation_${quotation?.header?.quotationNo || id}.xlsx`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
     } catch (err) {
       alert("Download failed: " + err.message);
     }
   };
 
-  if (loading) return <div className="p-8 text-center">Loading...</div>;
-  if (error) return <div className="p-8 text-center text-red-600">{error}</div>;
-  if (!quotation) return <div className="p-8 text-center text-gray-500">Quotation not found.</div>;
+  if (loading) return <div className="quotation-page">Loading...</div>;
+  if (error) return <div className="quotation-page">{error}</div>;
+  if (!quotation) return <div className="quotation-page">Quotation not found.</div>;
 
   return (
-    <div className="p-8">
+    <div className="quotation-page">
       <AirTriangleQuotationView quotation={quotation} onDownload={handleDownload} />
     </div>
   );
