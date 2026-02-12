@@ -28,6 +28,7 @@ export default function Register({ onRegistered }) {
   const userLevelOptions = [
     'Sales',
     'SalesManager',
+    'Marketing',
     'MarketingManager',
     'SeniorManager',
     'GeneralManager',

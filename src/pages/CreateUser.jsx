@@ -18,6 +18,7 @@ const userRoleOptions = [
 const userLevelOptions = [
   "Sales",
   "SalesManager",
+  "Marketing",
   "MarketingManager",
   "SeniorManager",
   "GeneralManager",
