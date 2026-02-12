@@ -293,7 +293,7 @@ export default function AirExportQuotationPage() {
         if (!token) return;
         const profile = await getProfile(token);
         if (cancelled) return;
-        setIsSales(profile?.userRole === "Sales");
+        setIsSales(["Sales", "Marketing"].includes(profile?.userRole));
       } catch {
         // ignore role fetch failures
       }

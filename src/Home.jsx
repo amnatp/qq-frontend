@@ -11,7 +11,6 @@ import {
 } from "@ant-design/icons";
 import { getToken } from "./auth";
 import LoadingSpinner from "./components/LoadingSpinner";
-import { isSuperAdminTeam } from "./utils/access";
 
 const { Title, Text } = Typography;
 
@@ -154,10 +153,10 @@ export default function Home({ name, userRole = "", userTeam = "" }) {
   }, []);
 
   const normalizedRole = (userRole || "").trim();
-  const isSales = normalizedRole === "Sales";
+  const isSales = normalizedRole === "Sales" || normalizedRole === "Marketing";
   const managerRoles = new Set(["SalesManager", "MarketingManager", "SeniorManager", "GeneralManager"]);
   const isManager = managerRoles.has(normalizedRole);
-  const isSuperAdminLike = normalizedRole === "SuperAdmin" || isSuperAdminTeam(userTeam);
+  const isSuperAdminLike = normalizedRole === "SuperAdmin";
   const dashboardTitle = isSuperAdminLike
     ? "All Quotations"
     : isManager

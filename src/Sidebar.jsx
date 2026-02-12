@@ -2,7 +2,6 @@
   import { useState } from "react";
   import { clearToken } from "./auth";
   import { useNavigate } from "react-router-dom";
-  import { isSuperAdminTeam } from "./utils/access";
 
   const WICE_COLORS = {
     primary: "#005BAC",
@@ -16,9 +15,10 @@
   const Sidebar = ({ isOpen, onClose, user }) => {
     const [selectedKey, setSelectedKey] = useState("home");
     const navigate = useNavigate();
-    const isSalesManager = user?.userRole === "SalesManager";
-    const isSuperAdmin = user?.userRole === "SuperAdmin";
-    const isRestrictedSuperAdminTeam = isSuperAdminTeam(user?.userTeam);
+    const role = user?.userRole || "";
+    const managerRoles = new Set(["SalesManager", "MarketingManager", "SeniorManager", "GeneralManager"]);
+    const canApprove = managerRoles.has(role) || role === "SuperAdmin";
+    const isSuperAdmin = role === "SuperAdmin";
 
     const menuItems = [
       {
@@ -64,7 +64,7 @@
           <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M7 8h10M7 12h10M7 16h10M3 8h.01M3 12h.01M3 16h.01" /></svg>
         )
       },
-      ...(isSalesManager ? [{
+      ...(canApprove ? [{
         key: "pending-approval",
         label: "Pending Approval",
         url: "/pending-approval",
@@ -72,7 +72,7 @@
           <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
         )
       }] : []),
-      ...(isSuperAdmin && !isRestrictedSuperAdminTeam ? [{
+      ...(isSuperAdmin ? [{
         key: "create-user",
         label: "Create User",
         url: "/create-user",

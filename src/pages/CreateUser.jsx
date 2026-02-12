@@ -4,7 +4,6 @@ import { CheckCircleOutlined } from "@ant-design/icons";
 import { Navigate } from "react-router-dom";
 import { register } from "../api";
 import { getToken } from "../auth";
-import { isSuperAdminTeam } from "../utils/access";
 
 const userRoleOptions = [
   "Sales",
@@ -44,10 +43,7 @@ export default function CreateUser({ currentUser }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  if (
-    currentUser &&
-    (currentUser.userRole !== "SuperAdmin" || isSuperAdminTeam(currentUser.userTeam))
-  ) {
+  if (currentUser && currentUser.userRole !== "SuperAdmin") {
     return <Navigate to="/" replace />;
   }
 

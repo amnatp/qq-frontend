@@ -94,7 +94,7 @@ export default function QuotationCard({ quotation, userRole, userId }) {
   const normalizedType = normalizeType(type);
   const meta = TYPE_META[normalizedType];
   const canEdit =
-    userRole === "Sales" &&
+    ["Sales", "Marketing"].includes(userRole) &&
     owner &&
     userId &&
     String(owner) === String(userId);

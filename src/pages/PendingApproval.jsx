@@ -78,6 +78,7 @@ export default function PendingApproval() {
       "MarketingManager",
       "SeniorManager",
       "GeneralManager",
+      "SuperAdmin",
     ];
     return allowed.includes(role);
   }, [role]);

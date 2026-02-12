@@ -1,7 +1,6 @@
 const SUPERADMIN_TEAMS = new Set([
-  "procurement",
-  "sales-co",
-  "dataanalysis",
+  "super admin",
+  "superadmin",
 ]);
 
 export function isSuperAdminTeam(team) {
