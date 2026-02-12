@@ -332,7 +332,12 @@ export default function SeaImportQuotationForm() {
     officeNo: false,
     ext: false,
   });
-  const approvedTouchedRef = useRef(false);
+  const approvedTouchedRef = useRef({
+    name: false,
+    phoneNo: false,
+    officeNo: false,
+    ext: false,
+  });
   const inquiryPrefillRef = useRef(false);
   const seaportCacheRef = useRef(new Map());
   const seaportInflightRef = useRef(new Map());
@@ -551,7 +556,7 @@ export default function SeaImportQuotationForm() {
   ]);
 
   useEffect(() => {
-    if (approvedTouchedRef.current) return;
+    if (approvedTouchedRef.current.name) return;
     const nextName = buildAttentionDisplayName(importHeader);
     if (!nextName) return;
     setSignatureApproved((prev) =>
@@ -563,6 +568,41 @@ export default function SeaImportQuotationForm() {
     importHeader.attentionName,
     importHeader.attentionNickname,
   ]);
+
+  useEffect(() => {
+    const nextPhone = importHeader.phoneNumber || "";
+    const nextOffice = importHeader.officeNumber || "";
+    const nextExt = importHeader.ext || "";
+    setSignatureApproved((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      if (
+        !approvedTouchedRef.current.phoneNo &&
+        String(nextPhone).trim() &&
+        prev.phoneNo !== nextPhone
+      ) {
+        next.phoneNo = nextPhone;
+        changed = true;
+      }
+      if (
+        !approvedTouchedRef.current.officeNo &&
+        String(nextOffice).trim() &&
+        prev.officeNo !== nextOffice
+      ) {
+        next.officeNo = nextOffice;
+        changed = true;
+      }
+      if (
+        !approvedTouchedRef.current.ext &&
+        String(nextExt).trim() &&
+        prev.ext !== nextExt
+      ) {
+        next.ext = nextExt;
+        changed = true;
+      }
+      return changed ? next : prev;
+    });
+  }, [importHeader.phoneNumber, importHeader.officeNumber, importHeader.ext]);
 
   // Helper functions
   function addRow(setter, emptyRow) {
@@ -5072,7 +5112,7 @@ export default function SeaImportQuotationForm() {
                     placeholder="Name"
                     value={signatureApproved.name}
                     onChange={(e) => {
-                      approvedTouchedRef.current = true;
+                      approvedTouchedRef.current.name = true;
                       setSignatureApproved({
                         ...signatureApproved,
                         name: e.target.value,
@@ -5118,12 +5158,13 @@ export default function SeaImportQuotationForm() {
                   <input
                     placeholder="Phone No."
                     value={signatureApproved.phoneNo}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      approvedTouchedRef.current.phoneNo = true;
                       setSignatureApproved({
                         ...signatureApproved,
                         phoneNo: e.target.value,
-                      })
-                    }
+                      });
+                    }}
                     style={{
                       width: "100%",
                       padding: "10px 12px",
@@ -5141,12 +5182,13 @@ export default function SeaImportQuotationForm() {
                   <input
                     placeholder="Office No."
                     value={signatureApproved.officeNo}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      approvedTouchedRef.current.officeNo = true;
                       setSignatureApproved({
                         ...signatureApproved,
                         officeNo: e.target.value,
-                      })
-                    }
+                      });
+                    }}
                     style={{
                       width: "100%",
                       padding: "10px 12px",
@@ -5164,12 +5206,13 @@ export default function SeaImportQuotationForm() {
                   <input
                     placeholder="Extension"
                     value={signatureApproved.ext}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      approvedTouchedRef.current.ext = true;
                       setSignatureApproved({
                         ...signatureApproved,
                         ext: e.target.value,
-                      })
-                    }
+                      });
+                    }}
                     style={{
                       width: "100%",
                       padding: "10px 12px",

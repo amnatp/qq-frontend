@@ -260,7 +260,12 @@ export default function AirExportQuotationPage() {
     officeNo: false,
     ext: false,
   });
-  const approvedTouchedRef = useRef(false);
+  const approvedTouchedRef = useRef({
+    name: false,
+    phoneNo: false,
+    officeNo: false,
+    ext: false,
+  });
   const airportCacheRef = useRef(new Map());
   const airportInflightRef = useRef(new Map());
   const [airportOptions, setAirportOptions] = useState([]);
@@ -820,7 +825,7 @@ export default function AirExportQuotationPage() {
   ]);
 
   useEffect(() => {
-    if (approvedTouchedRef.current) return;
+    if (approvedTouchedRef.current.name) return;
     const nextName = buildAttentionDisplayName(header);
     if (!nextName) return;
     setSignatureApproved((prev) =>
@@ -832,6 +837,41 @@ export default function AirExportQuotationPage() {
     header.attentionName,
     header.attentionNickname,
   ]);
+
+  useEffect(() => {
+    const nextPhone = header.phoneNumber || "";
+    const nextOffice = header.officeNumber || "";
+    const nextExt = header.extension ?? header.ext ?? "";
+    setSignatureApproved((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      if (
+        !approvedTouchedRef.current.phoneNo &&
+        String(nextPhone).trim() &&
+        prev.phoneNo !== nextPhone
+      ) {
+        next.phoneNo = nextPhone;
+        changed = true;
+      }
+      if (
+        !approvedTouchedRef.current.officeNo &&
+        String(nextOffice).trim() &&
+        prev.officeNo !== nextOffice
+      ) {
+        next.officeNo = nextOffice;
+        changed = true;
+      }
+      if (
+        !approvedTouchedRef.current.ext &&
+        String(nextExt).trim() &&
+        prev.ext !== nextExt
+      ) {
+        next.ext = nextExt;
+        changed = true;
+      }
+      return changed ? next : prev;
+    });
+  }, [header.phoneNumber, header.officeNumber, header.ext, header.extension]);
 
   // Add/Remove row handlers
   const addRow = (rows, setRows, emptyRow) => setRows([...rows, { ...emptyRow }]);
@@ -2452,7 +2492,7 @@ export default function AirExportQuotationPage() {
                     placeholder="Name"
                     value={signatureApproved.name}
                     onChange={e => {
-                      approvedTouchedRef.current = true;
+                      approvedTouchedRef.current.name = true;
                       setSignatureApproved({ ...signatureApproved, name: e.target.value });
                     }}
                     style={{
@@ -2490,7 +2530,10 @@ export default function AirExportQuotationPage() {
                   <input
                     placeholder="Phone No."
                     value={signatureApproved.phoneNo}
-                    onChange={e => setSignatureApproved({ ...signatureApproved, phoneNo: e.target.value })}
+                    onChange={e => {
+                      approvedTouchedRef.current.phoneNo = true;
+                      setSignatureApproved({ ...signatureApproved, phoneNo: e.target.value });
+                    }}
                     style={{
                       width: "100%",
                       padding: "10px 12px",
@@ -2508,7 +2551,10 @@ export default function AirExportQuotationPage() {
                   <input
                     placeholder="Office No."
                     value={signatureApproved.officeNo}
-                    onChange={e => setSignatureApproved({ ...signatureApproved, officeNo: e.target.value })}
+                    onChange={e => {
+                      approvedTouchedRef.current.officeNo = true;
+                      setSignatureApproved({ ...signatureApproved, officeNo: e.target.value });
+                    }}
                     style={{
                       width: "100%",
                       padding: "10px 12px",
@@ -2526,7 +2572,10 @@ export default function AirExportQuotationPage() {
                   <input
                     placeholder="Extension"
                     value={signatureApproved.ext}
-                    onChange={e => setSignatureApproved({ ...signatureApproved, ext: e.target.value })}
+                    onChange={e => {
+                      approvedTouchedRef.current.ext = true;
+                      setSignatureApproved({ ...signatureApproved, ext: e.target.value });
+                    }}
                     style={{
                       width: "100%",
                       padding: "10px 12px",
