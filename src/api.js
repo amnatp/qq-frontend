@@ -80,6 +80,20 @@ export async function getMeta() {
   return res.json();
 }
 
+export async function getRateRunnerCustomers(token) {
+  const res = await fetch(`${API_URL}/api/rr/customers`, {
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+  if (!res.ok) {
+    const json = await res.json().catch(() => ({}));
+    throw new Error(json.message || json.error || "Failed to fetch customers");
+  }
+  return res.json();
+}
+
 export async function getAirportByCode(code) {
   const trimmed = String(code || "").trim();
   if (!trimmed) return [];

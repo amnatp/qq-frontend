@@ -285,7 +285,9 @@ export default function SeaTriangleQuotationForm() {
     shipmentType: "",
     customerName: "",
     consignedShipmentBy: "",
+    consignedShipmentById: "",
     actualCustomer: "",
+    actualCustomerId: "",
     verticalCustomer: "",
     verticalConsigned: "",
     verticalActual: "",
@@ -357,6 +359,9 @@ export default function SeaTriangleQuotationForm() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState("");
   const [fail, setFail] = useState("");
+  const [rrCustomers, setRrCustomers] = useState([]);
+  const [rrCustomersLoading, setRrCustomersLoading] = useState(true);
+  const [rrCustomersError, setRrCustomersError] = useState("");
 
   useEffect(() => {
     const dateOfIssue = getCurrentDateString();
@@ -390,6 +395,148 @@ export default function SeaTriangleQuotationForm() {
     fetchQuotationNo();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEdit]);
+
+  function normalizeCustomerName(value) {
+    return String(value || "").trim().toLowerCase();
+  }
+
+  function findCustomerById(list, id) {
+    if (!id) return null;
+    const target = String(id);
+    return list.find((customer) => String(customer?.cus_id) === target) || null;
+  }
+
+  function findCustomerByName(list, name) {
+    const target = normalizeCustomerName(name);
+    if (!target) return null;
+    return (
+      list.find(
+        (customer) =>
+          normalizeCustomerName(customer?.cus_name) === target,
+      ) || null
+    );
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadCustomers = async () => {
+      setRrCustomersLoading(true);
+      setRrCustomersError("");
+      try {
+        const { getToken } = await import("../auth");
+        const { getRateRunnerCustomers } = await import("../api");
+        const token = getToken();
+        const data = await getRateRunnerCustomers(token);
+        const list = Array.isArray(data)
+          ? data
+          : Array.isArray(data?.data)
+            ? data.data
+            : Array.isArray(data?.customers)
+              ? data.customers
+              : [];
+        const normalized = list
+          .filter(Boolean)
+          .map((customer) => ({ ...customer }))
+          .sort((a, b) =>
+            String(a?.cus_name || "").localeCompare(
+              String(b?.cus_name || ""),
+            ),
+          );
+        if (!cancelled) {
+          setRrCustomers(normalized);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setRrCustomers([]);
+          setRrCustomersError(
+            err?.message || "Failed to load customers",
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setRrCustomersLoading(false);
+        }
+      }
+    };
+    loadCustomers();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!rrCustomers.length) return;
+    setTriangleHeader((prev) => {
+      let changed = false;
+      const next = { ...prev };
+
+      const consignedName =
+        prev.consignedShipmentBy || prev.customerName;
+      if (!prev.consignedShipmentById && consignedName) {
+        const match = findCustomerByName(rrCustomers, consignedName);
+        if (match) {
+          next.consignedShipmentById = String(match.cus_id ?? "");
+          if (!prev.consignedShipmentBy) {
+            next.consignedShipmentBy = match.cus_name || "";
+          }
+          if (!prev.customerName) {
+            next.customerName = match.cus_name || "";
+          }
+          if (!prev.verticalConsigned) {
+            next.verticalConsigned = match.cus_industry || "";
+          }
+          if (!prev.verticalCustomer) {
+            next.verticalCustomer = match.cus_industry || "";
+          }
+          changed = true;
+        }
+      }
+
+      if (!prev.actualCustomerId && prev.actualCustomer) {
+        const match = findCustomerByName(
+          rrCustomers,
+          prev.actualCustomer,
+        );
+        if (match) {
+          next.actualCustomerId = String(match.cus_id ?? "");
+          if (!prev.verticalActual) {
+            next.verticalActual = match.cus_industry || "";
+          }
+          changed = true;
+        }
+      }
+
+      return changed ? next : prev;
+    });
+  }, [rrCustomers]);
+
+  function handleConsignedCustomerChange(event) {
+    const selectedId = event.target.value;
+    const customer = findCustomerById(rrCustomers, selectedId);
+    const name = customer?.cus_name || "";
+    const industry = customer?.cus_industry || "";
+    setTriangleHeader((prev) => ({
+      ...prev,
+      consignedShipmentById: selectedId,
+      consignedShipmentBy: name,
+      customerName: name,
+      verticalConsigned: industry,
+      verticalCustomer: industry,
+    }));
+  }
+
+  function handleActualCustomerChange(event) {
+    const selectedId = event.target.value;
+    const customer = findCustomerById(rrCustomers, selectedId);
+    const name = customer?.cus_name || "";
+    const industry = customer?.cus_industry || "";
+    setTriangleHeader((prev) => ({
+      ...prev,
+      actualCustomerId: selectedId,
+      actualCustomer: name,
+      verticalActual: industry,
+    }));
+  }
 
   useEffect(() => {
     if (!isEdit) return;
@@ -1853,15 +2000,10 @@ export default function SeaTriangleQuotationForm() {
                     Customer Name *
                   </label>
                   <input
-                  required
+                    required
                     value={triangleHeader.customerName}
-                    onChange={(e) =>
-                      setTriangleHeader((h) => ({
-                        ...h,
-                        customerName: e.target.value,
-                      }))
-                    }
                     data-field="customerName"
+                    readOnly
                     style={{
                       width: "100%",
                       padding: "8px 12px",
@@ -1898,14 +2040,10 @@ export default function SeaTriangleQuotationForm() {
                   >
                     Consigned Shipment By
                   </label>
-                  <input
-                    value={triangleHeader.consignedShipmentBy}
-                    onChange={(e) =>
-                      setTriangleHeader((h) => ({
-                        ...h,
-                        consignedShipmentBy: e.target.value,
-                      }))
-                    }
+                  <select
+                    value={triangleHeader.consignedShipmentById || ""}
+                    onChange={handleConsignedCustomerChange}
+                    disabled={rrCustomersLoading}
                     style={{
                       width: "100%",
                       padding: "8px 12px",
@@ -1914,7 +2052,31 @@ export default function SeaTriangleQuotationForm() {
                       fontSize: 14,
                       background: "#fff",
                     }}
-                  />
+                  >
+                    <option value="">
+                      {rrCustomersLoading ? "Loading customers..." : "Select customer"}
+                    </option>
+                    {rrCustomers.map((customer) => (
+                      <option
+                        key={String(customer?.cus_id ?? customer?.cus_name ?? "")}
+                        value={String(customer?.cus_id ?? "")}
+                      >
+                        {customer?.cus_name || ""}
+                      </option>
+                    ))}
+                  </select>
+                  {rrCustomersError && (
+                    <span
+                      style={{
+                        color: WICE_COLORS.error,
+                        fontSize: 12,
+                        marginTop: 4,
+                        display: "block",
+                      }}
+                    >
+                      {rrCustomersError}
+                    </span>
+                  )}
                 </div>
 
                 <div style={{ marginBottom: 12 }}>
@@ -1929,14 +2091,10 @@ export default function SeaTriangleQuotationForm() {
                   >
                     Actual Customer
                   </label>
-                  <input
-                    value={triangleHeader.actualCustomer}
-                    onChange={(e) =>
-                      setTriangleHeader((h) => ({
-                        ...h,
-                        actualCustomer: e.target.value,
-                      }))
-                    }
+                  <select
+                    value={triangleHeader.actualCustomerId || ""}
+                    onChange={handleActualCustomerChange}
+                    disabled={rrCustomersLoading}
                     style={{
                       width: "100%",
                       padding: "8px 12px",
@@ -1945,7 +2103,19 @@ export default function SeaTriangleQuotationForm() {
                       fontSize: 14,
                       background: "#fff",
                     }}
-                  />
+                  >
+                    <option value="">
+                      {rrCustomersLoading ? "Loading customers..." : "Select customer"}
+                    </option>
+                    {rrCustomers.map((customer) => (
+                      <option
+                        key={String(customer?.cus_id ?? customer?.cus_name ?? "")}
+                        value={String(customer?.cus_id ?? "")}
+                      >
+                        {customer?.cus_name || ""}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div style={{ marginBottom: 12 }}>
@@ -1962,12 +2132,7 @@ export default function SeaTriangleQuotationForm() {
                   </label>
                   <input
                     value={triangleHeader.verticalCustomer}
-                    onChange={(e) =>
-                      setTriangleHeader((h) => ({
-                        ...h,
-                        verticalCustomer: e.target.value,
-                      }))
-                    }
+                    readOnly
                     style={{
                       width: "100%",
                       padding: "8px 12px",
@@ -1993,12 +2158,7 @@ export default function SeaTriangleQuotationForm() {
                   </label>
                   <input
                     value={triangleHeader.verticalConsigned}
-                    onChange={(e) =>
-                      setTriangleHeader((h) => ({
-                        ...h,
-                        verticalConsigned: e.target.value,
-                      }))
-                    }
+                    readOnly
                     style={{
                       width: "100%",
                       padding: "8px 12px",
@@ -2024,12 +2184,7 @@ export default function SeaTriangleQuotationForm() {
                   </label>
                   <input
                     value={triangleHeader.verticalActual}
-                    onChange={(e) =>
-                      setTriangleHeader((h) => ({
-                        ...h,
-                        verticalActual: e.target.value,
-                      }))
-                    }
+                    readOnly
                     style={{
                       width: "100%",
                       padding: "8px 12px",
