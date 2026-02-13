@@ -186,6 +186,7 @@ const CHARGE_CODE_DATALIST_ID = "charge-code-options";
 const CHARGE_CODE_API_URL =
   "https://masterdata-api.azurewebsites.net/api/chargecodes";
 const CHARGE_CODE_API_KEY = "7mK9pL3xR8wQ2vN6fJ4hT1yB5zC0aE8dG7sU9iO6mP3";
+const RR_CUSTOMER_DATALIST_ID = "rr-customer-options-sea-import";
 
 const emptyOceanRow = {
   originPortCode: "",
@@ -399,12 +400,6 @@ export default function SeaImportQuotationForm() {
     return String(value || "").trim().toLowerCase();
   }
 
-  function findCustomerById(list, id) {
-    if (!id) return null;
-    const target = String(id);
-    return list.find((customer) => String(customer?.cus_id) === target) || null;
-  }
-
   function findCustomerByName(list, name) {
     const target = normalizeCustomerName(name);
     if (!target) return null;
@@ -510,14 +505,14 @@ export default function SeaImportQuotationForm() {
   }, [rrCustomers]);
 
   function handleConsignedCustomerChange(event) {
-    const selectedId = event.target.value;
-    const customer = findCustomerById(rrCustomers, selectedId);
-    const name = customer?.cus_name || "";
+    const name = event.target.value;
+    const customer = findCustomerByName(rrCustomers, name);
     const industry = customer?.cus_industry || "";
+    const selectedId = customer ? String(customer.cus_id ?? "") : "";
     setImportHeader((prev) => ({
       ...prev,
-      consignedShipmentById: selectedId,
       consignedShipmentBy: name,
+      consignedShipmentById: selectedId,
       customerName: name,
       verticalConsigned: industry,
       verticalCustomer: industry,
@@ -525,14 +520,14 @@ export default function SeaImportQuotationForm() {
   }
 
   function handleActualCustomerChange(event) {
-    const selectedId = event.target.value;
-    const customer = findCustomerById(rrCustomers, selectedId);
-    const name = customer?.cus_name || "";
+    const name = event.target.value;
+    const customer = findCustomerByName(rrCustomers, name);
     const industry = customer?.cus_industry || "";
+    const selectedId = customer ? String(customer.cus_id ?? "") : "";
     setImportHeader((prev) => ({
       ...prev,
-      actualCustomerId: selectedId,
       actualCustomer: name,
+      actualCustomerId: selectedId,
       verticalActual: industry,
     }));
   }
@@ -2023,10 +2018,14 @@ export default function SeaImportQuotationForm() {
                   >
                     Consigned Shipment By
                   </label>
-                  <select
-                    value={importHeader.consignedShipmentById || ""}
+                  <input
+                    list={RR_CUSTOMER_DATALIST_ID}
+                    value={importHeader.consignedShipmentBy}
                     onChange={handleConsignedCustomerChange}
                     disabled={rrCustomersLoading}
+                    placeholder={
+                      rrCustomersLoading ? "Loading customers..." : "Select customer"
+                    }
                     style={{
                       width: "100%",
                       padding: "8px 12px",
@@ -2035,19 +2034,7 @@ export default function SeaImportQuotationForm() {
                       fontSize: 14,
                       background: "#fff",
                     }}
-                  >
-                    <option value="">
-                      {rrCustomersLoading ? "Loading customers..." : "Select customer"}
-                    </option>
-                    {rrCustomers.map((customer) => (
-                      <option
-                        key={String(customer?.cus_id ?? customer?.cus_name ?? "")}
-                        value={String(customer?.cus_id ?? "")}
-                      >
-                        {customer?.cus_name || ""}
-                      </option>
-                    ))}
-                  </select>
+                  />
                   {rrCustomersError && (
                     <span
                       style={{
@@ -2074,10 +2061,14 @@ export default function SeaImportQuotationForm() {
                   >
                     Actual Customer
                   </label>
-                  <select
-                    value={importHeader.actualCustomerId || ""}
+                  <input
+                    list={RR_CUSTOMER_DATALIST_ID}
+                    value={importHeader.actualCustomer}
                     onChange={handleActualCustomerChange}
                     disabled={rrCustomersLoading}
+                    placeholder={
+                      rrCustomersLoading ? "Loading customers..." : "Select customer"
+                    }
                     style={{
                       width: "100%",
                       padding: "8px 12px",
@@ -2086,20 +2077,16 @@ export default function SeaImportQuotationForm() {
                       fontSize: 14,
                       background: "#fff",
                     }}
-                  >
-                    <option value="">
-                      {rrCustomersLoading ? "Loading customers..." : "Select customer"}
-                    </option>
-                    {rrCustomers.map((customer) => (
-                      <option
-                        key={String(customer?.cus_id ?? customer?.cus_name ?? "")}
-                        value={String(customer?.cus_id ?? "")}
-                      >
-                        {customer?.cus_name || ""}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </div>
+                <datalist id={RR_CUSTOMER_DATALIST_ID}>
+                  {rrCustomers.map((customer) => (
+                    <option
+                      key={String(customer?.cus_id ?? customer?.cus_name ?? "")}
+                      value={customer?.cus_name || ""}
+                    />
+                  ))}
+                </datalist>
 
                 <div style={{ marginBottom: 12 }}>
                   <label
