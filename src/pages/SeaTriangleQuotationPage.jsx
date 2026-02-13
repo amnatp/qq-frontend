@@ -25,6 +25,7 @@ const CHARGE_CODE_API_URL =
   "https://masterdata-api.azurewebsites.net/api/chargecodes";
 const CHARGE_CODE_API_KEY = "7mK9pL3xR8wQ2vN6fJ4hT1yB5zC0aE8dG7sU9iO6mP3";
 const RR_CUSTOMER_DATALIST_ID = "rr-customer-options-sea-triangle";
+const RR_CONTACT_DATALIST_ID = "rr-contact-options-sea-triangle";
 const PROPOSED_COMPANY = "WICE Logistics Public Company Limited";
 // Currency options
 const CURRENCIES = [
@@ -363,6 +364,9 @@ export default function SeaTriangleQuotationForm() {
   const [rrCustomers, setRrCustomers] = useState([]);
   const [rrCustomersLoading, setRrCustomersLoading] = useState(true);
   const [rrCustomersError, setRrCustomersError] = useState("");
+  const [rrContacts, setRrContacts] = useState([]);
+  const [rrContactsLoading, setRrContactsLoading] = useState(false);
+  const [rrContactsError, setRrContactsError] = useState("");
 
   useEffect(() => {
     const dateOfIssue = getCurrentDateString();
@@ -408,6 +412,21 @@ export default function SeaTriangleQuotationForm() {
       list.find(
         (customer) =>
           normalizeCustomerName(customer?.cus_name) === target,
+      ) || null
+    );
+  }
+
+  function normalizeContactName(value) {
+    return String(value || "").trim().toLowerCase();
+  }
+
+  function findContactByName(list, name) {
+    const target = normalizeContactName(name);
+    if (!target) return null;
+    return (
+      list.find(
+        (contact) =>
+          normalizeContactName(contact?.ct_name) === target,
       ) || null
     );
   }
@@ -505,6 +524,87 @@ export default function SeaTriangleQuotationForm() {
     });
   }, [rrCustomers]);
 
+  useEffect(() => {
+    let cancelled = false;
+    const loadContacts = async () => {
+      const referId = triangleHeader.consignedShipmentById;
+      if (!referId) {
+        setRrContacts([]);
+        setRrContactsError("");
+        setRrContactsLoading(false);
+        return;
+      }
+      setRrContactsLoading(true);
+      setRrContactsError("");
+      setRrContacts([]);
+      try {
+        const { getToken } = await import("../auth");
+        const { getRateRunnerContacts } = await import("../api");
+        const token = getToken();
+        const data = await getRateRunnerContacts(referId, token);
+        const list = Array.isArray(data)
+          ? data
+          : Array.isArray(data?.data)
+            ? data.data
+            : Array.isArray(data?.contacts)
+              ? data.contacts
+              : [];
+        const normalized = list
+          .filter(Boolean)
+          .map((contact) => ({ ...contact }))
+          .sort((a, b) =>
+            String(a?.ct_name || "").localeCompare(
+              String(b?.ct_name || ""),
+            ),
+          );
+        if (!cancelled) {
+          setRrContacts(normalized);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setRrContacts([]);
+          setRrContactsError(
+            err?.message || "Failed to load contacts",
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setRrContactsLoading(false);
+        }
+      }
+    };
+    loadContacts();
+    return () => {
+      cancelled = true;
+    };
+  }, [triangleHeader.consignedShipmentById]);
+
+  useEffect(() => {
+    if (!rrContacts.length || !triangleHeader.attentionName) return;
+    const match = findContactByName(
+      rrContacts,
+      triangleHeader.attentionName,
+    );
+    if (!match) return;
+    const nextPhone = String(
+      match.ct_mobile || match.ct_phone || "",
+    );
+    const nextOffice = String(match.ct_phone || "");
+    setTriangleHeader((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      if (!prev.phoneNumber && nextPhone) {
+        next.phoneNumber = nextPhone;
+        changed = true;
+      }
+      if (!prev.officeNumber && nextOffice) {
+        next.officeNumber = nextOffice;
+        changed = true;
+      }
+      return changed ? next : prev;
+    });
+  }, [rrContacts, triangleHeader.attentionName]);
+
   function handleConsignedCustomerChange(event) {
     const name = event.target.value;
     const customer = findCustomerByName(rrCustomers, name);
@@ -531,6 +631,21 @@ export default function SeaTriangleQuotationForm() {
       actualCustomerId: selectedId,
       verticalActual: industry,
     }));
+  }
+
+  function handleAttentionNameChange(event) {
+    const name = event.target.value;
+    const contact = findContactByName(rrContacts, name);
+    setTriangleHeader((prev) => {
+      const next = { ...prev, attentionName: name };
+      if (contact) {
+        next.phoneNumber = String(
+          contact.ct_mobile || contact.ct_phone || "",
+        );
+        next.officeNumber = String(contact.ct_phone || "");
+      }
+      return next;
+    });
   }
 
   useEffect(() => {
@@ -2193,52 +2308,19 @@ export default function SeaTriangleQuotationForm() {
                       marginBottom: 4,
                     }}
                   >
-                    Attention Title
-                  </label>
-                  <select
-                    value={triangleHeader.attentionTitle}
-                    onChange={(e) =>
-                      setTriangleHeader((h) => ({
-                        ...h,
-                        attentionTitle: e.target.value,
-                      }))
-                    }
-                    style={{
-                      width: "100%",
-                      padding: "8px 12px",
-                      border: `1px solid ${WICE_COLORS.border}`,
-                      borderRadius: 6,
-                      fontSize: 14,
-                      background: "#fff",
-                    }}
-                  >
-                    <option value=""></option>
-                    <option value="Mr.">Mr.</option>
-                    <option value="Ms">Ms</option>
-                    <option value="Mrs.">Mrs.</option>
-                    <option value="K.">K.</option>
-                  </select>
-                </div>
-
-                <div style={{ marginBottom: 12 }}>
-                  <label
-                    style={{
-                      display: "block",
-                      color: WICE_COLORS.text,
-                      fontSize: 14,
-                      fontWeight: 500,
-                      marginBottom: 4,
-                    }}
-                  >
                     Attention Name
                   </label>
                   <input
+                    list={RR_CONTACT_DATALIST_ID}
                     value={triangleHeader.attentionName}
-                    onChange={(e) =>
-                      setTriangleHeader((h) => ({
-                        ...h,
-                        attentionName: e.target.value,
-                      }))
+                    onChange={handleAttentionNameChange}
+                    disabled={rrContactsLoading || !triangleHeader.consignedShipmentById}
+                    placeholder={
+                      rrContactsLoading
+                        ? "Loading contacts..."
+                        : triangleHeader.consignedShipmentById
+                          ? "Select contact"
+                          : "Select consigned customer first"
                     }
                     style={{
                       width: "100%",
@@ -2249,69 +2331,27 @@ export default function SeaTriangleQuotationForm() {
                       background: "#fff",
                     }}
                   />
+                  {rrContactsError && (
+                    <span
+                      style={{
+                        color: WICE_COLORS.error,
+                        fontSize: 12,
+                        marginTop: 4,
+                        display: "block",
+                      }}
+                    >
+                      {rrContactsError}
+                    </span>
+                  )}
                 </div>
-
-                <div style={{ marginBottom: 12 }}>
-                  <label
-                    style={{
-                      display: "block",
-                      color: WICE_COLORS.text,
-                      fontSize: 14,
-                      fontWeight: 500,
-                      marginBottom: 4,
-                    }}
-                  >
-                    Attention Surname
-                  </label>
-                  <input
-                    value={triangleHeader.attentionSurname}
-                    onChange={(e) =>
-                      setTriangleHeader((h) => ({
-                        ...h,
-                        attentionSurname: e.target.value,
-                      }))
-                    }
-                    style={{
-                      width: "100%",
-                      padding: "8px 12px",
-                      border: `1px solid ${WICE_COLORS.border}`,
-                      borderRadius: 6,
-                      fontSize: 14,
-                      background: "#fff",
-                    }}
-                  />
-                </div>
-
-                <div style={{ marginBottom: 12 }}>
-                  <label
-                    style={{
-                      display: "block",
-                      color: WICE_COLORS.text,
-                      fontSize: 14,
-                      fontWeight: 500,
-                      marginBottom: 4,
-                    }}
-                  >
-                    Attention Nickname
-                  </label>
-                  <input
-                    value={triangleHeader.attentionNickname}
-                    onChange={(e) =>
-                      setTriangleHeader((h) => ({
-                        ...h,
-                        attentionNickname: e.target.value,
-                      }))
-                    }
-                    style={{
-                      width: "100%",
-                      padding: "8px 12px",
-                      border: `1px solid ${WICE_COLORS.border}`,
-                      borderRadius: 6,
-                      fontSize: 14,
-                      background: "#fff",
-                    }}
-                  />
-                </div>
+                <datalist id={RR_CONTACT_DATALIST_ID}>
+                  {rrContacts.map((contact) => (
+                    <option
+                      key={String(contact?.ct_uuid ?? contact?.ct_name ?? "")}
+                      value={contact?.ct_name || ""}
+                    />
+                  ))}
+                </datalist>
 
                 <div style={{ marginBottom: 12 }}>
                   <label
@@ -2375,33 +2415,6 @@ export default function SeaTriangleQuotationForm() {
                   />
                 </div>
 
-                <div style={{ marginBottom: 12 }}>
-                  <label
-                    style={{
-                      display: "block",
-                      color: WICE_COLORS.text,
-                      fontSize: 14,
-                      fontWeight: 500,
-                      marginBottom: 4,
-                    }}
-                  >
-                    Extension
-                  </label>
-                  <input
-                    value={triangleHeader.ext}
-                    onChange={(e) =>
-                      setTriangleHeader((h) => ({ ...h, ext: e.target.value }))
-                    }
-                    style={{
-                      width: "100%",
-                      padding: "8px 12px",
-                      border: `1px solid ${WICE_COLORS.border}`,
-                      borderRadius: 6,
-                      fontSize: 14,
-                      background: "#fff",
-                    }}
-                  />
-                </div>
               </div>
             </div>
           </div>

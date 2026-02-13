@@ -94,6 +94,24 @@ export async function getRateRunnerCustomers(token) {
   return res.json();
 }
 
+export async function getRateRunnerContacts(ctReferId, token) {
+  if (!ctReferId) return [];
+  const res = await fetch(
+    `${API_URL}/api/rr/contacts?ct_refer_id=${encodeURIComponent(ctReferId)}`,
+    {
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    },
+  );
+  if (!res.ok) {
+    const json = await res.json().catch(() => ({}));
+    throw new Error(json.message || json.error || "Failed to fetch contacts");
+  }
+  return res.json();
+}
+
 export async function getAirportByCode(code) {
   const trimmed = String(code || "").trim();
   if (!trimmed) return [];
