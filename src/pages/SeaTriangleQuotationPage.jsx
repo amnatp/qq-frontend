@@ -258,6 +258,17 @@ export default function SeaTriangleQuotationForm() {
     return Number.isNaN(d.getTime()) ? String(value) : d.toISOString().slice(0, 10);
   }
 
+  function buildInitialRevisionNo(quotationNo) {
+    const base = String(quotationNo || "").trim();
+    if (!base) return "";
+    const match = base.match(/^(.*?)(\d+)\s*$/);
+    if (!match) return base;
+    const prefix = match[1];
+    const digits = match[2];
+    const nextNum = String(parseInt(digits, 10) + 1).padStart(digits.length, "0");
+    return `${prefix}${nextNum}`;
+  }
+
   function buildAttentionDisplayName(header) {
     const title = (header?.attentionTitle || "").trim();
     const surname = (header?.attentionSurname || "").trim();
@@ -387,11 +398,16 @@ export default function SeaTriangleQuotationForm() {
         const token = getToken();
         const result = await getNextQuotationNumber(token, "SeaTriangle");
         if (result?.quotationNo) {
-          setTriangleHeader((h) => ({
-            ...h,
-            quotationNo: h.quotationNo || result.quotationNo,
-            subQuotationNo: h.subQuotationNo || result.quotationNo,
-          }));
+          setTriangleHeader((h) => {
+            const nextQuotationNo = h.quotationNo || result.quotationNo;
+            const nextSubQuotationNo =
+              h.subQuotationNo || buildInitialRevisionNo(nextQuotationNo);
+            return {
+              ...h,
+              quotationNo: nextQuotationNo,
+              subQuotationNo: nextSubQuotationNo,
+            };
+          });
         }
       } catch {
         // fallback: keep empty if API fails; backend will generate on submit
@@ -1305,8 +1321,6 @@ export default function SeaTriangleQuotationForm() {
   const HEADER_REQUIRED_FIELDS = [
     "dateOfIssue",
     "timeOfIssue",
-    "quotationNo",
-    "subQuotationNo",
     "quotationStatus",
     "quotationEffective",
     "quotationValid",
