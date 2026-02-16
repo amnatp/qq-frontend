@@ -1,4 +1,5 @@
 import React from "react";
+import { Modal } from "antd";
 import { useNavigate } from "react-router-dom";
 import { getToken } from "../auth";
 import { downloadWithAuth } from "../utils/download";
@@ -162,11 +163,45 @@ export default function QuotationCard({ quotation, userRole, userId }) {
             const token = getToken();
             const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
             try {
-              const url = `${API_URL}/api/quotations/${meta.downloadType}/${resolvedId}/download`;
-              await downloadWithAuth({
-                url,
-                token,
-                filename: `${meta.filePrefix}_${quotationNo || resolvedId}.xlsx`,
+              const baseUrl = `${API_URL}/api/quotations/${meta.downloadType}/${resolvedId}/download`;
+              const baseName = `${meta.filePrefix}_${quotationNo || resolvedId}`;
+                Modal.confirm({
+                  title: "Download quotation",
+                  content: "Choose a format to download.",
+                  okText: "PDF",
+                  cancelText: "Excel",
+                  centered: true,
+                  maskClosable: false,
+                  closable: false,
+                  okButtonProps: {
+                    style: {
+                      backgroundColor: "#005BAC",
+                      borderColor: "#005BAC",
+                      color: "#fff",
+                    },
+                  },
+                  onOk: async () => {
+                  try {
+                    await downloadWithAuth({
+                      url: `${baseUrl}?format=pdf`,
+                      token,
+                      filename: `${baseName}.pdf`,
+                    });
+                  } catch (downloadErr) {
+                    alert(downloadErr.message || "Download failed");
+                  }
+                },
+                onCancel: async () => {
+                  try {
+                    await downloadWithAuth({
+                      url: baseUrl,
+                      token,
+                      filename: `${baseName}.xlsx`,
+                    });
+                  } catch (downloadErr) {
+                    alert(downloadErr.message || "Download failed");
+                  }
+                },
               });
             } catch (err) {
               alert(err.message || "Download failed");
