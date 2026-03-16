@@ -1,6 +1,6 @@
 import React from "react";
-import QuotationRowWiseForm from "./QuotationRowWiseForm";
+import SeaExportQuotationBuilder from "./SeaExportQuotationBuilder";
 
 export default function SeaExportQuotationForm() {
-  return <QuotationRowWiseForm />;
+  return <SeaExportQuotationBuilder />;
 }
