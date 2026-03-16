@@ -1,6 +1,40 @@
 import React from "react";
 import { DataTable, InfoGrid, QuotationHeader, Section } from "./QuotationViewElements";
 
+const LOAD_TYPE_VALUES = new Set(["FCL", "LCL"]);
+const SEA_SHIPMENT_TYPE_VALUES = new Set(["FH", "RO", "HA"]);
+
+function normalizeOptionValue(value, allowedValues) {
+  const normalized = String(value || "").trim().toUpperCase();
+  return allowedValues.has(normalized) ? normalized : "";
+}
+
+function getResolvedLoadType(header = {}) {
+  return (
+    normalizeOptionValue(header.loadType, LOAD_TYPE_VALUES) ||
+    normalizeOptionValue(header.shipmentType, LOAD_TYPE_VALUES) ||
+    ""
+  );
+}
+
+function getResolvedShipmentType(header = {}) {
+  return (
+    normalizeOptionValue(header.shipmentType2, SEA_SHIPMENT_TYPE_VALUES) ||
+    normalizeOptionValue(header.shipmentType, SEA_SHIPMENT_TYPE_VALUES) ||
+    ""
+  );
+}
+
+function formatTransportQuantity(row, rateKey, quantityKey, fallbackQuantity = 1) {
+  const quantity = row?.[quantityKey];
+  if (quantity !== undefined && quantity !== null && quantity !== "") {
+    return quantity;
+  }
+  const rate = Number(row?.[rateKey]);
+  if (!Number.isFinite(rate) || rate === 0) return "";
+  return fallbackQuantity;
+}
+
 export default function SeaImportQuotationView({ quotation, onDownload }) {
   if (!quotation) return null;
   const header = quotation.importHeader || {};
@@ -9,6 +43,8 @@ export default function SeaImportQuotationView({ quotation, onDownload }) {
   const customs = quotation.customsClearance || {};
   const transport = quotation.transportCharge || {};
   const others = quotation.othersCharge || {};
+  const loadType = getResolvedLoadType(header);
+  const shipmentType = getResolvedShipmentType(header);
 
   const rateCell = (key) => (row) => row.rates?.[key] ?? "";
 
@@ -22,7 +58,8 @@ export default function SeaImportQuotationView({ quotation, onDownload }) {
         meta={[
           { label: "Effective", value: header.quotationEffective },
           { label: "Valid", value: header.quotationValid },
-          { label: "Shipment", value: header.shipmentType },
+          { label: "Load Type", value: loadType },
+          { label: "Shipment", value: shipmentType },
         ]}
         onDownload={onDownload}
       />
@@ -36,7 +73,8 @@ export default function SeaImportQuotationView({ quotation, onDownload }) {
             { label: "Status", value: header.quotationStatus },
             { label: "Effective", value: header.quotationEffective },
             { label: "Valid", value: header.quotationValid },
-            { label: "Shipment Type", value: header.shipmentType },
+            { label: "Load Type", value: loadType },
+            { label: "Shipment Type", value: shipmentType },
             { label: "Customer", value: header.customerName },
             { label: "Consigned By", value: header.consignedShipmentBy },
             { label: "Actual Customer", value: header.actualCustomer },
@@ -139,10 +177,40 @@ export default function SeaImportQuotationView({ quotation, onDownload }) {
             { key: "deliveryAddress", label: "Delivery Address" },
             { key: "currency", label: "Currency" },
             { key: "wheels4", label: "4W" },
+            {
+              key: "wheels4Quantity",
+              label: "4W Qty",
+              render: (row) =>
+                formatTransportQuantity(row, "wheels4", "wheels4Quantity"),
+            },
             { key: "wheels6", label: "6W" },
+            {
+              key: "wheels6Quantity",
+              label: "6W Qty",
+              render: (row) =>
+                formatTransportQuantity(row, "wheels6", "wheels6Quantity"),
+            },
             { key: "wheels10", label: "10W" },
+            {
+              key: "wheels10Quantity",
+              label: "10W Qty",
+              render: (row) =>
+                formatTransportQuantity(row, "wheels10", "wheels10Quantity"),
+            },
             { key: "trailer20", label: "Trailer 20" },
+            {
+              key: "trailer20Quantity",
+              label: "Trailer 20 Qty",
+              render: (row) =>
+                formatTransportQuantity(row, "trailer20", "trailer20Quantity"),
+            },
             { key: "trailer40", label: "Trailer 40" },
+            {
+              key: "trailer40Quantity",
+              label: "Trailer 40 Qty",
+              render: (row) =>
+                formatTransportQuantity(row, "trailer40", "trailer40Quantity"),
+            },
             { key: "containerType", label: "Container Type" },
             { key: "unit", label: "Unit" },
             { key: "remarks", label: "Remarks" },
