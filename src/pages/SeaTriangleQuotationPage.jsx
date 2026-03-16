@@ -6,13 +6,19 @@ import carrierData from "../data/carrier.json";
 // Wice Logistics color palette and font
 const WICE_COLORS = {
   primary: "#005BAC",
+  primaryDark: "#003B70",
   secondary: "#00ADEF",
   accent: "#F9B233",
   background: "#F4F8FB",
-  border: "#E0E6ED",
-  text: "#222B45",
-  error: "#E53935",
-  success: "#4CAF50",
+  border: "#D8E2EE",
+  surface: "#FFFFFF",
+  surfaceAlt: "#EEF5FB",
+  surfaceStrong: "#E4F1FB",
+  ring: "rgba(0, 91, 172, 0.14)",
+  text: "#1F2A37",
+  muted: "#667085",
+  error: "#D92D20",
+  success: "#039855",
 };
 const FONT_FAMILY = 'Inter, "Segoe UI", Arial, sans-serif';
 const SEAPORT_DATALIST_ID = "seaport-options";
@@ -187,6 +193,26 @@ const CURRENCIES = [
 ];
 const CONTAINER_TYPE_OPTIONS = ["DC", "DG", "HC", "RF", "OT"];
 const UNIT_OPTIONS = ["Per Container", "Per CBM", "Per Shipment", "Per Set"];
+const LOAD_TYPE_OPTIONS = ["FCL", "LCL"];
+const SEA_SHIPMENT_TYPE_OPTIONS = ["FH", "RO", "HA"];
+const LOAD_TYPE_VALUES = new Set(LOAD_TYPE_OPTIONS);
+const SEA_SHIPMENT_TYPE_VALUES = new Set(SEA_SHIPMENT_TYPE_OPTIONS);
+const STATUS_OPTIONS = ["Pending", "Postponed", "Cancelled", "Won", "Lost"];
+const INCOTERM_OPTIONS = [
+  "DDP",
+  "EXW",
+  "FCA",
+  "FAS",
+  "FOB",
+  "CFR",
+  "CIF",
+  "CPT",
+  "CIP",
+  "DAT",
+  "DAP",
+];
+const TRIANGLE_INTRO_TEXT =
+  "Firstly, we really appreciate you so much for your inquiry. We would like to offer you our import rate as per the following details:";
 
 const emptyOceanRow = {
   originPortCode: "",
@@ -227,14 +253,428 @@ const emptyTransportRow = {
   deliveryAddress: "",
   currency: "THB",
   wheels4: "",
+  wheels4Quantity: "",
   wheels6: "",
+  wheels6Quantity: "",
   wheels10: "",
+  wheels10Quantity: "",
   trailer20: "",
+  trailer20Quantity: "",
   trailer40: "",
+  trailer40Quantity: "",
   containerType: "",
   unit: "",
   remarks: "",
 };
+
+function normalizeOptionValue(value, allowedValues) {
+  const normalized = String(value || "").trim().toUpperCase();
+  return allowedValues.has(normalized) ? normalized : "";
+}
+
+function getNormalizedLoadType(value) {
+  return normalizeOptionValue(value, LOAD_TYPE_VALUES);
+}
+
+function getNormalizedLegacyShipmentType(value) {
+  return normalizeOptionValue(value, SEA_SHIPMENT_TYPE_VALUES);
+}
+
+function normalizeTransportRow(row = {}) {
+  return {
+    ...emptyTransportRow,
+    ...row,
+    wheels4Quantity: row.wheels4Quantity ?? row.quantities?.wheels4 ?? "",
+    wheels6Quantity: row.wheels6Quantity ?? row.quantities?.wheels6 ?? "",
+    wheels10Quantity: row.wheels10Quantity ?? row.quantities?.wheels10 ?? "",
+    trailer20Quantity: row.trailer20Quantity ?? row.quantities?.trailer20 ?? "",
+    trailer40Quantity: row.trailer40Quantity ?? row.quantities?.trailer40 ?? "",
+  };
+}
+
+function SectionCard({
+  title,
+  subtitle,
+  children,
+  headerBackground,
+  titleFontSize = 22,
+  marginBottom = 28,
+  hideBody = false,
+  hideHeader = false,
+  bodyPadding = 24,
+  headerPadding = "18px 24px",
+}) {
+  return (
+    <section
+      style={{
+        background: "linear-gradient(180deg, #FFFFFF 0%, #FBFDFF 100%)",
+        border: `1px solid ${WICE_COLORS.border}`,
+        borderRadius: 20,
+        marginBottom,
+        boxShadow: "0 18px 40px rgba(0, 61, 112, 0.08)",
+        overflow: "hidden",
+      }}
+    >
+      {!hideHeader ? (
+        <div
+          style={{
+            padding: headerPadding,
+            background: headerBackground || "#1A2067",
+            borderBottom:
+              subtitle || hideBody ? "none" : `1px solid ${WICE_COLORS.border}`,
+            textAlign: "center",
+          }}
+        >
+          <h3
+            style={{
+              margin: 0,
+              color: "#FFFFFF",
+              fontSize: titleFontSize,
+              fontWeight: 800,
+              letterSpacing: "0.01em",
+            }}
+          >
+            {title}
+          </h3>
+        </div>
+      ) : null}
+      {subtitle ? (
+        <div
+          style={{
+            padding: "14px 24px",
+            background:
+              "linear-gradient(135deg, rgba(0, 173, 239, 0.14) 0%, rgba(249, 178, 51, 0.16) 100%)",
+            borderBottom: `1px solid ${WICE_COLORS.border}`,
+            textAlign: "left",
+          }}
+        >
+          <p
+            style={{
+              margin: 0,
+              color: WICE_COLORS.primaryDark,
+              fontSize: 14,
+              lineHeight: 1.6,
+              maxWidth: 980,
+              fontWeight: 600,
+            }}
+          >
+            {subtitle}
+          </p>
+        </div>
+      ) : null}
+      {!hideBody ? <div style={{ padding: bodyPadding }}>{children}</div> : null}
+    </section>
+  );
+}
+
+function FieldLabel({ label, required, loading, hint }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 12,
+        marginBottom: 8,
+      }}
+    >
+      <label
+        style={{
+          display: "block",
+          color: WICE_COLORS.text,
+          fontSize: 13,
+          fontWeight: 700,
+          letterSpacing: "0.01em",
+          textTransform: "none",
+          marginBottom: 0,
+        }}
+      >
+        {label}
+        {required ? " *" : ""}
+      </label>
+      {loading ? (
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            color: WICE_COLORS.primary,
+            fontSize: 11,
+            fontWeight: 700,
+            whiteSpace: "nowrap",
+          }}
+        >
+          <Spinner size={12} />
+          Loading
+        </span>
+      ) : hint ? (
+        <span
+          style={{
+            color: WICE_COLORS.muted,
+            fontSize: 11,
+            fontWeight: 600,
+            whiteSpace: "nowrap",
+          }}
+        >
+          {hint}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function baseInputStyle(hasError = false, options = {}) {
+  const {
+    focused = false,
+    readOnly = false,
+    loading = false,
+    compact = false,
+    multiline = false,
+  } = options;
+  return {
+    width: "100%",
+    padding: compact ? "9px 11px" : multiline ? "12px 14px" : "12px 14px",
+    paddingRight: loading ? 40 : compact ? 11 : 14,
+    border: `1.5px solid ${hasError ? WICE_COLORS.error : focused ? WICE_COLORS.primary : WICE_COLORS.border}`,
+    borderRadius: compact ? 10 : 14,
+    fontSize: compact ? 13 : 14,
+    fontWeight: 500,
+    color: WICE_COLORS.text,
+    background: readOnly
+      ? "linear-gradient(180deg, #F4F8FB 0%, #EEF5FB 100%)"
+      : "#FFFFFF",
+    outline: "none",
+    boxSizing: "border-box",
+    boxShadow: hasError
+      ? "0 0 0 4px rgba(217, 45, 32, 0.08)"
+      : focused
+        ? `0 0 0 4px ${WICE_COLORS.ring}, 0 10px 24px rgba(0, 91, 172, 0.08)`
+        : "0 1px 2px rgba(16, 24, 40, 0.04)",
+    transition:
+      "border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease, background 0.18s ease",
+  };
+}
+
+function buildPreviewTitle(value, label) {
+  const text =
+    value === null || value === undefined
+      ? ""
+      : typeof value === "string"
+        ? value.trim()
+        : String(value);
+  if (!text) {
+    return label ? `${label}: No value entered yet` : "No value entered yet";
+  }
+  return label ? `${label}: ${text}` : text;
+}
+
+function Spinner({ size = 14, color = WICE_COLORS.primary }) {
+  return (
+    <span
+      style={{
+        width: size,
+        height: size,
+        borderRadius: "50%",
+        border: `2px solid rgba(0, 91, 172, 0.18)`,
+        borderTopColor: color,
+        display: "inline-block",
+        animation: "wice-spin 0.8s linear infinite",
+        boxSizing: "border-box",
+      }}
+    />
+  );
+}
+
+function FieldControl({
+  as = "input",
+  value,
+  hasError = false,
+  loading = false,
+  preview,
+  style,
+  children,
+  readOnly = false,
+  compact = false,
+  ...props
+}) {
+  const [focused, setFocused] = useState(false);
+  const Component = as;
+  const multiline = as === "textarea";
+  return (
+    <div style={{ position: "relative" }}>
+      <Component
+        {...props}
+        value={value}
+        readOnly={readOnly}
+        title={buildPreviewTitle(
+          preview ?? value,
+          props["aria-label"] || props.placeholder,
+        )}
+        onFocus={(event) => {
+          setFocused(true);
+          props.onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          props.onBlur?.(event);
+        }}
+        style={{
+          ...baseInputStyle(hasError, {
+            focused,
+            readOnly,
+            loading,
+            compact,
+            multiline,
+          }),
+          ...style,
+        }}
+      >
+        {children}
+      </Component>
+      {loading ? (
+        <span
+          style={{
+            position: "absolute",
+            right: 12,
+            top: multiline ? 12 : "50%",
+            transform: multiline ? "none" : "translateY(-50%)",
+            pointerEvents: "none",
+          }}
+        >
+          <Spinner size={14} />
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function SubsectionCard({ title, description, children, columns }) {
+  return (
+    <div
+      style={{
+        border: `1px solid ${WICE_COLORS.border}`,
+        borderRadius: 18,
+        background: "linear-gradient(180deg, #FFFFFF 0%, #F9FCFF 100%)",
+        overflow: "hidden",
+        boxShadow: "0 8px 24px rgba(0, 61, 112, 0.05)",
+      }}
+    >
+      <div
+        style={{
+          padding: "14px 18px",
+          background:
+            "linear-gradient(135deg, rgba(0, 173, 239, 0.12) 0%, rgba(249, 178, 51, 0.12) 100%)",
+          borderBottom: `1px solid ${WICE_COLORS.border}`,
+          textAlign: "left",
+        }}
+      >
+        <div
+          style={{
+            color: WICE_COLORS.primaryDark,
+            fontWeight: 800,
+            fontSize: 15,
+          }}
+        >
+          {title}
+        </div>
+        {description ? (
+          <div
+            style={{
+              marginTop: 4,
+              color: WICE_COLORS.muted,
+              fontSize: 12,
+              lineHeight: 1.5,
+            }}
+          >
+            {description}
+          </div>
+        ) : null}
+      </div>
+      <div
+        style={{
+          padding: 18,
+          display: "grid",
+          gridTemplateColumns: columns || "repeat(auto-fit, minmax(220px, 1fr))",
+          gap: 16,
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function FieldShell({ label, required, error, loading, hint, children }) {
+  return (
+    <div
+      style={{
+        padding: "14px 14px 16px",
+        borderRadius: 16,
+        border: `1px solid ${error ? "rgba(217, 45, 32, 0.26)" : "rgba(0, 91, 172, 0.08)"}`,
+        background: error
+          ? "linear-gradient(180deg, rgba(255, 244, 244, 0.95) 0%, #FFFFFF 100%)"
+          : "linear-gradient(180deg, rgba(244, 248, 251, 0.72) 0%, #FFFFFF 100%)",
+        boxShadow: error
+          ? "0 8px 20px rgba(217, 45, 32, 0.06)"
+          : "0 6px 18px rgba(0, 61, 112, 0.04)",
+      }}
+    >
+      <FieldLabel
+        label={label}
+        required={required}
+        loading={loading}
+        hint={hint}
+      />
+      {children}
+      {error ? (
+        <div style={{ marginTop: 6, color: WICE_COLORS.error, fontSize: 12 }}>
+          {error}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ActionButton({
+  children,
+  onClick,
+  variant = "primary",
+  disabled = false,
+  type = "button",
+}) {
+  const palette =
+    variant === "danger"
+      ? { bg: "#FFF1F3", color: WICE_COLORS.error, border: "#FECACA" }
+      : variant === "ghost"
+        ? {
+            bg: "#fff",
+            color: WICE_COLORS.primary,
+            border: WICE_COLORS.border,
+          }
+        : {
+            bg: WICE_COLORS.primary,
+            color: "#fff",
+            border: WICE_COLORS.primary,
+          };
+  return (
+    <button
+      type={type}
+      disabled={disabled}
+      onClick={onClick}
+      style={{
+        padding: "10px 14px",
+        borderRadius: 10,
+        border: `1px solid ${palette.border}`,
+        background: disabled ? "#EAECF0" : palette.bg,
+        color: disabled ? "#98A2B3" : palette.color,
+        fontWeight: 700,
+        cursor: disabled ? "not-allowed" : "pointer",
+      }}
+    >
+      {children}
+    </button>
+  );
+}
 
 export default function SeaTriangleQuotationForm() {
   function getCurrentTimeString() {
@@ -295,7 +735,9 @@ export default function SeaTriangleQuotationForm() {
     incoterm: "",
     quotationEffective: "",
     quotationValid: "",
-    shipmentType: "",
+    shipmentType: "FCL",
+    shipmentType2: "",
+    loadType: "FCL",
     customerName: "",
     consignedShipmentBy: "",
     consignedShipmentById: "",
@@ -664,6 +1106,21 @@ export default function SeaTriangleQuotationForm() {
     });
   }
 
+  function setHeaderField(field, value) {
+    setTriangleHeader((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
+  }
+
+  function markSignatureTouched(ref, field, setter, value) {
+    ref.current[field] = true;
+    setter((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
+  }
+
   useEffect(() => {
     if (!isEdit) return;
     let cancelled = false;
@@ -683,9 +1140,21 @@ export default function SeaTriangleQuotationForm() {
         const data = await res.json();
         if (cancelled) return;
         const header = data.triangleHeader || {};
+        const normalizedLoadType =
+          getNormalizedLoadType(header.loadType) ||
+          getNormalizedLoadType(header.shipmentType) ||
+          "FCL";
+        const normalizedShipmentType2 =
+          getNormalizedLegacyShipmentType(header.shipmentType2) ||
+          (getNormalizedLoadType(header.shipmentType)
+            ? ""
+            : getNormalizedLegacyShipmentType(header.shipmentType));
         setTriangleHeader((h) => ({
           ...h,
           ...header,
+          shipmentType: normalizedLoadType,
+          loadType: normalizedLoadType,
+          shipmentType2: normalizedShipmentType2,
           dateOfIssue: normalizeDateInput(header.dateOfIssue || h.dateOfIssue),
           quotationEffective: normalizeDateInput(header.quotationEffective || h.quotationEffective),
           quotationValid: normalizeDateInput(header.quotationValid || h.quotationValid),
@@ -710,7 +1179,9 @@ export default function SeaTriangleQuotationForm() {
         );
         setTransportRows(
           data.triangleTransportCharge?.rows?.length
-            ? data.triangleTransportCharge.rows
+            ? data.triangleTransportCharge.rows.map((row) =>
+                normalizeTransportRow(row),
+              )
             : [{ ...emptyTransportRow }],
         );
         setOtherRows(
@@ -936,6 +1407,10 @@ export default function SeaTriangleQuotationForm() {
       }
     }
     return normalized;
+  }
+
+  function normalizePositiveIntegerInput(value) {
+    return String(value ?? "").replace(/\D+/g, "");
   }
 
   function normalizeSeaportQuery(value) {
@@ -1326,6 +1801,7 @@ export default function SeaTriangleQuotationForm() {
     "quotationValid",
     "incoterm",
     "shipmentType",
+    "shipmentType2",
     "customerName",
   ];
 
@@ -1360,13 +1836,25 @@ export default function SeaTriangleQuotationForm() {
     setSuccess("");
     setFail("");
 
-    const headerForSubmit = isEdit
+    const headerForSubmitRaw = isEdit
       ? {
           ...triangleHeader,
           quotationStatus: "Pending",
           rejectionReason: "",
         }
       : triangleHeader;
+    const normalizedLoadType =
+      getNormalizedLoadType(headerForSubmitRaw.loadType) ||
+      getNormalizedLoadType(headerForSubmitRaw.shipmentType);
+    const normalizedShipmentType2 =
+      getNormalizedLegacyShipmentType(headerForSubmitRaw.shipmentType2) ||
+      getNormalizedLegacyShipmentType(headerForSubmitRaw.shipmentType);
+    const headerForSubmit = {
+      ...headerForSubmitRaw,
+      shipmentType: normalizedLoadType,
+      loadType: normalizedLoadType,
+      shipmentType2: normalizedShipmentType2,
+    };
 
     const headerErrs = validateHeader(headerForSubmit);
     setErrors(headerErrs);
@@ -1421,10 +1909,15 @@ export default function SeaTriangleQuotationForm() {
         rows: transportRows.map((row) => ({
           ...row,
           wheels4: parseNumber(row.wheels4),
+          wheels4Quantity: parseNumber(row.wheels4Quantity),
           wheels6: parseNumber(row.wheels6),
+          wheels6Quantity: parseNumber(row.wheels6Quantity),
           wheels10: parseNumber(row.wheels10),
+          wheels10Quantity: parseNumber(row.wheels10Quantity),
           trailer20: parseNumber(row.trailer20),
+          trailer20Quantity: parseNumber(row.trailer20Quantity),
           trailer40: parseNumber(row.trailer40),
+          trailer40Quantity: parseNumber(row.trailer40Quantity),
         })),
         notes: remarksCustomsCharge,
       },
@@ -1538,35 +2031,161 @@ export default function SeaTriangleQuotationForm() {
     <div
       className="wice-quotation-form"
       style={{
-        background: WICE_COLORS.background,
+        background: "linear-gradient(180deg, #F8FBFF 0%, #EEF5FB 100%)",
         minHeight: "100vh",
         fontFamily: FONT_FAMILY,
-        padding: "32px 0",
+        padding: "24px 16px 48px",
       }}
     >
+      <style>
+        {`
+          @keyframes wice-spin {
+            to {
+              transform: rotate(360deg);
+            }
+          }
+
+          .wice-quotation-shell {
+            max-width: 1500px !important;
+            margin: 0 auto !important;
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+          }
+
+          .wice-quotation-title {
+            margin: 0 0 24px !important;
+            color: ${WICE_COLORS.primary} !important;
+            font-size: 30px !important;
+            font-weight: 800 !important;
+            letter-spacing: 0.02em !important;
+            text-align: left !important;
+          }
+
+          .wice-import-section {
+            background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%) !important;
+            border: 1px solid #D8E2EE !important;
+            border-radius: 20px !important;
+            box-shadow: 0 18px 40px rgba(0, 61, 112, 0.08) !important;
+            margin-bottom: 28px !important;
+            overflow: hidden !important;
+          }
+
+          .wice-table-shell {
+            overflow-x: auto !important;
+            border: 1px solid #D8E2EE !important;
+            border-radius: 18px !important;
+            background: #fff !important;
+            box-shadow: 0 8px 24px rgba(0, 61, 112, 0.05) !important;
+          }
+
+          .wice-quotation-form label {
+            color: #1F2A37 !important;
+            font-size: 12px !important;
+            font-weight: 700 !important;
+            letter-spacing: 0.08em !important;
+            text-transform: uppercase !important;
+            margin-bottom: 8px !important;
+          }
+
+          .wice-quotation-form input:not([type="checkbox"]):not([type="radio"]),
+          .wice-quotation-form select,
+          .wice-quotation-form textarea {
+            border-radius: 12px !important;
+            border: 1px solid rgba(0, 91, 172, 0.12) !important;
+            background: linear-gradient(180deg, rgba(244, 248, 251, 0.72) 0%, #ffffff 100%) !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+            color: #1F2A37 !important;
+            font-size: 14px !important;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease !important;
+          }
+
+          .wice-quotation-form input[readonly] {
+            background: linear-gradient(180deg, #f4f8fb 0%, #eef5fb 100%) !important;
+            color: #667085 !important;
+          }
+
+          .wice-quotation-form input:not([readonly]):focus,
+          .wice-quotation-form select:focus,
+          .wice-quotation-form textarea:focus {
+            outline: none !important;
+            border-color: ${WICE_COLORS.secondary} !important;
+            box-shadow: 0 0 0 4px rgba(0, 91, 172, 0.14) !important;
+          }
+
+          .wice-quotation-form thead tr {
+            background: #EEF5FB !important;
+          }
+
+          .wice-quotation-form th {
+            color: ${WICE_COLORS.primary} !important;
+            font-size: 12px !important;
+            font-weight: 700 !important;
+            letter-spacing: 0.01em !important;
+            text-transform: none !important;
+          }
+
+          .wice-add-row-button {
+            background: linear-gradient(135deg, ${WICE_COLORS.primary} 0%, ${WICE_COLORS.secondary} 100%) !important;
+            color: #ffffff !important;
+            border: none !important;
+            border-radius: 12px !important;
+            box-shadow: 0 12px 28px rgba(0, 91, 172, 0.18) !important;
+          }
+
+          .wice-submit-row {
+            text-align: left !important;
+          }
+
+          .wice-submit-button {
+            border: none !important;
+            border-radius: 14px !important;
+            box-shadow: 0 14px 32px rgba(0, 91, 172, 0.24) !important;
+            min-width: 220px !important;
+            letter-spacing: 0.04em !important;
+          }
+
+          @media (max-width: 960px) {
+            .wice-quotation-shell {
+              max-width: 100% !important;
+            }
+
+            .wice-quotation-title {
+              font-size: 26px !important;
+            }
+
+            .wice-quotation-form [style*="grid-template-columns: 1fr 1fr"] {
+              grid-template-columns: 1fr !important;
+            }
+          }
+        `}
+      </style>
       <div
+        className="wice-quotation-shell"
         style={{
-          maxWidth: 1200,
+          maxWidth: 1500,
           margin: "0 auto",
-          background: "#fff",
-          borderRadius: 18,
-          boxShadow: "0 4px 24px 0 rgba(0,0,0,0.07)",
-          padding: 40,
-          border: `1px solid ${WICE_COLORS.border}`,
+          background: "transparent",
+          borderRadius: 0,
+          boxShadow: "none",
+          padding: 0,
+          border: "none",
         }}
       >
         <h1
+          className="wice-quotation-title"
           style={{
             color: WICE_COLORS.primary,
-            fontWeight: 700,
+            fontWeight: 800,
             fontSize: 30,
-            marginBottom: 32,
-            letterSpacing: 0.5,
-            textAlign: "center",
+            marginBottom: 24,
+            letterSpacing: 0.2,
+            textAlign: "left",
             fontFamily: FONT_FAMILY,
           }}
         >
-          {isEdit ? "Edit Sea Triangle Quotation" : "Sea Triangle Quotation Form"}
+          {isEdit ? "SEA Triangle Form" : "SEA Triangle Form"}
         </h1>
         <datalist id={SEAPORT_DATALIST_ID}>
           {seaportOptions.map((port) => (
@@ -1661,9 +2280,396 @@ export default function SeaTriangleQuotationForm() {
         {/* Success notification handled by Modal.success */}
 
         <form onSubmit={handleSubmit}>
+          <SectionCard title="Quotation Details">
+            <div style={{ display: "grid", gap: 18 }}>
+              <SubsectionCard
+                title="Document Setup"
+                description="Core quotation metadata and commercial flags."
+              >
+                <FieldShell label="Date of Issue" required error={errors.dateOfIssue}>
+                  <FieldControl
+                    as="input"
+                    type="date"
+                    value={triangleHeader.dateOfIssue}
+                    readOnly
+                    data-field="dateOfIssue"
+                    hasError={Boolean(errors.dateOfIssue)}
+                    preview={triangleHeader.dateOfIssue}
+                  />
+                </FieldShell>
+                <FieldShell label="Time of Issue" required error={errors.timeOfIssue}>
+                  <FieldControl
+                    as="input"
+                    value={triangleHeader.timeOfIssue}
+                    readOnly
+                    data-field="timeOfIssue"
+                    hasError={Boolean(errors.timeOfIssue)}
+                    preview={triangleHeader.timeOfIssue}
+                  />
+                </FieldShell>
+                <FieldShell label="Quotation No." error={errors.quotationNo}>
+                  <FieldControl
+                    as="input"
+                    value={triangleHeader.quotationNo}
+                    readOnly
+                    data-field="quotationNo"
+                    hasError={Boolean(errors.quotationNo)}
+                    preview={triangleHeader.quotationNo}
+                  />
+                </FieldShell>
+                <FieldShell label="Revision No." error={errors.subQuotationNo}>
+                  <FieldControl
+                    as="input"
+                    value={triangleHeader.subQuotationNo}
+                    readOnly
+                    data-field="subQuotationNo"
+                    hasError={Boolean(errors.subQuotationNo)}
+                    preview={triangleHeader.subQuotationNo}
+                  />
+                </FieldShell>
+                <FieldShell
+                  label="Quotation Status"
+                  required
+                  error={errors.quotationStatus}
+                >
+                  <FieldControl
+                    as="select"
+                    value={triangleHeader.quotationStatus}
+                    onChange={(event) =>
+                      setHeaderField("quotationStatus", event.target.value)
+                    }
+                    data-field="quotationStatus"
+                    hasError={Boolean(errors.quotationStatus)}
+                  >
+                    {STATUS_OPTIONS.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </FieldControl>
+                </FieldShell>
+                <FieldShell
+                  label="Quotation Effective"
+                  required
+                  error={errors.quotationEffective}
+                >
+                  <FieldControl
+                    as="input"
+                    type="date"
+                    value={triangleHeader.quotationEffective}
+                    onChange={(event) =>
+                      setHeaderField("quotationEffective", event.target.value)
+                    }
+                    data-field="quotationEffective"
+                    hasError={Boolean(errors.quotationEffective)}
+                  />
+                </FieldShell>
+                <FieldShell
+                  label="Quotation Valid"
+                  required
+                  error={errors.quotationValid}
+                >
+                  <FieldControl
+                    as="input"
+                    type="date"
+                    value={triangleHeader.quotationValid}
+                    onChange={(event) =>
+                      setHeaderField("quotationValid", event.target.value)
+                    }
+                    data-field="quotationValid"
+                    hasError={Boolean(errors.quotationValid)}
+                  />
+                </FieldShell>
+                <FieldShell label="Incoterm" required error={errors.incoterm}>
+                  <FieldControl
+                    as="select"
+                    value={triangleHeader.incoterm}
+                    onChange={(event) =>
+                      setHeaderField("incoterm", event.target.value)
+                    }
+                    data-field="incoterm"
+                    hasError={Boolean(errors.incoterm)}
+                  >
+                    <option value="">Select</option>
+                    {INCOTERM_OPTIONS.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </FieldControl>
+                </FieldShell>
+                <FieldShell
+                  label="Load Type"
+                  required
+                  error={errors.shipmentType}
+                >
+                  <FieldControl
+                    as="select"
+                    value={triangleHeader.shipmentType}
+                    onChange={(event) =>
+                      setTriangleHeader((prev) => ({
+                        ...prev,
+                        shipmentType: event.target.value,
+                        loadType: event.target.value,
+                      }))
+                    }
+                    data-field="shipmentType"
+                    hasError={Boolean(errors.shipmentType)}
+                  >
+                    <option value="">Select</option>
+                    {LOAD_TYPE_OPTIONS.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </FieldControl>
+                </FieldShell>
+                <FieldShell
+                  label="Shipment Type"
+                  required
+                  error={errors.shipmentType2}
+                >
+                  <FieldControl
+                    as="select"
+                    value={triangleHeader.shipmentType2 || ""}
+                    onChange={(event) =>
+                      setHeaderField("shipmentType2", event.target.value)
+                    }
+                    data-field="shipmentType2"
+                    hasError={Boolean(errors.shipmentType2)}
+                  >
+                    <option value="">Select</option>
+                    {SEA_SHIPMENT_TYPE_OPTIONS.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </FieldControl>
+                </FieldShell>
+              </SubsectionCard>
+
+              <SubsectionCard
+                title="Customer Setup"
+                description="Customer master data and vertical details with Rate Runner lookups."
+              >
+                <FieldShell label="Customer" required error={errors.customerName}>
+                  <FieldControl
+                    as="input"
+                    value={triangleHeader.customerName}
+                    readOnly
+                    data-field="customerName"
+                    hasError={Boolean(errors.customerName)}
+                    preview={triangleHeader.customerName}
+                  />
+                </FieldShell>
+                <FieldShell
+                  label="Consigned Shipment By"
+                  loading={
+                    rrCustomersLoading &&
+                    Boolean(String(triangleHeader.consignedShipmentBy || "").trim())
+                  }
+                  hint="Rate Runner"
+                >
+                  <FieldControl
+                    as="input"
+                    list={RR_CUSTOMER_DATALIST_ID}
+                    value={triangleHeader.consignedShipmentBy}
+                    onChange={handleConsignedCustomerChange}
+                    loading={
+                      rrCustomersLoading &&
+                      Boolean(String(triangleHeader.consignedShipmentBy || "").trim())
+                    }
+                    placeholder={
+                      rrCustomersLoading ? "Loading customers..." : "Select customer"
+                    }
+                  />
+                </FieldShell>
+                <FieldShell
+                  label="Actual Customer"
+                  loading={
+                    rrCustomersLoading &&
+                    Boolean(String(triangleHeader.actualCustomer || "").trim())
+                  }
+                  hint="Rate Runner"
+                >
+                  <FieldControl
+                    as="input"
+                    list={RR_CUSTOMER_DATALIST_ID}
+                    value={triangleHeader.actualCustomer}
+                    onChange={handleActualCustomerChange}
+                    loading={
+                      rrCustomersLoading &&
+                      Boolean(String(triangleHeader.actualCustomer || "").trim())
+                    }
+                    placeholder={
+                      rrCustomersLoading ? "Loading customers..." : "Select customer"
+                    }
+                  />
+                </FieldShell>
+                <FieldShell label="Vertical Customer">
+                  <FieldControl
+                    as="input"
+                    value={triangleHeader.verticalCustomer}
+                    readOnly
+                    preview={triangleHeader.verticalCustomer}
+                  />
+                </FieldShell>
+                <FieldShell label="Vertical Consigned">
+                  <FieldControl
+                    as="input"
+                    value={triangleHeader.verticalConsigned}
+                    readOnly
+                    preview={triangleHeader.verticalConsigned}
+                  />
+                </FieldShell>
+                <FieldShell label="Vertical Actual">
+                  <FieldControl
+                    as="input"
+                    value={triangleHeader.verticalActual}
+                    readOnly
+                    preview={triangleHeader.verticalActual}
+                  />
+                </FieldShell>
+              </SubsectionCard>
+
+              <SubsectionCard
+                title="Attention & Contact"
+                description="Keep the attention person details together and let contact fields autofill from the selected consigned customer."
+                columns="repeat(auto-fit, minmax(180px, 1fr))"
+              >
+                <div
+                  style={{
+                    gridColumn: "1 / -1",
+                    padding: "14px 16px",
+                    borderRadius: 14,
+                    background:
+                      "linear-gradient(135deg, rgba(0, 91, 172, 0.08) 0%, rgba(0, 173, 239, 0.12) 100%)",
+                    border: `1px solid rgba(0, 91, 172, 0.12)`,
+                  }}
+                  title={buildPreviewTitle(
+                    buildAttentionDisplayName(triangleHeader),
+                    "Attention Preview",
+                  )}
+                >
+                  <div
+                    style={{
+                      color: WICE_COLORS.muted,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.08em",
+                    }}
+                  >
+                    Attention Preview
+                  </div>
+                  <div
+                    style={{
+                      marginTop: 6,
+                      color: WICE_COLORS.primaryDark,
+                      fontWeight: 800,
+                      fontSize: 18,
+                    }}
+                  >
+                    {buildAttentionDisplayName(triangleHeader) ||
+                      "No attention details yet"}
+                  </div>
+                </div>
+                <FieldShell label="Attention Title">
+                  <FieldControl
+                    as="input"
+                    value={triangleHeader.attentionTitle}
+                    onChange={(event) =>
+                      setHeaderField("attentionTitle", event.target.value)
+                    }
+                  />
+                </FieldShell>
+                <FieldShell
+                  label="Attention Name"
+                  loading={
+                    rrContactsLoading &&
+                    Boolean(triangleHeader.consignedShipmentById)
+                  }
+                  hint={
+                    triangleHeader.consignedShipmentById
+                      ? "Rate Runner contact"
+                      : "Pick consigned customer first"
+                  }
+                >
+                  <FieldControl
+                    as="input"
+                    list={RR_CONTACT_DATALIST_ID}
+                    value={triangleHeader.attentionName}
+                    onChange={handleAttentionNameChange}
+                    loading={
+                      rrContactsLoading &&
+                      Boolean(triangleHeader.consignedShipmentById)
+                    }
+                    disabled={
+                      rrContactsLoading || !triangleHeader.consignedShipmentById
+                    }
+                    placeholder={
+                      rrContactsLoading
+                        ? "Loading contacts..."
+                        : triangleHeader.consignedShipmentById
+                          ? "Select contact"
+                          : "Select consigned customer first"
+                    }
+                  />
+                </FieldShell>
+                <FieldShell label="Attention Surname">
+                  <FieldControl
+                    as="input"
+                    value={triangleHeader.attentionSurname}
+                    onChange={(event) =>
+                      setHeaderField("attentionSurname", event.target.value)
+                    }
+                  />
+                </FieldShell>
+                <FieldShell label="Attention Nickname">
+                  <FieldControl
+                    as="input"
+                    value={triangleHeader.attentionNickname}
+                    onChange={(event) =>
+                      setHeaderField("attentionNickname", event.target.value)
+                    }
+                  />
+                </FieldShell>
+                <FieldShell label="Phone Number">
+                  <FieldControl
+                    as="input"
+                    value={triangleHeader.phoneNumber}
+                    onChange={(event) =>
+                      setHeaderField("phoneNumber", event.target.value)
+                    }
+                  />
+                </FieldShell>
+                <FieldShell label="Office Number">
+                  <FieldControl
+                    as="input"
+                    value={triangleHeader.officeNumber}
+                    onChange={(event) =>
+                      setHeaderField("officeNumber", event.target.value)
+                    }
+                  />
+                </FieldShell>
+                <FieldShell label="Ext">
+                  <FieldControl
+                    as="input"
+                    value={triangleHeader.ext}
+                    onChange={(event) =>
+                      setHeaderField("ext", event.target.value)
+                    }
+                  />
+                </FieldShell>
+              </SubsectionCard>
+            </div>
+          </SectionCard>
+
           {/* Header Section */}
           <div
+            className="wice-import-section"
             style={{
+              display: "none",
               background: "linear-gradient(135deg, #F4F8FB 0%, #E8F0F8 100%)",
               border: `1px solid ${WICE_COLORS.border}`,
               borderRadius: 12,
@@ -2068,7 +3074,7 @@ export default function SeaTriangleQuotationForm() {
                       marginBottom: 4,
                     }}
                   >
-                    Shipment Type *
+                    Load Type *
                   </label>
                   <select
                     value={triangleHeader.shipmentType}
@@ -2076,6 +3082,7 @@ export default function SeaTriangleQuotationForm() {
                       setTriangleHeader((h) => ({
                         ...h,
                         shipmentType: e.target.value,
+                        loadType: e.target.value,
                       }))
                     }
                     data-field="shipmentType"
@@ -2089,10 +3096,12 @@ export default function SeaTriangleQuotationForm() {
                       boxShadow: errors.shipmentType ? "0 0 0 2px rgba(229, 57, 53, 0.15)" : "none",
                     }}
                   >
-                    <option value="">Select Shipment Type</option>
-                    <option value="FH">FH</option>
-                    <option value="RO">RO</option>
-                    <option value="HA">HA</option>
+                    <option value="">Select Load Type</option>
+                    {LOAD_TYPE_OPTIONS.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
                   </select>
                   {errors.shipmentType && (
                     <span
@@ -2104,6 +3113,58 @@ export default function SeaTriangleQuotationForm() {
                       }}
                     >
                       {errors.shipmentType}
+                    </span>
+                  )}
+                </div>
+
+                <div style={{ marginBottom: 12 }}>
+                  <label
+                    style={{
+                      display: "block",
+                      color: WICE_COLORS.text,
+                      fontSize: 14,
+                      fontWeight: 500,
+                      marginBottom: 4,
+                    }}
+                  >
+                    Shipment Type *
+                  </label>
+                  <select
+                    value={triangleHeader.shipmentType2 || ""}
+                    onChange={(e) =>
+                      setTriangleHeader((h) => ({
+                        ...h,
+                        shipmentType2: e.target.value,
+                      }))
+                    }
+                    data-field="shipmentType2"
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      border: `1px solid ${errors.shipmentType2 ? WICE_COLORS.error : WICE_COLORS.border}`,
+                      borderRadius: 6,
+                      fontSize: 14,
+                      background: "#fff",
+                      boxShadow: errors.shipmentType2 ? "0 0 0 2px rgba(229, 57, 53, 0.15)" : "none",
+                    }}
+                  >
+                    <option value="">Select Shipment Type</option>
+                    {SEA_SHIPMENT_TYPE_OPTIONS.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </select>
+                  {errors.shipmentType2 && (
+                    <span
+                      style={{
+                        color: WICE_COLORS.error,
+                        fontSize: 12,
+                        marginTop: 4,
+                        display: "block",
+                      }}
+                    >
+                      {errors.shipmentType2}
                     </span>
                   )}
                 </div>
@@ -2433,9 +3494,17 @@ export default function SeaTriangleQuotationForm() {
             </div>
           </div>
 
+          <SectionCard
+            title="Triangle Sea Freight's Quotation"
+            headerBackground="#ED1C24"
+            subtitle={TRIANGLE_INTRO_TEXT}
+            hideBody
+          />
+
           {/* Introduction */}
           <div
             style={{
+              display: "none",
               marginBottom: 32,
               padding: 20,
               background: "linear-gradient(135deg, #F4F8FB 0%, #E8F0F8 100%)",
@@ -2470,67 +3539,28 @@ export default function SeaTriangleQuotationForm() {
           </div>
 
           {/* Ocean Freight Table */}
-          <div style={{ marginBottom: 32 }}>
+          <SectionCard
+            title="Ocean Freight Charge (Triangle)"
+            titleFontSize={16}
+            headerPadding="12px 18px"
+          >
             <div
               style={{
                 display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
+                justifyContent: "flex-end",
                 marginBottom: 16,
               }}
             >
-              <h3
-                style={{
-                  color: WICE_COLORS.primary,
-                  fontWeight: 600,
-                  fontSize: 20,
-                  margin: 0,
-                }}
-              >
-                1) Ocean Freight Charge (Triangle)
-              </h3>
-              <button
-                type="button"
+              <ActionButton
+                variant="ghost"
                 onClick={() => addRow(setOceanRows, emptyOceanRow)}
-                style={{
-                  background: WICE_COLORS.primary,
-                  color: "#fff",
-                  border: "none",
-                  padding: "8px 20px",
-                  borderRadius: 6,
-                  fontWeight: 500,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  fontSize: 14,
-                  transition: "all 0.2s",
-                }}
-                onMouseOver={(e) =>
-                  (e.target.style.background = WICE_COLORS.secondary)
-                }
-                onMouseOut={(e) =>
-                  (e.target.style.background = WICE_COLORS.primary)
-                }
               >
-                <svg
-                  style={{ width: 16, height: 16 }}
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M12 4v16m8-8H4"
-                  />
-                </svg>
                 Add Row
-              </button>
+              </ActionButton>
             </div>
 
             <div
+              className="wice-table-shell"
               style={{
                 overflowX: "auto",
                 border: `1px solid ${WICE_COLORS.border}`,
@@ -3339,69 +4369,31 @@ export default function SeaTriangleQuotationForm() {
                 charges once booking is made***
               </div>
             </div>
-          </div>
+          </SectionCard>
 
           {/* Local Charge Table */}
-          <div style={{ marginBottom: 32 }}>
+          <SectionCard
+            title="Local Charge"
+            titleFontSize={16}
+            headerPadding="12px 18px"
+          >
             <div
               style={{
                 display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
+                justifyContent: "flex-end",
                 marginBottom: 16,
               }}
             >
-              <h3
-                style={{
-                  color: WICE_COLORS.primary,
-                  fontWeight: 600,
-                  fontSize: 20,
-                  margin: 0,
-                }}
-              >
-                2) Local Charge
-              </h3>
-              <button
-                type="button"
+              <ActionButton
+                variant="ghost"
                 onClick={() => addRow(setLocalRows, emptyChargeRow)}
-                style={{
-                  background: WICE_COLORS.primary,
-                  color: "#fff",
-                  border: "none",
-                  padding: "8px 20px",
-                  borderRadius: 6,
-                  fontWeight: 500,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  fontSize: 14,
-                }}
-                onMouseOver={(e) =>
-                  (e.target.style.background = WICE_COLORS.secondary)
-                }
-                onMouseOut={(e) =>
-                  (e.target.style.background = WICE_COLORS.primary)
-                }
               >
-                <svg
-                  style={{ width: 16, height: 16 }}
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M12 4v16m8-8H4"
-                  />
-                </svg>
                 Add Row
-              </button>
+              </ActionButton>
             </div>
 
             <div
+              className="wice-table-shell"
               style={{
                 overflowX: "auto",
                 border: `1px solid ${WICE_COLORS.border}`,
@@ -3565,6 +4557,31 @@ export default function SeaTriangleQuotationForm() {
                         <input
                           type="number"
                           min="0"
+                          step="1"
+                          value={row.wheels4Quantity || ""}
+                          onChange={(e) =>
+                            updateCell(
+                              setTransportRows,
+                              i,
+                              "wheels4Quantity",
+                              normalizePositiveIntegerInput(e.target.value),
+                            )
+                          }
+                          style={{
+                            width: "100%",
+                            padding: "6px 8px",
+                            border: `1px solid ${WICE_COLORS.border}`,
+                            borderRadius: 4,
+                            fontSize: 13,
+                            textAlign: "right",
+                            background: "#fff",
+                          }}
+                        />
+                      </td>
+                      <td style={{ padding: "8px" }}>
+                        <input
+                          type="number"
+                          min="0"
                           step="any"
                           value={row.rates["40"]}
                           onChange={(e) =>
@@ -3585,10 +4602,60 @@ export default function SeaTriangleQuotationForm() {
                         <input
                           type="number"
                           min="0"
+                          step="1"
+                          value={row.wheels6Quantity || ""}
+                          onChange={(e) =>
+                            updateCell(
+                              setTransportRows,
+                              i,
+                              "wheels6Quantity",
+                              normalizePositiveIntegerInput(e.target.value),
+                            )
+                          }
+                          style={{
+                            width: "100%",
+                            padding: "6px 8px",
+                            border: `1px solid ${WICE_COLORS.border}`,
+                            borderRadius: 4,
+                            fontSize: 13,
+                            textAlign: "right",
+                            background: "#fff",
+                          }}
+                        />
+                      </td>
+                      <td style={{ padding: "8px" }}>
+                        <input
+                          type="number"
+                          min="0"
                           step="any"
                           value={row.rates["45"]}
                           onChange={(e) =>
                             updateRate(setLocalRows, i, "45", e.target.value)
+                          }
+                          style={{
+                            width: "100%",
+                            padding: "6px 8px",
+                            border: `1px solid ${WICE_COLORS.border}`,
+                            borderRadius: 4,
+                            fontSize: 13,
+                            textAlign: "right",
+                            background: "#fff",
+                          }}
+                        />
+                      </td>
+                      <td style={{ padding: "8px" }}>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={row.wheels10Quantity || ""}
+                          onChange={(e) =>
+                            updateCell(
+                              setTransportRows,
+                              i,
+                              "wheels10Quantity",
+                              normalizePositiveIntegerInput(e.target.value),
+                            )
                           }
                           style={{
                             width: "100%",
@@ -3747,69 +4814,31 @@ export default function SeaTriangleQuotationForm() {
               </div>
               <div>***Subject to VAT 7%***</div>
             </div>
-          </div>
+          </SectionCard>
 
           {/* Customs Clearance Charge Table */}
-          <div style={{ marginBottom: 32 }}>
+          <SectionCard
+            title="Customs Clearance Charge"
+            titleFontSize={16}
+            headerPadding="12px 18px"
+          >
             <div
               style={{
                 display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
+                justifyContent: "flex-end",
                 marginBottom: 16,
               }}
             >
-              <h3
-                style={{
-                  color: WICE_COLORS.primary,
-                  fontWeight: 600,
-                  fontSize: 20,
-                  margin: 0,
-                }}
-              >
-                3) Customs Clearance Charge
-              </h3>
-              <button
-                type="button"
+              <ActionButton
+                variant="ghost"
                 onClick={() => addRow(setCustomsRows, emptyChargeRow)}
-                style={{
-                  background: WICE_COLORS.primary,
-                  color: "#fff",
-                  border: "none",
-                  padding: "8px 20px",
-                  borderRadius: 6,
-                  fontWeight: 500,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  fontSize: 14,
-                }}
-                onMouseOver={(e) =>
-                  (e.target.style.background = WICE_COLORS.secondary)
-                }
-                onMouseOut={(e) =>
-                  (e.target.style.background = WICE_COLORS.primary)
-                }
               >
-                <svg
-                  style={{ width: 16, height: 16 }}
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M12 4v16m8-8H4"
-                  />
-                </svg>
                 Add Row
-              </button>
+              </ActionButton>
             </div>
 
             <div
+              className="wice-table-shell"
               style={{
                 overflowX: "auto",
                 border: `1px solid ${WICE_COLORS.border}`,
@@ -3978,10 +5007,60 @@ export default function SeaTriangleQuotationForm() {
                         <input
                           type="number"
                           min="0"
+                          step="1"
+                          value={row.trailer20Quantity || ""}
+                          onChange={(e) =>
+                            updateCell(
+                              setTransportRows,
+                              i,
+                              "trailer20Quantity",
+                              normalizePositiveIntegerInput(e.target.value),
+                            )
+                          }
+                          style={{
+                            width: "100%",
+                            padding: "6px 8px",
+                            border: `1px solid ${WICE_COLORS.border}`,
+                            borderRadius: 4,
+                            fontSize: 13,
+                            textAlign: "right",
+                            background: "#fff",
+                          }}
+                        />
+                      </td>
+                      <td style={{ padding: "8px" }}>
+                        <input
+                          type="number"
+                          min="0"
                           step="any"
                           value={row.rates["40"]}
                           onChange={(e) =>
                             updateRate(setCustomsRows, i, "40", e.target.value)
+                          }
+                          style={{
+                            width: "100%",
+                            padding: "6px 8px",
+                            border: `1px solid ${WICE_COLORS.border}`,
+                            borderRadius: 4,
+                            fontSize: 13,
+                            textAlign: "right",
+                            background: "#fff",
+                          }}
+                        />
+                      </td>
+                      <td style={{ padding: "8px" }}>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={row.trailer40Quantity || ""}
+                          onChange={(e) =>
+                            updateCell(
+                              setTransportRows,
+                              i,
+                              "trailer40Quantity",
+                              normalizePositiveIntegerInput(e.target.value),
+                            )
                           }
                           style={{
                             width: "100%",
@@ -4142,69 +5221,31 @@ export default function SeaTriangleQuotationForm() {
                 </tbody>
               </table>
             </div>
-          </div>
+          </SectionCard>
 
           {/* Transport Charge Table */}
-          <div style={{ marginBottom: 32 }}>
+          <SectionCard
+            title="Transport Charge"
+            titleFontSize={16}
+            headerPadding="12px 18px"
+          >
             <div
               style={{
                 display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
+                justifyContent: "flex-end",
                 marginBottom: 16,
               }}
             >
-              <h3
-                style={{
-                  color: WICE_COLORS.primary,
-                  fontWeight: 600,
-                  fontSize: 20,
-                  margin: 0,
-                }}
-              >
-                4) Transport Charge
-              </h3>
-              <button
-                type="button"
+              <ActionButton
+                variant="ghost"
                 onClick={() => addRow(setTransportRows, emptyTransportRow)}
-                style={{
-                  background: WICE_COLORS.primary,
-                  color: "#fff",
-                  border: "none",
-                  padding: "8px 20px",
-                  borderRadius: 6,
-                  fontWeight: 500,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  fontSize: 14,
-                }}
-                onMouseOver={(e) =>
-                  (e.target.style.background = WICE_COLORS.secondary)
-                }
-                onMouseOut={(e) =>
-                  (e.target.style.background = WICE_COLORS.primary)
-                }
               >
-                <svg
-                  style={{ width: 16, height: 16 }}
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M12 4v16m8-8H4"
-                  />
-                </svg>
                 Add Row
-              </button>
+              </ActionButton>
             </div>
 
             <div
+              className="wice-table-shell"
               style={{
                 overflowX: "auto",
                 border: `1px solid ${WICE_COLORS.border}`,
@@ -4213,7 +5254,7 @@ export default function SeaTriangleQuotationForm() {
             >
               <table
                 style={{
-                  minWidth: 1400,
+                  minWidth: 1900,
                   width: "100%",
                   borderCollapse: "collapse",
                 }}
@@ -4252,19 +5293,34 @@ export default function SeaTriangleQuotationForm() {
                       Currency
                     </th>
                     <th style={{ padding: "12px", textAlign: "left" }}>
-                      4 Wheels
+                      4 Wheels Rate
                     </th>
                     <th style={{ padding: "12px", textAlign: "left" }}>
-                      6 Wheels
+                      4 Wheels Qty
                     </th>
                     <th style={{ padding: "12px", textAlign: "left" }}>
-                      10 Wheels
+                      6 Wheels Rate
                     </th>
                     <th style={{ padding: "12px", textAlign: "left" }}>
-                      Trailer 20'
+                      6 Wheels Qty
                     </th>
                     <th style={{ padding: "12px", textAlign: "left" }}>
-                      Trailer 40'
+                      10 Wheels Rate
+                    </th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      10 Wheels Qty
+                    </th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Trailer 20' Rate
+                    </th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Trailer 20' Qty
+                    </th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Trailer 40' Rate
+                    </th>
+                    <th style={{ padding: "12px", textAlign: "left" }}>
+                      Trailer 40' Qty
                     </th>
                     <th style={{ padding: "12px", textAlign: "left" }}>
                       Container Type
@@ -4747,69 +5803,31 @@ export default function SeaTriangleQuotationForm() {
                 case by case or as per official receipt***
               </div>
             </div>
-          </div>
+          </SectionCard>
 
           {/* Others Charge Table */}
-          <div style={{ marginBottom: 32 }}>
+          <SectionCard
+            title="Others Charge"
+            titleFontSize={16}
+            headerPadding="12px 18px"
+          >
             <div
               style={{
                 display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
+                justifyContent: "flex-end",
                 marginBottom: 16,
               }}
             >
-              <h3
-                style={{
-                  color: WICE_COLORS.primary,
-                  fontWeight: 600,
-                  fontSize: 20,
-                  margin: 0,
-                }}
-              >
-                5) Others Charge
-              </h3>
-              <button
-                type="button"
+              <ActionButton
+                variant="ghost"
                 onClick={() => addRow(setOtherRows, emptyChargeRow)}
-                style={{
-                  background: WICE_COLORS.primary,
-                  color: "#fff",
-                  border: "none",
-                  padding: "8px 20px",
-                  borderRadius: 6,
-                  fontWeight: 500,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  fontSize: 14,
-                }}
-                onMouseOver={(e) =>
-                  (e.target.style.background = WICE_COLORS.secondary)
-                }
-                onMouseOut={(e) =>
-                  (e.target.style.background = WICE_COLORS.primary)
-                }
               >
-                <svg
-                  style={{ width: 16, height: 16 }}
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M12 4v16m8-8H4"
-                  />
-                </svg>
                 Add Row
-              </button>
+              </ActionButton>
             </div>
 
             <div
+              className="wice-table-shell"
               style={{
                 overflowX: "auto",
                 border: `1px solid ${WICE_COLORS.border}`,
@@ -5132,11 +6150,149 @@ export default function SeaTriangleQuotationForm() {
                 </tbody>
               </table>
             </div>
-          </div>
+          </SectionCard>
+
+          <SectionCard hideHeader>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                gap: 16,
+                marginBottom: 20,
+              }}
+            >
+              <FieldShell label="Credit Term (Days)">
+                <FieldControl
+                  as="select"
+                  value={creditTermDays}
+                  onChange={(event) => setCreditTermDays(event.target.value)}
+                >
+                  <option value={0}>Cash</option>
+                  <option value={7}>7 Days</option>
+                  <option value={15}>15 Days</option>
+                  <option value={30}>30 Days</option>
+                  <option value={60}>60 Days</option>
+                  <option value={90}>90 Days</option>
+                  <option value={120}>120 Days</option>
+                </FieldControl>
+              </FieldShell>
+              <div style={{ gridColumn: "1 / -1" }}>
+                <FieldShell label="Footer Remark">
+                  <FieldControl
+                    as="textarea"
+                    value={footerRemark}
+                    onChange={(event) => setFooterRemark(event.target.value)}
+                    rows={3}
+                    style={{ resize: "vertical" }}
+                  />
+                </FieldShell>
+              </div>
+            </div>
+
+            <div
+              style={{
+                padding: "12px 16px",
+                borderRadius: 12,
+                background: WICE_COLORS.surfaceAlt,
+                color: WICE_COLORS.text,
+                lineHeight: 1.7,
+                fontWeight: 500,
+              }}
+            >
+              Hope the above offer is of interest to you and should you have
+              any inquiry, please feel free to contact us. Look forward to
+              serving you soon.
+            </div>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+                gap: 20,
+                marginTop: 20,
+              }}
+            >
+              <div
+                style={{
+                  border: `1px solid ${WICE_COLORS.border}`,
+                  borderRadius: 14,
+                  padding: 18,
+                  background: "#fff",
+                }}
+              >
+                <h4 style={{ marginTop: 0, color: WICE_COLORS.primary }}>
+                  Proposed By
+                </h4>
+                <div style={{ display: "grid", gap: 12 }}>
+                  {[
+                    ["name", "Name"],
+                    ["company", "Company"],
+                    ["phoneNo", "Phone"],
+                    ["officeNo", "Office"],
+                    ["ext", "Ext"],
+                  ].map(([field, label]) => (
+                    <FieldShell key={field} label={label}>
+                      <FieldControl
+                        as="input"
+                        value={signatureProposed[field]}
+                        onChange={(event) =>
+                          markSignatureTouched(
+                            proposedTouchedRef,
+                            field,
+                            setSignatureProposed,
+                            event.target.value,
+                          )
+                        }
+                      />
+                    </FieldShell>
+                  ))}
+                </div>
+              </div>
+
+              <div
+                style={{
+                  border: `1px solid ${WICE_COLORS.border}`,
+                  borderRadius: 14,
+                  padding: 18,
+                  background: "#fff",
+                }}
+              >
+                <h4 style={{ marginTop: 0, color: WICE_COLORS.primary }}>
+                  Approved By
+                </h4>
+                <div style={{ display: "grid", gap: 12 }}>
+                  {[
+                    ["name", "Name"],
+                    ["company", "Company"],
+                    ["phoneNo", "Phone"],
+                    ["officeNo", "Office"],
+                    ["ext", "Ext"],
+                  ].map(([field, label]) => (
+                    <FieldShell key={field} label={label}>
+                      <FieldControl
+                        as="input"
+                        value={signatureApproved[field]}
+                        onChange={(event) =>
+                          markSignatureTouched(
+                            approvedTouchedRef,
+                            field,
+                            setSignatureApproved,
+                            event.target.value,
+                          )
+                        }
+                      />
+                    </FieldShell>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </SectionCard>
 
           {/* Footer Section */}
           <div
+            className="wice-import-section"
             style={{
+              display: "none",
               border: `1px solid ${WICE_COLORS.border}`,
               borderRadius: 12,
               padding: 24,
@@ -5508,75 +6664,20 @@ export default function SeaTriangleQuotationForm() {
           </div>
 
           {/* Submit Button */}
-          <div style={{ textAlign: "center" }}>
-            <button
-              type="submit"
-              disabled={loading}
-              style={{
-                background: loading
-                  ? "#ccc"
-                  : "linear-gradient(135deg, #005BAC 0%, #00ADEF 100%)",
-                color: "#fff",
-                border: "none",
-                padding: "16px 48px",
-                borderRadius: 8,
-                fontWeight: 600,
-                fontSize: 16,
-                cursor: loading ? "not-allowed" : "pointer",
-                transition: "all 0.3s",
-                minWidth: 200,
-                letterSpacing: 0.5,
-              }}
-              onMouseOver={(e) =>
-                !loading &&
-                ((e.target.style.transform = "translateY(-2px)"),
-                (e.target.style.boxShadow = "0 8px 25px rgba(0, 91, 172, 0.3)"))
-              }
-              onMouseOut={(e) =>
-                !loading &&
-                ((e.target.style.transform = "translateY(0)"),
-                (e.target.style.boxShadow = "none"))
-              }
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 12 }}>
+            <ActionButton
+              variant="ghost"
+              onClick={() => navigate("/quotations")}
             >
-              {loading ? (
-                <span
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: "8px",
-                  }}
-                >
-                  <svg
-                    style={{
-                      width: 20,
-                      height: 20,
-                      animation: "spin 1s linear infinite",
-                    }}
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <circle
-                      style={{ opacity: 0.25 }}
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                    ></circle>
-                    <path
-                      style={{ opacity: 0.75 }}
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                    ></path>
-                  </svg>
-                  Saving...
-                </span>
-              ) : (
-                isEdit ? "Update Quotation" : "Create Quotation"
-              )}
-            </button>
+              Cancel
+            </ActionButton>
+            <ActionButton type="submit" disabled={loading}>
+              {loading
+                ? "Saving..."
+                : isEdit
+                  ? "Update Quotation"
+                  : "Create Quotation"}
+            </ActionButton>
           </div>
         </form>
       </div>

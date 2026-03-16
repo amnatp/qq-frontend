@@ -4,6 +4,16 @@ import { DataTable, InfoGrid, QuotationHeader, Section } from "./QuotationViewEl
 export default function SeaTriangleQuotationView({ quotation, onDownload }) {
   if (!quotation) return null;
   const header = quotation.triangleHeader || {};
+  const resolvedLoadType = ["FCL", "LCL"].includes(
+    String(header.loadType || header.shipmentType || "").toUpperCase(),
+  )
+    ? String(header.loadType || header.shipmentType || "").toUpperCase()
+    : "";
+  const resolvedShipmentType = ["FH", "RO", "HA"].includes(
+    String(header.shipmentType2 || header.shipmentType || "").toUpperCase(),
+  )
+    ? String(header.shipmentType2 || header.shipmentType || "").toUpperCase()
+    : "";
   const ocean = quotation.triangleOceanFreight || {};
   const local = quotation.triangleLocalCharge || {};
   const customs = quotation.triangleCustomsClearance || {};
@@ -22,7 +32,8 @@ export default function SeaTriangleQuotationView({ quotation, onDownload }) {
         meta={[
           { label: "Effective", value: header.quotationEffective },
           { label: "Valid", value: header.quotationValid },
-          { label: "Shipment", value: header.shipmentType },
+          { label: "Load Type", value: resolvedLoadType },
+          { label: "Shipment", value: resolvedShipmentType },
         ]}
         onDownload={onDownload}
       />
@@ -36,7 +47,8 @@ export default function SeaTriangleQuotationView({ quotation, onDownload }) {
             { label: "Status", value: header.quotationStatus },
             { label: "Effective", value: header.quotationEffective },
             { label: "Valid", value: header.quotationValid },
-            { label: "Shipment Type", value: header.shipmentType },
+            { label: "Load Type", value: resolvedLoadType },
+            { label: "Shipment Type", value: resolvedShipmentType },
             { label: "Customer", value: header.customerName },
             { label: "Consigned By", value: header.consignedShipmentBy },
             { label: "Actual Customer", value: header.actualCustomer },
@@ -138,11 +150,43 @@ export default function SeaTriangleQuotationView({ quotation, onDownload }) {
             { key: "destinationCity", label: "Dest City" },
             { key: "deliveryAddress", label: "Delivery Address" },
             { key: "currency", label: "Currency" },
-            { key: "wheels4", label: "4W", numeric: true },
-            { key: "wheels6", label: "6W", numeric: true },
-            { key: "wheels10", label: "10W", numeric: true },
-            { key: "trailer20", label: "Trailer 20", numeric: true },
-            { key: "trailer40", label: "Trailer 40", numeric: true },
+            { key: "wheels4", label: "4W Rate", numeric: true },
+            {
+              key: "wheels4Quantity",
+              label: "4W Qty",
+              numeric: true,
+              render: (row) => row.wheels4Quantity ?? row.quantities?.wheels4 ?? "",
+            },
+            { key: "wheels6", label: "6W Rate", numeric: true },
+            {
+              key: "wheels6Quantity",
+              label: "6W Qty",
+              numeric: true,
+              render: (row) => row.wheels6Quantity ?? row.quantities?.wheels6 ?? "",
+            },
+            { key: "wheels10", label: "10W Rate", numeric: true },
+            {
+              key: "wheels10Quantity",
+              label: "10W Qty",
+              numeric: true,
+              render: (row) => row.wheels10Quantity ?? row.quantities?.wheels10 ?? "",
+            },
+            { key: "trailer20", label: "Trailer 20 Rate", numeric: true },
+            {
+              key: "trailer20Quantity",
+              label: "Trailer 20 Qty",
+              numeric: true,
+              render: (row) =>
+                row.trailer20Quantity ?? row.quantities?.trailer20 ?? "",
+            },
+            { key: "trailer40", label: "Trailer 40 Rate", numeric: true },
+            {
+              key: "trailer40Quantity",
+              label: "Trailer 40 Qty",
+              numeric: true,
+              render: (row) =>
+                row.trailer40Quantity ?? row.quantities?.trailer40 ?? "",
+            },
             { key: "containerType", label: "Container Type" },
             { key: "unit", label: "Unit" },
             { key: "remarks", label: "Remarks" },
