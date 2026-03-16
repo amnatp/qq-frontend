@@ -22,6 +22,40 @@ const COLORS = {
   muted: "#667085",
 };
 
+const LOAD_TYPE_VALUES = new Set(["FCL", "LCL"]);
+const SEA_SHIPMENT_TYPE_VALUES = new Set(["FH", "RO", "HA"]);
+
+function normalizeOptionValue(value, allowedValues) {
+  const normalized = String(value || "").trim().toUpperCase();
+  return allowedValues.has(normalized) ? normalized : "";
+}
+
+function getResolvedLoadType(header = {}) {
+  return (
+    normalizeOptionValue(header.loadType, LOAD_TYPE_VALUES) ||
+    normalizeOptionValue(header.shipmentType, LOAD_TYPE_VALUES) ||
+    ""
+  );
+}
+
+function getResolvedShipmentType(header = {}) {
+  return (
+    normalizeOptionValue(header.shipmentType2, SEA_SHIPMENT_TYPE_VALUES) ||
+    normalizeOptionValue(header.shipmentType, SEA_SHIPMENT_TYPE_VALUES) ||
+    ""
+  );
+}
+
+function formatTransportQuantity(row, rateKey, quantityKey, fallbackQuantity) {
+  const quantity = row?.[quantityKey];
+  if (quantity !== undefined && quantity !== null && quantity !== "") {
+    return formatNumber(quantity, 0) || "-";
+  }
+  const rate = Number(row?.[rateKey]);
+  if (!Number.isFinite(rate) || rate === 0) return "-";
+  return formatNumber(fallbackQuantity, 0) || "-";
+}
+
 function Section({ title, children, subtitle }) {
   return (
     <section
@@ -124,10 +158,10 @@ function Summary({ label, totals }) {
   );
 }
 
-function Table({ columns, rows, rowKey }) {
+function Table({ columns, rows, rowKey, minWidth = 960 }) {
   return (
     <div style={{ overflowX: "auto" }}>
-      <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 960 }}>
+      <table style={{ width: "100%", borderCollapse: "collapse", minWidth }}>
         <thead>
           <tr style={{ background: COLORS.surfaceAlt }}>
             {columns.map((column) => (
@@ -181,6 +215,8 @@ export default function SeaExportQuotationView({ quotation, onDownload }) {
   const destinationCharge = quotation.destinationCharge || {};
   const quantities = getContainerQuantities(cargoInformation);
   const totalVolume = getTotalVolume(cargoInformation);
+  const loadType = getResolvedLoadType(header);
+  const shipmentType = getResolvedShipmentType(header);
 
   const originLocalRows = originCharge.localChargeAtOrigin?.rows || quotation.localCharge?.rows || [];
   const originCustomsRows =
@@ -203,10 +239,10 @@ export default function SeaExportQuotationView({ quotation, onDownload }) {
 
   const originTotals = mergeCurrencyTotals(
     groupTotalsByCurrency(originLocalRows, (row) =>
-      calculateChargeRowTotal(row, cargoInformation, header.loadType),
+      calculateChargeRowTotal(row, cargoInformation, loadType),
     ),
     groupTotalsByCurrency(originCustomsRows, (row) =>
-      calculateChargeRowTotal(row, cargoInformation, header.loadType),
+      calculateChargeRowTotal(row, cargoInformation, loadType),
     ),
     groupTotalsByCurrency(originTransportRows, (row) =>
       calculateTransportRowTotal(row, cargoInformation),
@@ -214,18 +250,18 @@ export default function SeaExportQuotationView({ quotation, onDownload }) {
   );
   const freightTotals = mergeCurrencyTotals(
     groupTotalsByCurrency(oceanRows, (row) =>
-      calculateOceanRowTotal(row, cargoInformation, header.loadType),
+      calculateOceanRowTotal(row, cargoInformation, loadType),
     ),
     groupTotalsByCurrency(surchargeRows, (row) =>
-      calculateChargeRowTotal(row, cargoInformation, header.loadType),
+      calculateChargeRowTotal(row, cargoInformation, loadType),
     ),
   );
   const destinationTotals = mergeCurrencyTotals(
     groupTotalsByCurrency(destinationLocalRows, (row) =>
-      calculateChargeRowTotal(row, cargoInformation, header.loadType),
+      calculateChargeRowTotal(row, cargoInformation, loadType),
     ),
     groupTotalsByCurrency(destinationCustomsRows, (row) =>
-      calculateChargeRowTotal(row, cargoInformation, header.loadType),
+      calculateChargeRowTotal(row, cargoInformation, loadType),
     ),
     groupTotalsByCurrency(destinationTransportRows, (row) =>
       calculateTransportRowTotal(row, cargoInformation),
@@ -254,7 +290,7 @@ export default function SeaExportQuotationView({ quotation, onDownload }) {
       key: "total",
       label: "Total",
       render: (row) =>
-        formatNumber(calculateChargeRowTotal(row, cargoInformation, header.loadType)),
+        formatNumber(calculateChargeRowTotal(row, cargoInformation, loadType)),
     },
     { key: "remark", label: "Remark", render: (row) => row.remark || row.remarks || "-" },
     ...(includeInquiry
@@ -270,11 +306,49 @@ export default function SeaExportQuotationView({ quotation, onDownload }) {
     { key: "toCity", label: "To (City)", render: (row) => row.toCity || row.destinationCity || "-" },
     { key: "toAddress", label: "To (Address)", render: (row) => row.toAddress || row.deliveryAddress || "-" },
     { key: "currency", label: "Currency" },
-    { key: "wheels4", label: "4W", render: (row) => formatNumber(row.wheels4 || 0) },
-    { key: "wheels6", label: "6W", render: (row) => formatNumber(row.wheels6 || 0) },
-    { key: "wheels10", label: "10W", render: (row) => formatNumber(row.wheels10 || 0) },
-    { key: "trailer20", label: "Trailer 20'", render: (row) => formatNumber(row.trailer20 || 0) },
-    { key: "trailer40", label: "Trailer 40'", render: (row) => formatNumber(row.trailer40 || 0) },
+    { key: "wheels4", label: "4 Wheels Rate", render: (row) => formatNumber(row.wheels4 || 0) },
+    {
+      key: "wheels4Quantity",
+      label: "4 Wheels Qty",
+      render: (row) => formatTransportQuantity(row, "wheels4", "wheels4Quantity", 1),
+    },
+    { key: "wheels6", label: "6 Wheels Rate", render: (row) => formatNumber(row.wheels6 || 0) },
+    {
+      key: "wheels6Quantity",
+      label: "6 Wheels Qty",
+      render: (row) => formatTransportQuantity(row, "wheels6", "wheels6Quantity", 1),
+    },
+    { key: "wheels10", label: "10 Wheels Rate", render: (row) => formatNumber(row.wheels10 || 0) },
+    {
+      key: "wheels10Quantity",
+      label: "10 Wheels Qty",
+      render: (row) =>
+        formatTransportQuantity(row, "wheels10", "wheels10Quantity", 1),
+    },
+    { key: "trailer20", label: "Trailer 20' Rate", render: (row) => formatNumber(row.trailer20 || 0) },
+    {
+      key: "trailer20Quantity",
+      label: "Trailer 20' Qty",
+      render: (row) =>
+        formatTransportQuantity(
+          row,
+          "trailer20",
+          "trailer20Quantity",
+          quantities.quantity20,
+        ),
+    },
+    { key: "trailer40", label: "Trailer 40' Rate", render: (row) => formatNumber(row.trailer40 || 0) },
+    {
+      key: "trailer40Quantity",
+      label: "Trailer 40' Qty",
+      render: (row) =>
+        formatTransportQuantity(
+          row,
+          "trailer40",
+          "trailer40Quantity",
+          quantities.quantity40 + quantities.quantity45,
+        ),
+    },
     { key: "containerType", label: "Container Type" },
     { key: "unit", label: "Unit" },
     {
@@ -314,7 +388,7 @@ export default function SeaExportQuotationView({ quotation, onDownload }) {
     {
       key: "total",
       label: "Total",
-      render: (row) => formatNumber(calculateOceanRowTotal(row, cargoInformation, header.loadType)),
+      render: (row) => formatNumber(calculateOceanRowTotal(row, cargoInformation, loadType)),
     },
     { key: "inquiryNo", label: "Inquiry No." },
   ];
@@ -349,7 +423,8 @@ export default function SeaExportQuotationView({ quotation, onDownload }) {
             { label: "Quotation Effective", value: header.quotationEffective },
             { label: "Quotation Valid", value: header.quotationValid },
             { label: "Incoterm", value: header.incoterm },
-            { label: "Shipment Type", value: header.shipmentType || header.loadType },
+            { label: "Load Type", value: loadType },
+            { label: "Shipment Type", value: shipmentType },
             { label: "Inquiry Type", value: header.inquiryType },
             { label: "Customer", value: header.customerName },
             { label: "Consigned Shipment By", value: header.consignedShipmentBy },
@@ -405,18 +480,18 @@ export default function SeaExportQuotationView({ quotation, onDownload }) {
         subtitle={originCharge.localChargeAtOrigin?.description}
       >
         {originLocalRows.length ? <Table rowKey="itemChargeCode" rows={originLocalRows} columns={chargeColumns} /> : null}
-        <Summary label="Total Origin Charge:" totals={groupTotalsByCurrency(originLocalRows, (row) => calculateChargeRowTotal(row, cargoInformation, header.loadType))} />
+        <Summary label="Total Origin Charge:" totals={groupTotalsByCurrency(originLocalRows, (row) => calculateChargeRowTotal(row, cargoInformation, loadType))} />
         {originCustomsRows.length ? (
           <>
             <div style={{ height: 16 }} />
             <Table rowKey="itemChargeCode" rows={originCustomsRows} columns={chargeColumns} />
-            <Summary label="Total Customs Clearance Charge (At Origin):" totals={groupTotalsByCurrency(originCustomsRows, (row) => calculateChargeRowTotal(row, cargoInformation, header.loadType))} />
+            <Summary label="Total Customs Clearance Charge (At Origin):" totals={groupTotalsByCurrency(originCustomsRows, (row) => calculateChargeRowTotal(row, cargoInformation, loadType))} />
           </>
         ) : null}
         {originTransportRows.length ? (
           <>
             <div style={{ height: 16 }} />
-            <Table rowKey="itemChargeCode" rows={originTransportRows} columns={transportColumns} />
+            <Table rowKey="itemChargeCode" rows={originTransportRows} columns={transportColumns} minWidth={1820} />
             {originCharge.domesticTransportChargeAtOrigin?.notes ? (
               <div style={{ marginTop: 12, color: COLORS.muted, whiteSpace: "pre-wrap" }}>
                 {originCharge.domesticTransportChargeAtOrigin.notes}
@@ -429,7 +504,7 @@ export default function SeaExportQuotationView({ quotation, onDownload }) {
 
       <Section title="Freight Charge">
         {oceanRows.length ? <Table rowKey="inquiryNo" rows={oceanRows} columns={oceanColumns} /> : null}
-        <Summary label="Total Ocean Freight Charge:" totals={groupTotalsByCurrency(oceanRows, (row) => calculateOceanRowTotal(row, cargoInformation, header.loadType))} />
+        <Summary label="Total Ocean Freight Charge:" totals={groupTotalsByCurrency(oceanRows, (row) => calculateOceanRowTotal(row, cargoInformation, loadType))} />
         {surchargeRows.length ? (
           <>
             <div style={{ height: 16 }} />
@@ -447,19 +522,19 @@ export default function SeaExportQuotationView({ quotation, onDownload }) {
       <Section title="Destination Charge">
         {destinationLocalRows.length ? <Table rowKey="itemChargeCode" rows={destinationLocalRows} columns={chargeColumns} /> : null}
         {destinationLocalRows.length ? (
-          <Summary label="Total Local Charge (At Destination):" totals={groupTotalsByCurrency(destinationLocalRows, (row) => calculateChargeRowTotal(row, cargoInformation, header.loadType))} />
+          <Summary label="Total Local Charge (At Destination):" totals={groupTotalsByCurrency(destinationLocalRows, (row) => calculateChargeRowTotal(row, cargoInformation, loadType))} />
         ) : null}
         {destinationCustomsRows.length ? (
           <>
             <div style={{ height: 16 }} />
             <Table rowKey="itemChargeCode" rows={destinationCustomsRows} columns={chargeColumns} />
-            <Summary label="Total Customs Clearance Charge (At Destination):" totals={groupTotalsByCurrency(destinationCustomsRows, (row) => calculateChargeRowTotal(row, cargoInformation, header.loadType))} />
+            <Summary label="Total Customs Clearance Charge (At Destination):" totals={groupTotalsByCurrency(destinationCustomsRows, (row) => calculateChargeRowTotal(row, cargoInformation, loadType))} />
           </>
         ) : null}
         {destinationTransportRows.length ? (
           <>
             <div style={{ height: 16 }} />
-            <Table rowKey="itemChargeCode" rows={destinationTransportRows} columns={transportColumns} />
+            <Table rowKey="itemChargeCode" rows={destinationTransportRows} columns={transportColumns} minWidth={1820} />
             {destinationCharge.domesticTransportChargeAtDestination?.notes ? (
               <div style={{ marginTop: 12, color: COLORS.muted, whiteSpace: "pre-wrap" }}>
                 {destinationCharge.domesticTransportChargeAtDestination.notes}

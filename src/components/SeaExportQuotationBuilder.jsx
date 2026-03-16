@@ -100,6 +100,30 @@ const INCOTERMS = [
   "DAP",
 ];
 
+const SEA_SHIPMENT_TYPE_OPTIONS = ["FH", "RO", "HA"];
+const LOAD_TYPE_VALUES = new Set(LOAD_TYPE_OPTIONS);
+const SEA_SHIPMENT_TYPE_VALUES = new Set(SEA_SHIPMENT_TYPE_OPTIONS);
+const TRANSPORT_RATE_FIELDS = [
+  { rateField: "wheels4", quantityField: "wheels4Quantity", label: "4 Wheels" },
+  { rateField: "wheels6", quantityField: "wheels6Quantity", label: "6 Wheels" },
+  { rateField: "wheels10", quantityField: "wheels10Quantity", label: "10 Wheels" },
+  { rateField: "trailer20", quantityField: "trailer20Quantity", label: "Trailer 20'" },
+  { rateField: "trailer40", quantityField: "trailer40Quantity", label: "Trailer 40'" },
+];
+
+function normalizeOptionValue(value, allowedValues) {
+  const normalized = String(value || "").trim().toUpperCase();
+  return allowedValues.has(normalized) ? normalized : "";
+}
+
+function getNormalizedLoadType(value) {
+  return normalizeOptionValue(value, LOAD_TYPE_VALUES);
+}
+
+function getNormalizedLegacyShipmentType(value) {
+  return normalizeOptionValue(value, SEA_SHIPMENT_TYPE_VALUES);
+}
+
 function getCurrentTimeString() {
   const now = new Date();
   let hours = now.getHours();
@@ -175,6 +199,7 @@ function emptyHeaderState() {
     quotationEffective: "",
     quotationValid: "",
     shipmentType: "",
+    shipmentType2: "",
     inquiryType: "",
     loadType: "FCL",
     customerName: "",
@@ -247,8 +272,15 @@ function normalizeTransportRow(row = {}, currency = "THB") {
     toCity: row.toCity ?? row.destinationCity ?? "",
     toAddress: row.toAddress ?? row.deliveryAddress ?? "",
     wheels4: row.wheels4 ?? "",
+    wheels4Quantity: row.wheels4Quantity ?? row.quantities?.wheels4 ?? "",
     wheels6: row.wheels6 ?? "",
+    wheels6Quantity: row.wheels6Quantity ?? row.quantities?.wheels6 ?? "",
     wheels10: row.wheels10 ?? "",
+    wheels10Quantity: row.wheels10Quantity ?? row.quantities?.wheels10 ?? "",
+    trailer20: row.trailer20 ?? "",
+    trailer20Quantity: row.trailer20Quantity ?? row.quantities?.trailer20 ?? "",
+    trailer40: row.trailer40 ?? "",
+    trailer40Quantity: row.trailer40Quantity ?? row.quantities?.trailer40 ?? "",
     remark: row.remark ?? row.remarks ?? "",
     total: "",
   };
@@ -348,10 +380,15 @@ function createPayloadTransportRows(rows, cargoInformation) {
     deliveryAddress: row.toAddress,
     currency: row.currency,
     wheels4: toOptionalNumber(row.wheels4),
+    wheels4Quantity: toOptionalNumber(row.wheels4Quantity),
     wheels6: toOptionalNumber(row.wheels6),
+    wheels6Quantity: toOptionalNumber(row.wheels6Quantity),
     wheels10: toOptionalNumber(row.wheels10),
+    wheels10Quantity: toOptionalNumber(row.wheels10Quantity),
     trailer20: toOptionalNumber(row.trailer20),
+    trailer20Quantity: toOptionalNumber(row.trailer20Quantity),
     trailer40: toOptionalNumber(row.trailer40),
+    trailer40Quantity: toOptionalNumber(row.trailer40Quantity),
     containerType: row.containerType,
     unit: row.unit,
     remark: row.remark,
@@ -1741,6 +1778,13 @@ export default function SeaExportQuotationBuilder() {
         if (!response.ok) throw new Error("Failed to load quotation");
         const data = await response.json();
         if (cancelled) return;
+        const nextLoadType =
+          getNormalizedLoadType(data.header?.loadType) ||
+          getNormalizedLoadType(data.header?.shipmentType) ||
+          "FCL";
+        const nextShipmentType2 =
+          getNormalizedLegacyShipmentType(data.header?.shipmentType2) ||
+          getNormalizedLegacyShipmentType(data.header?.shipmentType);
         const nextHeader = {
           ...emptyHeaderState(),
           ...data.header,
@@ -1752,9 +1796,9 @@ export default function SeaExportQuotationBuilder() {
           quotationValid: normalizeDateInput(data.header?.quotationValid),
           quotationNo: data.header?.quotationNo || data.quotationNo || "",
           subQuotationNo: data.header?.subQuotationNo || "",
-          shipmentType:
-            data.header?.shipmentType || data.header?.loadType || "",
-          loadType: data.header?.loadType || data.header?.shipmentType || "FCL",
+          shipmentType: nextLoadType,
+          shipmentType2: nextShipmentType2,
+          loadType: nextLoadType,
         };
         setHeader(nextHeader);
 
@@ -2028,6 +2072,7 @@ export default function SeaExportQuotationBuilder() {
 
     const nextHeader = {
       ...draftHeader,
+      shipmentType: draftHeader.shipmentType || draftHeader.loadType || "FCL",
       loadType: draftHeader.shipmentType || draftHeader.loadType || "FCL",
     };
 
@@ -2635,7 +2680,7 @@ export default function SeaExportQuotationBuilder() {
             style={{
               width: "100%",
               borderCollapse: "collapse",
-              minWidth: 1760,
+              minWidth: 2240,
             }}
           >
             <thead>
@@ -2648,11 +2693,16 @@ export default function SeaExportQuotationBuilder() {
                   "To (City)",
                   "To (Address)",
                   "Currency",
-                  "4 Wheels",
-                  "6 Wheels",
-                  "10 Wheels",
-                  "Trailer 20'",
-                  "Trailer 40'",
+                  "4 Wheels Rate",
+                  "4 Wheels Qty",
+                  "6 Wheels Rate",
+                  "6 Wheels Qty",
+                  "10 Wheels Rate",
+                  "10 Wheels Qty",
+                  "Trailer 20' Rate",
+                  "Trailer 20' Qty",
+                  "Trailer 40' Rate",
+                  "Trailer 40' Qty",
                   "Container Type",
                   "Unit",
                   "Total",
@@ -2808,27 +2858,56 @@ export default function SeaExportQuotationBuilder() {
                       ))}
                     </FieldControl>
                   </td>
-                  {["wheels4", "wheels6", "wheels10", "trailer20", "trailer40"].map((field) => (
-                    <td
-                      key={field}
-                      style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}
-                    >
-                      <FieldControl
-                        as="input"
-                        compact
-                        value={row[field]}
-                        onChange={(event) =>
-                          updateRow(
-                            setter,
-                            index,
-                            field,
-                            sanitizeDecimalInput(event.target.value),
-                          )
-                        }
-                        style={tableInputStyle(100)}
-                      />
-                    </td>
-                  ))}
+                  {TRANSPORT_RATE_FIELDS.flatMap(
+                    ({ rateField, quantityField, label }) => [
+                      <td
+                        key={`${rateField}-rate`}
+                        style={{
+                          border: `1px solid ${WICE_COLORS.border}`,
+                          padding: 8,
+                        }}
+                      >
+                        <FieldControl
+                          as="input"
+                          compact
+                          value={row[rateField]}
+                          onChange={(event) =>
+                            updateRow(
+                              setter,
+                              index,
+                              rateField,
+                              sanitizeDecimalInput(event.target.value),
+                            )
+                          }
+                          style={tableInputStyle(96)}
+                          title={`${label} rate`}
+                        />
+                      </td>,
+                      <td
+                        key={`${quantityField}-qty`}
+                        style={{
+                          border: `1px solid ${WICE_COLORS.border}`,
+                          padding: 8,
+                        }}
+                      >
+                        <FieldControl
+                          as="input"
+                          compact
+                          value={row[quantityField]}
+                          onChange={(event) =>
+                            updateRow(
+                              setter,
+                              index,
+                              quantityField,
+                              sanitizeIntegerInput(event.target.value),
+                            )
+                          }
+                          style={tableInputStyle(88)}
+                          title={`${label} quantity`}
+                        />
+                      </td>,
+                    ],
+                  )}
                   <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
                     <FieldControl
                       as="select"
@@ -3190,7 +3269,7 @@ export default function SeaExportQuotationBuilder() {
                     ))}
                   </FieldControl>
                 </FieldShell>
-                <FieldShell label="Shipment Type" required error={errors.shipmentType}>
+                <FieldShell label="Load Type" required error={errors.shipmentType}>
                   <FieldControl
                     as="select"
                     value={header.shipmentType}
@@ -3202,6 +3281,22 @@ export default function SeaExportQuotationBuilder() {
                   >
                     <option value="">Select</option>
                     {LOAD_TYPE_OPTIONS.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </FieldControl>
+                </FieldShell>
+                <FieldShell label="Shipment Type">
+                  <FieldControl
+                    as="select"
+                    value={header.shipmentType2}
+                    onChange={(event) =>
+                      setHeaderField("shipmentType2", event.target.value)
+                    }
+                  >
+                    <option value="">Select</option>
+                    {SEA_SHIPMENT_TYPE_OPTIONS.map((option) => (
                       <option key={option} value={option}>
                         {option}
                       </option>

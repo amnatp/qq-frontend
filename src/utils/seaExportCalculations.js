@@ -267,10 +267,15 @@ export function createEmptyTransportRow(currency = "THB") {
     toAddress: "",
     currency,
     wheels4: "",
+    wheels4Quantity: "",
     wheels6: "",
+    wheels6Quantity: "",
     wheels10: "",
+    wheels10Quantity: "",
     trailer20: "",
+    trailer20Quantity: "",
     trailer40: "",
+    trailer40Quantity: "",
     containerType: "",
     unit: "",
     remark: "",
@@ -399,14 +404,31 @@ export function calculateChargeRowTotal(
 
 export function calculateTransportRowTotal(row = {}, cargoInformation = {}) {
   const quantities = getContainerQuantities(cargoInformation);
-  const trailer20 = toNumber(row.trailer20);
-  const trailer40 = toNumber(row.trailer40);
+  const hasExplicitQuantity = (value) =>
+    value !== undefined && value !== null && value !== "";
+  const resolveQuantity = (rateValue, quantityValue, fallbackQuantity) => {
+    if (hasExplicitQuantity(quantityValue)) return toNumber(quantityValue);
+    return toNumber(rateValue) ? fallbackQuantity : 0;
+  };
+  const wheels4Quantity = resolveQuantity(row.wheels4, row.wheels4Quantity, 1);
+  const wheels6Quantity = resolveQuantity(row.wheels6, row.wheels6Quantity, 1);
+  const wheels10Quantity = resolveQuantity(row.wheels10, row.wheels10Quantity, 1);
+  const trailer20Quantity = resolveQuantity(
+    row.trailer20,
+    row.trailer20Quantity,
+    quantities.quantity20,
+  );
+  const trailer40Quantity = resolveQuantity(
+    row.trailer40,
+    row.trailer40Quantity,
+    quantities.quantity40 + quantities.quantity45,
+  );
   const total =
-    toNumber(row.wheels4) +
-    toNumber(row.wheels6) +
-    toNumber(row.wheels10) +
-    quantities.quantity20 * trailer20 +
-    (quantities.quantity40 + quantities.quantity45) * trailer40;
+    toNumber(row.wheels4) * wheels4Quantity +
+    toNumber(row.wheels6) * wheels6Quantity +
+    toNumber(row.wheels10) * wheels10Quantity +
+    toNumber(row.trailer20) * trailer20Quantity +
+    toNumber(row.trailer40) * trailer40Quantity;
   return toRoundedNumber(total, 2);
 }
 
