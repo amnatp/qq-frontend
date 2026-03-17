@@ -46,7 +46,7 @@ import Inquiries from "./pages/Inquiries";
 import { restorePreviewRouteFromQuery } from "./utils/previewRoute";
 import axios from "axios";
 import {
-  BrowserRouter as Router,
+  HashRouter as Router,
   Routes,
   Route,
   useNavigate,
@@ -324,6 +324,10 @@ function MainLayout() {
               />
               <Route
                 path="/sea-triangle-quotation/:id"
+                element={<SeaTriangleQuotationPreview />}
+              />
+              <Route
+                path="/sea-triangle-quotations/:id"
                 element={<SeaTriangleQuotationPreview />}
               />
               <Route

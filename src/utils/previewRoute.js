@@ -4,8 +4,9 @@ export function buildPreviewWindowUrl(route) {
     return "/";
   }
 
-  const url = new URL(window.location.origin);
-  url.searchParams.set("route", normalizedRoute);
+  const url = new URL(window.location.href);
+  url.search = "";
+  url.hash = normalizedRoute;
   return url.toString();
 }
 
@@ -14,14 +15,11 @@ export function restorePreviewRouteFromQuery() {
 
   const currentUrl = new URL(window.location.href);
   const route = currentUrl.searchParams.get("route");
-  const isRootRequest =
-    currentUrl.pathname === "/" || currentUrl.pathname.endsWith("/index.html");
-
-  if (!isRootRequest) return;
   if (!route || !route.startsWith("/") || route.startsWith("//")) return;
 
   currentUrl.searchParams.delete("route");
   const remainingSearch = currentUrl.searchParams.toString();
-  const nextUrl = `${route}${remainingSearch ? `?${remainingSearch}` : ""}${currentUrl.hash}`;
-  window.history.replaceState(null, "", nextUrl);
+  currentUrl.search = "";
+  currentUrl.hash = `${route}${remainingSearch ? `?${remainingSearch}` : ""}`;
+  window.history.replaceState(null, "", `${currentUrl.pathname}${currentUrl.hash}`);
 }
