@@ -4,6 +4,20 @@ import { useNavigate, useParams } from "react-router-dom";
 import { getAirportByCode, getNextQuotationNumber, getProfile } from "../api";
 import { getToken } from "../auth";
 import airlinesData from "../data/airlines.json";
+import {
+  ActionButton as SharedActionButton,
+  buildBaseInputStyle,
+  FieldControl as SharedFieldControl,
+  FieldLabel as SharedFieldLabel,
+  FieldShell as SharedFieldShell,
+  QuotationPageShell,
+  SectionCard as SharedSectionCard,
+  Spinner as SharedSpinner,
+  SubsectionCard as SharedSubsectionCard,
+  SummaryBox as SharedSummaryBox,
+  TableCard as SharedTableCard,
+  TableWrap as SharedTableWrap,
+} from "../components/quotationFormUi";
 
 const WICE_COLORS = {
   primary: "#005BAC",
@@ -442,317 +456,61 @@ function formatCurrencyTotals(totals) {
   return entries.map(([currency, amount]) => `${currency} ${formatNumber(amount)}`).join(" | ");
 }
 
-function SectionCard({ title, subtitle, children, headerBackground, titleFontSize = 22, marginBottom = 28 }) {
-  return (
-    <section
-      style={{
-        background: "rgb(238, 245, 251)",
-        border: `1px solid ${WICE_COLORS.border}`,
-        borderRadius: 20,
-        marginBottom,
-        boxShadow: "0 18px 40px rgba(0, 61, 112, 0.08)",
-        overflow: "hidden",
-      }}
-    >
-      <div
-        style={{
-          padding: "18px 24px",
-          background:
-            headerBackground || "#0C3B6B",
-          textAlign: "center",
-        }}
-      >
-        <h3
-          style={{
-            margin: 0,
-            color: "#FFFFFF",
-            fontSize: titleFontSize,
-            fontWeight: 800,
-          }}
-        >
-          {title}
-        </h3>
-      </div>
-      {subtitle ? (
-        <div
-          style={{
-            padding: "14px 24px",
-            background:
-              "#F2F7FC",
-            borderBottom: `1px solid ${WICE_COLORS.border}`,
-          }}
-        >
-          <p style={{ margin: 0, color: WICE_COLORS.primaryDark, fontSize: 14, lineHeight: 1.6, fontWeight: 600 }}>
-            {subtitle}
-          </p>
-        </div>
-      ) : null}
-      <div style={{ padding: 24 }}>{children}</div>
-    </section>
-  );
+function SectionCard(props) {
+  return <SharedSectionCard colors={WICE_COLORS} {...props} />;
 }
 
-function Spinner({ size = 14, color = WICE_COLORS.primary }) {
+function Spinner(props) {
+  return <SharedSpinner colors={WICE_COLORS} {...props} />;
+}
+
+function FieldLabel(props) {
+  return <SharedFieldLabel colors={WICE_COLORS} {...props} />;
+}
+
+function baseInputStyle(hasError = false, options = {}) {
+  return buildBaseInputStyle(WICE_COLORS, hasError, options);
+}
+
+function FieldControl(props) {
+  return <SharedFieldControl colors={WICE_COLORS} {...props} />;
+}
+
+function SubsectionCard(props) {
+  return <SharedSubsectionCard colors={WICE_COLORS} {...props} />;
+}
+
+function FieldShell(props) {
+  return <SharedFieldShell colors={WICE_COLORS} {...props} />;
+}
+
+function ActionButton(props) {
+  return <SharedActionButton colors={WICE_COLORS} {...props} />;
+}
+
+function SummaryBox(props) {
   return (
-    <span
-      style={{
-        width: size,
-        height: size,
-        borderRadius: "50%",
-        border: `2px solid rgba(0, 91, 172, 0.18)`,
-        borderTopColor: color,
-        display: "inline-block",
-        animation: "wice-spin 0.8s linear infinite",
-        boxSizing: "border-box",
-      }}
+    <SharedSummaryBox
+      colors={WICE_COLORS}
+      formatTotals={formatCurrencyTotals}
+      {...props}
     />
   );
 }
 
-function FieldLabel({ label, hint }) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 12,
-        marginBottom: 8,
-      }}
-    >
-      <label style={{ color: WICE_COLORS.text, fontSize: 13, fontWeight: 700, margin: 0 }}>
-        {label}
-      </label>
-      {hint ? <span style={{ color: WICE_COLORS.muted, fontSize: 11, fontWeight: 600 }}>{hint}</span> : null}
-    </div>
-  );
+function TableCard(props) {
+  return <SharedTableCard colors={WICE_COLORS} {...props} />;
 }
 
-function baseInputStyle(focused = false, readOnly = false, compact = false, multiline = false) {
-  return {
-    width: "100%",
-    padding: compact ? "9px 11px" : multiline ? "12px 14px" : "12px 14px",
-    border: `1.5px solid ${focused ? WICE_COLORS.primary : WICE_COLORS.border}`,
-    borderRadius: compact ? 10 : 14,
-    fontSize: compact ? 13 : 14,
-    fontWeight: 500,
-    color: WICE_COLORS.text,
-    background: readOnly ? "#F4F8FB" : "#FFFFFF",
-    outline: "none",
-    boxSizing: "border-box",
-    boxShadow: focused
-      ? `0 0 0 4px ${WICE_COLORS.ring}, 0 10px 24px rgba(0, 91, 172, 0.08)`
-      : "0 1px 2px rgba(16, 24, 40, 0.04)",
-    transition: "border-color 0.18s ease, box-shadow 0.18s ease",
-  };
-}
-
-function FieldControl({ as = "input", value, style, children, readOnly = false, compact = false, ...props }) {
-  const [focused, setFocused] = useState(false);
-  const Component = as;
-  return (
-    <Component
-      {...props}
-      value={value}
-      readOnly={readOnly}
-      onFocus={(event) => {
-        setFocused(true);
-        props.onFocus?.(event);
-      }}
-      onBlur={(event) => {
-        setFocused(false);
-        props.onBlur?.(event);
-      }}
-      style={{
-        ...baseInputStyle(focused, readOnly, compact, as === "textarea"),
-        ...style,
-      }}
-    >
-      {children}
-    </Component>
-  );
-}
-
-function SubsectionCard({ title, children, columns }) {
-  return (
-    <div
-      style={{
-        border: `1px solid ${WICE_COLORS.border}`,
-        borderRadius: 18,
-        background: "#FFFFFF",
-        overflow: "hidden",
-        boxShadow: "0 8px 24px rgba(0, 61, 112, 0.05)",
-      }}
-    >
-      <div
-        style={{
-          padding: "14px 18px",
-          background:
-            "#F2F7FC",
-          borderBottom: `1px solid ${WICE_COLORS.border}`,
-          color: WICE_COLORS.primaryDark,
-          fontWeight: 800,
-          fontSize: 15,
-        }}
-      >
-        {title}
-      </div>
-      <div
-        style={{
-          padding: 18,
-          display: "grid",
-          gridTemplateColumns: columns || "repeat(auto-fit, minmax(220px, 1fr))",
-          gap: 16,
-        }}
-      >
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function FieldShell({ label, hint, children }) {
-  return (
-    <div
-      style={{
-        padding: "14px 14px 16px",
-        borderRadius: 16,
-        border: "1px solid rgba(0, 91, 172, 0.08)",
-        background: "#FFFFFF",
-        boxShadow: "0 6px 18px rgba(0, 61, 112, 0.04)",
-      }}
-    >
-      <FieldLabel label={label} hint={hint} />
-      {children}
-    </div>
-  );
-}
-
-function ActionButton({ children, onClick, variant = "primary", disabled = false, type = "button" }) {
-  const palette =
-    variant === "danger"
-      ? { bg: "#FFF1F3", color: WICE_COLORS.error, border: "#FECACA" }
-      : variant === "ghost"
-        ? { bg: "#FFFFFF", color: WICE_COLORS.primary, border: WICE_COLORS.border }
-        : { bg: WICE_COLORS.primary, color: "#FFFFFF", border: WICE_COLORS.primary };
-  return (
-    <button
-      type={type}
-      disabled={disabled}
-      onClick={onClick}
-      style={{
-        padding: "10px 14px",
-        borderRadius: 10,
-        border: `1px solid ${palette.border}`,
-        background: disabled ? "#EAECF0" : palette.bg,
-        color: disabled ? "#98A2B3" : palette.color,
-        fontWeight: 700,
-        cursor: disabled ? "not-allowed" : "pointer",
-      }}
-    >
-      {children}
-    </button>
-  );
-}
-
-function SummaryBox({ label, totals }) {
-  return (
-    <div
-      style={{
-        marginTop: 18,
-        border: `1px solid ${WICE_COLORS.border}`,
-        borderRadius: 12,
-        overflow: "hidden",
-      }}
-    >
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1.8fr 1fr",
-          background: "#EEF5FB",
-          fontWeight: 700,
-          fontSize: 13,
-          color: WICE_COLORS.primary,
-        }}
-      >
-        <div style={{ padding: "10px 14px" }} />
-        <div style={{ padding: "10px 14px", borderLeft: `1px solid ${WICE_COLORS.border}` }}>
-          Total Price
-        </div>
-      </div>
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1.8fr 1fr",
-          fontSize: 14,
-          color: WICE_COLORS.text,
-        }}
-      >
-        <div style={{ padding: "12px 14px", fontWeight: 700 }}>{label}</div>
-        <div style={{ padding: "12px 14px", borderLeft: `1px solid ${WICE_COLORS.border}` }}>
-          {formatCurrencyTotals(totals)}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function TableCard({ title, onAddRow, children, footer }) {
-  return (
-    <div
-      style={{
-        border: `1px solid ${WICE_COLORS.border}`,
-        borderRadius: 20,
-        background: "#FFFFFF",
-        overflow: "hidden",
-        boxShadow: "0 10px 28px rgba(0, 61, 112, 0.06)",
-      }}
-    >
-      <div
-        style={{
-          padding: "16px 18px",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 16,
-          background:
-            "#F2F7FC",
-          borderBottom: `1px solid ${WICE_COLORS.border}`,
-        }}
-      >
-        <div style={{ color: WICE_COLORS.primaryDark, fontWeight: 800, fontSize: 16 }}>
-          {title}
-        </div>
-        <ActionButton variant="ghost" onClick={onAddRow}>
-          Add Row
-        </ActionButton>
-      </div>
-      <div style={{ padding: 18 }}>{children}</div>
-      {footer ? <div style={{ padding: "0 18px 18px" }}>{footer}</div> : null}
-    </div>
-  );
-}
-
-function TableWrap({ minWidth = 1000, children }) {
-  return (
-    <div
-      style={{
-        overflowX: "auto",
-        border: `1px solid ${WICE_COLORS.border}`,
-        borderRadius: 16,
-        background: "#FFFFFF",
-      }}
-    >
-      <table style={{ minWidth, width: "100%", borderCollapse: "collapse" }}>{children}</table>
-    </div>
-  );
+function TableWrap(props) {
+  return <SharedTableWrap colors={WICE_COLORS} {...props} />;
 }
 
 const tableHeaderCellStyle = {
   padding: "12px 10px",
   textAlign: "left",
-  color: "#FFFFFF",
-        background: "#0C3B6B",
+  color: WICE_COLORS.primaryDark,
+  background: "rgb(238, 245, 251)",
   fontSize: 12,
   fontWeight: 700,
   borderBottom: `1px solid ${WICE_COLORS.border}`,
@@ -2201,19 +1959,23 @@ export default function AirImportQuotationPage() {
   );
 
   return (
-    <div
-      style={{
-        background: WICE_COLORS.background,
-        minHeight: "100vh",
-        fontFamily: FONT_FAMILY,
-        padding: "32px 18px 64px",
-      }}
+    <QuotationPageShell
+      colors={WICE_COLORS}
+      title={isEdit ? "Edit Air Import Quotation" : "Air Import Quotation"}
+      subtitle="Grouped quotation sections with consistent field shells, responsive tables, and section summaries."
+      maxWidth={1500}
+      fontFamily={FONT_FAMILY}
+      sections={[
+        { id: "quotation-details", label: "Details" },
+        { id: "cargo-information", label: "Cargo" },
+        { id: "origin-charge", label: "Origin" },
+        { id: "freight-charge", label: "Freight" },
+        { id: "destination-charge", label: "Destination" },
+        { id: "footer", label: "Footer" },
+        { id: "signature", label: "Signature" },
+      ]}
     >
-      <style>{`
-        @keyframes wice-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-      `}</style>
-      <div style={{ maxWidth: 1440, margin: "0 auto" }}>
-        <datalist id={AIRPORT_DATALIST_ID}>
+      <datalist id={AIRPORT_DATALIST_ID}>
           {airportOptions.map((airport) => {
             const code = normalizeAirportCode(airport?.iatacode || "");
             if (!code) return null;
@@ -2234,24 +1996,19 @@ export default function AirImportQuotationPage() {
           })}
         </datalist>
 
-        <SectionCard
-          title={isEdit ? "Edit Air Import Quotation" : "Air Import Quotation"}
-          subtitle="This form follows the same structured section and card pattern used by the sea quotation forms."
-          marginBottom={24}
-        >
-          {error ? (
-            <div style={{ background: "#FFF4F4", border: "1px solid #F5C2C7", color: "#B42318", padding: "12px 16px", borderRadius: 12, marginBottom: 16, fontWeight: 600 }}>
-              {error}
-            </div>
-          ) : null}
-          {header.rejectionReason ? (
-            <div style={{ background: "#FFF4F4", border: "1px solid #F5C2C7", color: "#B42318", padding: "12px 16px", borderRadius: 12, marginBottom: 16, fontWeight: 600 }}>
-              Revision Required: {header.rejectionReason}
-            </div>
-          ) : null}
+      {error ? (
+        <div style={{ background: "#FFF4F4", border: "1px solid #F5C2C7", color: "#B42318", padding: "12px 16px", borderRadius: 12, marginBottom: 16, fontWeight: 600 }}>
+          {error}
+        </div>
+      ) : null}
+      {header.rejectionReason ? (
+        <div style={{ background: "#FFF4F4", border: "1px solid #F5C2C7", color: "#B42318", padding: "12px 16px", borderRadius: 12, marginBottom: 16, fontWeight: 600 }}>
+          Revision Required: {header.rejectionReason}
+        </div>
+      ) : null}
 
-          <form onSubmit={handleSubmit}>
-            <SectionCard title="Quotation Details" headerBackground="#163A5F" marginBottom={24}>
+      <form onSubmit={handleSubmit}>
+            <SectionCard id="quotation-details" title="Quotation Details" headerBackground="#163A5F" marginBottom={24}>
               <div style={{ display: "grid", gap: 18 }}>
                 <SubsectionCard title="Document Setup">
                   <FieldShell label="Date of Issue"><FieldControl value={header.dateOfIssue} readOnly /></FieldShell>
@@ -2300,7 +2057,7 @@ export default function AirImportQuotationPage() {
               </div>
             </SectionCard>
 
-            <SectionCard title="Cargo Information" headerBackground="#0A4A76" marginBottom={24}>
+            <SectionCard id="cargo-information" title="Cargo Information" headerBackground="#0A4A76" marginBottom={24}>
               <div style={{ display: "grid", gap: 18 }}>
                 <SubsectionCard title="Cargo Profile">
                   <FieldShell label="Goods Description"><FieldControl as="textarea" rows={3} value={cargoInformation.goodsDescription} onChange={(event) => updateCargo("goodsDescription", event.target.value)} /></FieldShell>
@@ -2346,7 +2103,7 @@ export default function AirImportQuotationPage() {
               </div>
             </SectionCard>
 
-            <SectionCard title="Origin Charge" headerBackground="#123B5D" marginBottom={24}>
+            <SectionCard id="origin-charge" title="Origin Charge" headerBackground="#123B5D" marginBottom={24}>
               <div style={{ display: "grid", gap: 18 }}>
                 {renderLocalChargeTable({ title: "Local Charge at Origin", rows: originLocalRows, setter: setOriginLocalRows, remark: originLocalRemark, setRemark: setOriginLocalRemark, summaryLabel: "Total Local Charge at Origin:" })}
                 {renderCustomsTable({ title: "Customs Clearance Charge at Origin", rows: originCustomsRows, setter: setOriginCustomsRows, summaryLabel: "Total Customs Clearance Charge at Origin:" })}
@@ -2355,7 +2112,7 @@ export default function AirImportQuotationPage() {
               </div>
             </SectionCard>
 
-            <SectionCard title="Freight Charge" headerBackground="#12496D" marginBottom={24}>
+            <SectionCard id="freight-charge" title="Freight Charge" headerBackground="#12496D" marginBottom={24}>
               <div style={{ display: "grid", gap: 18 }}>
                 {renderAirFreightTable()}
                 {renderSurchargeTable()}
@@ -2363,7 +2120,7 @@ export default function AirImportQuotationPage() {
               </div>
             </SectionCard>
 
-            <SectionCard title="Destination Charge" headerBackground="#163A5F" marginBottom={24}>
+            <SectionCard id="destination-charge" title="Destination Charge" headerBackground="#163A5F" marginBottom={24}>
               <div style={{ display: "grid", gap: 18 }}>
                 {renderLocalChargeTable({ title: "Local Charge at Destination", rows: destinationLocalRows, setter: setDestinationLocalRows, remark: destinationLocalRemark, setRemark: setDestinationLocalRemark, summaryLabel: "Total Local Charge at Destination:" })}
                 {renderCustomsTable({ title: "Customs Clearance Charge at Destination", rows: destinationCustomsRows, setter: setDestinationCustomsRows, summaryLabel: "Total Customs Clearance Charge at Destination:" })}
@@ -2373,7 +2130,7 @@ export default function AirImportQuotationPage() {
               </div>
             </SectionCard>
 
-            <SectionCard title="Footer" headerBackground="#15385F" marginBottom={24}>
+            <SectionCard id="footer" title="Footer" headerBackground="#15385F" marginBottom={24}>
               <SubsectionCard title="Footer Details" columns="minmax(240px, 0.4fr) minmax(320px, 1fr)">
                 <FieldShell label="Credit Term (Days)">
                   <FieldControl as="select" value={creditTermDays} onChange={(event) => setCreditTermDays(event.target.value)}>
@@ -2386,7 +2143,7 @@ export default function AirImportQuotationPage() {
               </SubsectionCard>
             </SectionCard>
 
-            <SectionCard title="Signature" headerBackground="#0B416A" marginBottom={24}>
+            <SectionCard id="signature" title="Signature" headerBackground="#0B416A" marginBottom={24}>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 18 }}>
                 <SubsectionCard title="Proposed By">
                   <FieldShell label="Name"><FieldControl value={signatureProposed.name} onChange={(event) => { proposedTouchedRef.current.name = true; setSignatureProposed((prev) => ({ ...prev, name: event.target.value })); }} /></FieldShell>
@@ -2413,9 +2170,7 @@ export default function AirImportQuotationPage() {
                 {loading ? "Saving..." : isEdit ? "Update Quotation" : "Create Quotation"}
               </ActionButton>
             </div>
-          </form>
-        </SectionCard>
-      </div>
-    </div>
+      </form>
+    </QuotationPageShell>
   );
 }

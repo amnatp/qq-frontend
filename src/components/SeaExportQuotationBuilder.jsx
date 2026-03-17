@@ -3,6 +3,21 @@ import { Modal } from "antd";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import carrierData from "../data/carrier.json";
 import {
+  ActionButton as SharedActionButton,
+  buildBaseInputStyle,
+  buildPreviewTitle as sharedBuildPreviewTitle,
+  FieldControl as SharedFieldControl,
+  FieldLabel as SharedFieldLabel,
+  FieldShell as SharedFieldShell,
+  getTableCellStyle,
+  getTableHeaderCellStyle,
+  QuotationPageShell,
+  SectionCard as SharedSectionCard,
+  Spinner as SharedSpinner,
+  SubsectionCard as SharedSubsectionCard,
+  SummaryBox as SharedSummaryBox,
+} from "./quotationFormUi";
+import {
   getNextQuotationNumber,
   getProfile,
   getRateRunnerContacts,
@@ -438,409 +453,45 @@ function createPayloadOceanRows(rows, cargoInformation, loadType) {
   }));
 }
 
-function SectionCard({
-  title,
-  subtitle,
-  children,
-  headerBackground,
-  titleFontSize = 22,
-  marginBottom = 28,
-  hideBody = false,
-  hideHeader = false,
-  bodyPadding = 24,
-  headerPadding = "18px 24px",
-}) {
-  return (
-    <section
-      style={{
-        background: "linear-gradient(180deg, #FFFFFF 0%, #FBFDFF 100%)",
-        border: `1px solid ${WICE_COLORS.border}`,
-        borderRadius: 20,
-        marginBottom,
-        boxShadow: "0 18px 40px rgba(0, 61, 112, 0.08)",
-        overflow: "hidden",
-      }}
-    >
-      {!hideHeader ? (
-        <div
-          style={{
-            padding: headerPadding,
-            background: headerBackground || "#1A2067",
-            borderBottom:
-              subtitle || hideBody ? "none" : `1px solid ${WICE_COLORS.border}`,
-            textAlign: "center",
-          }}
-        >
-          <h3
-            style={{
-              margin: 0,
-              color: "#FFFFFF",
-              fontSize: titleFontSize,
-              fontWeight: 800,
-              letterSpacing: "0.01em",
-            }}
-          >
-            {title}
-          </h3>
-        </div>
-      ) : null}
-      {subtitle ? (
-        <div
-          style={{
-            padding: "14px 24px",
-            background:
-              "linear-gradient(135deg, rgba(0, 173, 239, 0.14) 0%, rgba(249, 178, 51, 0.16) 100%)",
-            borderBottom: `1px solid ${WICE_COLORS.border}`,
-            textAlign: "left",
-          }}
-        >
-          <p
-            style={{
-              margin: 0,
-              color: WICE_COLORS.primaryDark,
-              fontSize: 14,
-              lineHeight: 1.6,
-              maxWidth: 980,
-              fontWeight: 600,
-            }}
-          >
-            {subtitle}
-          </p>
-        </div>
-      ) : null}
-      {!hideBody ? <div style={{ padding: bodyPadding }}>{children}</div> : null}
-    </section>
-  );
+function SectionCard(props) {
+  return <SharedSectionCard colors={WICE_COLORS} {...props} />;
 }
 
-function FieldLabel({ label, required, loading, hint }) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 12,
-        marginBottom: 8,
-      }}
-    >
-      <label
-        style={{
-          display: "block",
-          color: WICE_COLORS.text,
-          fontSize: 13,
-          fontWeight: 700,
-          letterSpacing: "0.01em",
-        }}
-      >
-        {label}
-        {required ? " *" : ""}
-      </label>
-      {loading ? (
-        <span
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 6,
-            color: WICE_COLORS.primary,
-            fontSize: 11,
-            fontWeight: 700,
-            whiteSpace: "nowrap",
-          }}
-        >
-          <Spinner size={12} />
-          Loading
-        </span>
-      ) : hint ? (
-        <span
-          style={{
-            color: WICE_COLORS.muted,
-            fontSize: 11,
-            fontWeight: 600,
-            whiteSpace: "nowrap",
-          }}
-        >
-          {hint}
-        </span>
-      ) : null}
-    </div>
-  );
+function FieldLabel(props) {
+  return <SharedFieldLabel colors={WICE_COLORS} {...props} />;
 }
 
 function baseInputStyle(hasError = false, options = {}) {
-  const {
-    focused = false,
-    readOnly = false,
-    loading = false,
-    compact = false,
-    multiline = false,
-  } = options;
-  return {
-    width: "100%",
-    padding: compact ? "9px 11px" : multiline ? "12px 14px" : "12px 14px",
-    paddingRight: loading ? 40 : compact ? 11 : 14,
-    border: `1.5px solid ${hasError ? WICE_COLORS.error : focused ? WICE_COLORS.primary : WICE_COLORS.border}`,
-    borderRadius: compact ? 10 : 14,
-    fontSize: compact ? 13 : 14,
-    fontWeight: 500,
-    color: WICE_COLORS.text,
-    background: readOnly
-      ? "linear-gradient(180deg, #F4F8FB 0%, #EEF5FB 100%)"
-      : "#FFFFFF",
-    outline: "none",
-    boxSizing: "border-box",
-    boxShadow: hasError
-      ? "0 0 0 4px rgba(217, 45, 32, 0.08)"
-      : focused
-        ? `0 0 0 4px ${WICE_COLORS.ring}, 0 10px 24px rgba(0, 91, 172, 0.08)`
-        : "0 1px 2px rgba(16, 24, 40, 0.04)",
-    transition:
-      "border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease, background 0.18s ease",
-  };
+  return buildBaseInputStyle(WICE_COLORS, hasError, options);
 }
 
 function buildPreviewTitle(value, label) {
-  const text =
-    value === null || value === undefined
-      ? ""
-      : typeof value === "string"
-        ? value.trim()
-        : String(value);
-  if (!text) {
-    return label ? `${label}: No value entered yet` : "No value entered yet";
-  }
-  return label ? `${label}: ${text}` : text;
+  return sharedBuildPreviewTitle(value, label);
 }
 
-function Spinner({ size = 14, color = WICE_COLORS.primary }) {
+function Spinner(props) {
+  return <SharedSpinner colors={WICE_COLORS} {...props} />;
+}
+
+function FieldControl(props) {
+  return <SharedFieldControl colors={WICE_COLORS} {...props} />;
+}
+
+function SubsectionCard(props) {
+  return <SharedSubsectionCard colors={WICE_COLORS} {...props} />;
+}
+
+function FieldShell(props) {
+  return <SharedFieldShell colors={WICE_COLORS} {...props} />;
+}
+
+function SummaryBox(props) {
   return (
-    <span
-      style={{
-        width: size,
-        height: size,
-        borderRadius: "50%",
-        border: `2px solid rgba(0, 91, 172, 0.18)`,
-        borderTopColor: color,
-        display: "inline-block",
-        animation: "wice-spin 0.8s linear infinite",
-        boxSizing: "border-box",
-      }}
+    <SharedSummaryBox
+      colors={WICE_COLORS}
+      formatTotals={formatCurrencyTotals}
+      {...props}
     />
-  );
-}
-
-function FieldControl({
-  as = "input",
-  value,
-  hasError = false,
-  loading = false,
-  preview,
-  style,
-  children,
-  readOnly = false,
-  compact = false,
-  ...props
-}) {
-  const [focused, setFocused] = useState(false);
-  const Component = as;
-  const multiline = as === "textarea";
-  return (
-    <div style={{ position: "relative" }}>
-      <Component
-        {...props}
-        value={value}
-        readOnly={readOnly}
-        title={buildPreviewTitle(preview ?? value, props["aria-label"] || props.placeholder)}
-        onFocus={(event) => {
-          setFocused(true);
-          props.onFocus?.(event);
-        }}
-        onBlur={(event) => {
-          setFocused(false);
-          props.onBlur?.(event);
-        }}
-        style={{
-          ...baseInputStyle(hasError, {
-            focused,
-            readOnly,
-            loading,
-            compact,
-            multiline,
-          }),
-          ...style,
-        }}
-      >
-        {children}
-      </Component>
-      {loading ? (
-        <span
-          style={{
-            position: "absolute",
-            right: 12,
-            top: multiline ? 12 : "50%",
-            transform: multiline ? "none" : "translateY(-50%)",
-            pointerEvents: "none",
-          }}
-        >
-          <Spinner size={14} />
-        </span>
-      ) : null}
-    </div>
-  );
-}
-
-function SubsectionCard({ title, description, children, columns }) {
-  return (
-    <div
-      style={{
-        border: `1px solid ${WICE_COLORS.border}`,
-        borderRadius: 18,
-        background: "linear-gradient(180deg, #FFFFFF 0%, #F9FCFF 100%)",
-        overflow: "hidden",
-        boxShadow: "0 8px 24px rgba(0, 61, 112, 0.05)",
-      }}
-    >
-      <div
-        style={{
-          padding: "14px 18px",
-          background:
-            "linear-gradient(135deg, rgba(0, 173, 239, 0.12) 0%, rgba(249, 178, 51, 0.12) 100%)",
-          borderBottom: `1px solid ${WICE_COLORS.border}`,
-          textAlign: "left",
-        }}
-      >
-        <div
-          style={{
-            color: WICE_COLORS.primaryDark,
-            fontWeight: 800,
-            fontSize: 15,
-          }}
-        >
-          {title}
-        </div>
-        {description ? (
-          <div
-            style={{
-              marginTop: 4,
-              color: WICE_COLORS.muted,
-              fontSize: 12,
-              lineHeight: 1.5,
-            }}
-          >
-            {description}
-          </div>
-        ) : null}
-      </div>
-      <div
-        style={{
-          padding: 18,
-          display: "grid",
-          gridTemplateColumns: columns || "repeat(auto-fit, minmax(220px, 1fr))",
-          gap: 16,
-        }}
-      >
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function FieldShell({ label, required, error, loading, hint, children }) {
-  return (
-    <div
-      style={{
-        padding: "14px 14px 16px",
-        borderRadius: 16,
-        border: `1px solid ${error ? "rgba(217, 45, 32, 0.26)" : "rgba(0, 91, 172, 0.08)"}`,
-        background: error
-          ? "linear-gradient(180deg, rgba(255, 244, 244, 0.95) 0%, #FFFFFF 100%)"
-          : "linear-gradient(180deg, rgba(244, 248, 251, 0.72) 0%, #FFFFFF 100%)",
-        boxShadow: error
-          ? "0 8px 20px rgba(217, 45, 32, 0.06)"
-          : "0 6px 18px rgba(0, 61, 112, 0.04)",
-      }}
-    >
-      <FieldLabel
-        label={label}
-        required={required}
-        loading={loading}
-        hint={hint}
-      />
-      {children}
-      {error ? (
-        <div style={{ marginTop: 6, color: WICE_COLORS.error, fontSize: 12 }}>
-          {error}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function SummaryBox({ label, localTotals, totalTotals }) {
-  return (
-    <div
-      style={{
-        marginTop: 18,
-        border: `1px solid ${WICE_COLORS.border}`,
-        borderRadius: 12,
-        overflow: "hidden",
-      }}
-    >
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1.8fr 1fr 1fr",
-          background: WICE_COLORS.surfaceAlt,
-          fontWeight: 700,
-          fontSize: 13,
-          color: WICE_COLORS.primary,
-        }}
-      >
-        <div style={{ padding: "10px 14px" }} />
-        <div
-          style={{
-            padding: "10px 14px",
-            borderLeft: `1px solid ${WICE_COLORS.border}`,
-          }}
-        >
-          Local Price
-        </div>
-        <div
-          style={{
-            padding: "10px 14px",
-            borderLeft: `1px solid ${WICE_COLORS.border}`,
-          }}
-        >
-          Total Price
-        </div>
-      </div>
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1.8fr 1fr 1fr",
-          fontSize: 14,
-          color: WICE_COLORS.text,
-        }}
-      >
-        <div style={{ padding: "12px 14px", fontWeight: 700 }}>{label}</div>
-        <div
-          style={{
-            padding: "12px 14px",
-            borderLeft: `1px solid ${WICE_COLORS.border}`,
-          }}
-        >
-          {formatCurrencyTotals(localTotals)}
-        </div>
-        <div
-          style={{
-            padding: "12px 14px",
-            borderLeft: `1px solid ${WICE_COLORS.border}`,
-          }}
-        >
-          {formatCurrencyTotals(totalTotals)}
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -851,45 +502,8 @@ function tableInputStyle(width = 120) {
   };
 }
 
-function ActionButton({
-  children,
-  onClick,
-  variant = "primary",
-  disabled = false,
-  type = "button",
-}) {
-  const palette =
-    variant === "danger"
-      ? { bg: "#FFF1F3", color: WICE_COLORS.error, border: "#FECACA" }
-      : variant === "ghost"
-        ? {
-            bg: "#fff",
-            color: WICE_COLORS.primary,
-            border: WICE_COLORS.border,
-          }
-        : {
-            bg: WICE_COLORS.primary,
-            color: "#fff",
-            border: WICE_COLORS.primary,
-          };
-  return (
-    <button
-      type={type}
-      disabled={disabled}
-      onClick={onClick}
-      style={{
-        padding: "10px 14px",
-        borderRadius: 10,
-        border: `1px solid ${palette.border}`,
-        background: disabled ? "#EAECF0" : palette.bg,
-        color: disabled ? "#98A2B3" : palette.color,
-        fontWeight: 700,
-        cursor: disabled ? "not-allowed" : "pointer",
-      }}
-    >
-      {children}
-    </button>
-  );
+function ActionButton(props) {
+  return <SharedActionButton colors={WICE_COLORS} {...props} />;
 }
 
 export default function SeaExportQuotationBuilder() {
@@ -3059,37 +2673,13 @@ export default function SeaExportQuotationBuilder() {
   );
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: "linear-gradient(180deg, #F8FBFF 0%, #EEF5FB 100%)",
-        padding: "24px 16px 48px",
-      }}
+    <QuotationPageShell
+      colors={WICE_COLORS}
+      title="SEA Export Form"
+      subtitle="Structured commercial, cargo, and charge sections with inline validation and section-level summaries."
+      maxWidth={1500}
     >
-      <style>
-        {`
-          @keyframes wice-spin {
-            to {
-              transform: rotate(360deg);
-            }
-          }
-        `}
-      </style>
-      <div style={{ maxWidth: 1500, margin: "0 auto" }}>
-        <div style={{ marginBottom: 24 }}>
-          <h1
-            style={{
-              margin: 0,
-              color: WICE_COLORS.primary,
-              fontSize: 30,
-              fontWeight: 800,
-            }}
-          >
-            SEA Export Form
-          </h1>
-        </div>
-
-        <datalist id={RR_CUSTOMER_DATALIST_ID}>
+      <datalist id={RR_CUSTOMER_DATALIST_ID}>
           {rrCustomers.map((customer) => (
             <option
               key={customer.cus_id || customer.cus_name}
@@ -4468,8 +4058,7 @@ export default function SeaExportQuotationBuilder() {
                   : "Create Quotation"}
             </ActionButton>
           </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </QuotationPageShell>
   );
 }
