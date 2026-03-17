@@ -446,7 +446,7 @@ function SectionCard({ title, subtitle, children, headerBackground, titleFontSiz
   return (
     <section
       style={{
-        background: "linear-gradient(180deg, #FFFFFF 0%, #FBFDFF 100%)",
+        background: "rgb(238, 245, 251)",
         border: `1px solid ${WICE_COLORS.border}`,
         borderRadius: 20,
         marginBottom,
@@ -458,8 +458,7 @@ function SectionCard({ title, subtitle, children, headerBackground, titleFontSiz
         style={{
           padding: "18px 24px",
           background:
-            headerBackground ||
-            "linear-gradient(135deg, #0C3B6B 0%, #005BAC 55%, #00ADEF 100%)",
+            headerBackground || "#0C3B6B",
           textAlign: "center",
         }}
       >
@@ -479,7 +478,7 @@ function SectionCard({ title, subtitle, children, headerBackground, titleFontSiz
           style={{
             padding: "14px 24px",
             background:
-              "linear-gradient(135deg, rgba(0, 173, 239, 0.14) 0%, rgba(249, 178, 51, 0.16) 100%)",
+              "#F2F7FC",
             borderBottom: `1px solid ${WICE_COLORS.border}`,
           }}
         >
@@ -538,7 +537,7 @@ function baseInputStyle(focused = false, readOnly = false, compact = false, mult
     fontSize: compact ? 13 : 14,
     fontWeight: 500,
     color: WICE_COLORS.text,
-    background: readOnly ? "linear-gradient(180deg, #F4F8FB 0%, #EEF5FB 100%)" : "#FFFFFF",
+    background: readOnly ? "#F4F8FB" : "#FFFFFF",
     outline: "none",
     boxSizing: "border-box",
     boxShadow: focused
@@ -580,7 +579,7 @@ function SubsectionCard({ title, children, columns }) {
       style={{
         border: `1px solid ${WICE_COLORS.border}`,
         borderRadius: 18,
-        background: "linear-gradient(180deg, #FFFFFF 0%, #F9FCFF 100%)",
+        background: "#FFFFFF",
         overflow: "hidden",
         boxShadow: "0 8px 24px rgba(0, 61, 112, 0.05)",
       }}
@@ -589,7 +588,7 @@ function SubsectionCard({ title, children, columns }) {
         style={{
           padding: "14px 18px",
           background:
-            "linear-gradient(135deg, rgba(0, 173, 239, 0.12) 0%, rgba(249, 178, 51, 0.12) 100%)",
+            "#F2F7FC",
           borderBottom: `1px solid ${WICE_COLORS.border}`,
           color: WICE_COLORS.primaryDark,
           fontWeight: 800,
@@ -619,7 +618,7 @@ function FieldShell({ label, hint, children }) {
         padding: "14px 14px 16px",
         borderRadius: 16,
         border: "1px solid rgba(0, 91, 172, 0.08)",
-        background: "linear-gradient(180deg, rgba(244, 248, 251, 0.72) 0%, #FFFFFF 100%)",
+        background: "#FFFFFF",
         boxShadow: "0 6px 18px rgba(0, 61, 112, 0.04)",
       }}
     >
@@ -704,7 +703,7 @@ function TableCard({ title, onAddRow, children, footer }) {
       style={{
         border: `1px solid ${WICE_COLORS.border}`,
         borderRadius: 20,
-        background: "linear-gradient(180deg, #FFFFFF 0%, #FBFDFF 100%)",
+        background: "#FFFFFF",
         overflow: "hidden",
         boxShadow: "0 10px 28px rgba(0, 61, 112, 0.06)",
       }}
@@ -717,7 +716,7 @@ function TableCard({ title, onAddRow, children, footer }) {
           alignItems: "center",
           gap: 16,
           background:
-            "linear-gradient(135deg, rgba(0, 173, 239, 0.14) 0%, rgba(249, 178, 51, 0.16) 100%)",
+            "#F2F7FC",
           borderBottom: `1px solid ${WICE_COLORS.border}`,
         }}
       >
@@ -753,7 +752,7 @@ const tableHeaderCellStyle = {
   padding: "12px 10px",
   textAlign: "left",
   color: "#FFFFFF",
-  background: "linear-gradient(135deg, #0C3B6B 0%, #005BAC 55%, #00ADEF 100%)",
+        background: "#0C3B6B",
   fontSize: 12,
   fontWeight: 700,
   borderBottom: `1px solid ${WICE_COLORS.border}`,
@@ -2250,7 +2249,7 @@ export default function AirExportQuotationPage() {
           ) : null}
 
           <form onSubmit={handleSubmit}>
-            <SectionCard title="Quotation Details" headerBackground="linear-gradient(135deg, #163A5F 0%, #005BAC 100%)" marginBottom={24}>
+            <SectionCard title="Quotation Details" headerBackground="#163A5F" marginBottom={24}>
               <div style={{ display: "grid", gap: 18 }}>
                 <SubsectionCard title="Document Setup">
                   <FieldShell label="Date of Issue"><FieldControl value={header.dateOfIssue} readOnly /></FieldShell>
@@ -2299,7 +2298,7 @@ export default function AirExportQuotationPage() {
               </div>
             </SectionCard>
 
-            <SectionCard title="Cargo Information" headerBackground="linear-gradient(135deg, #0A4A76 0%, #0074C8 100%)" marginBottom={24}>
+            <SectionCard title="Cargo Information" headerBackground="#0A4A76" marginBottom={24}>
               <div style={{ display: "grid", gap: 18 }}>
                 <SubsectionCard title="Cargo Profile">
                   <FieldShell label="Goods Description"><FieldControl as="textarea" rows={3} value={cargoInformation.goodsDescription} onChange={(event) => updateCargo("goodsDescription", event.target.value)} /></FieldShell>
@@ -2345,7 +2344,7 @@ export default function AirExportQuotationPage() {
               </div>
             </SectionCard>
 
-            <SectionCard title="Origin Charge" headerBackground="linear-gradient(135deg, #123B5D 0%, #1C78B7 100%)" marginBottom={24}>
+            <SectionCard title="Origin Charge" headerBackground="#123B5D" marginBottom={24}>
               <div style={{ display: "grid", gap: 18 }}>
                 {renderLocalChargeTable({ title: "Local Charge at Origin", rows: originLocalRows, setter: setOriginLocalRows, remark: originLocalRemark, setRemark: setOriginLocalRemark, summaryLabel: "Total Local Charge at Origin:" })}
                 {renderCustomsTable({ title: "Customs Clearance Charge at Origin", rows: originCustomsRows, setter: setOriginCustomsRows, summaryLabel: "Total Customs Clearance Charge at Origin:" })}
@@ -2354,7 +2353,7 @@ export default function AirExportQuotationPage() {
               </div>
             </SectionCard>
 
-            <SectionCard title="Freight Charge" headerBackground="linear-gradient(135deg, #12496D 0%, #0092D1 100%)" marginBottom={24}>
+            <SectionCard title="Freight Charge" headerBackground="#12496D" marginBottom={24}>
               <div style={{ display: "grid", gap: 18 }}>
                 {renderAirFreightTable()}
                 {renderSurchargeTable()}
@@ -2362,7 +2361,7 @@ export default function AirExportQuotationPage() {
               </div>
             </SectionCard>
 
-            <SectionCard title="Destination Charge" headerBackground="linear-gradient(135deg, #163A5F 0%, #007BC2 100%)" marginBottom={24}>
+            <SectionCard title="Destination Charge" headerBackground="#163A5F" marginBottom={24}>
               <div style={{ display: "grid", gap: 18 }}>
                 {renderLocalChargeTable({ title: "Local Charge at Destination", rows: destinationLocalRows, setter: setDestinationLocalRows, remark: destinationLocalRemark, setRemark: setDestinationLocalRemark, summaryLabel: "Total Local Charge at Destination:" })}
                 {renderCustomsTable({ title: "Customs Clearance Charge at Destination", rows: destinationCustomsRows, setter: setDestinationCustomsRows, summaryLabel: "Total Customs Clearance Charge at Destination:" })}
@@ -2372,7 +2371,7 @@ export default function AirExportQuotationPage() {
               </div>
             </SectionCard>
 
-            <SectionCard title="Footer" headerBackground="linear-gradient(135deg, #15385F 0%, #006DB8 100%)" marginBottom={24}>
+            <SectionCard title="Footer" headerBackground="#15385F" marginBottom={24}>
               <SubsectionCard title="Footer Details" columns="minmax(240px, 0.4fr) minmax(320px, 1fr)">
                 <FieldShell label="Credit Term (Days)">
                   <FieldControl as="select" value={creditTermDays} onChange={(event) => setCreditTermDays(event.target.value)}>
@@ -2385,7 +2384,7 @@ export default function AirExportQuotationPage() {
               </SubsectionCard>
             </SectionCard>
 
-            <SectionCard title="Signature" headerBackground="linear-gradient(135deg, #0B416A 0%, #00A3DD 100%)" marginBottom={24}>
+            <SectionCard title="Signature" headerBackground="#0B416A" marginBottom={24}>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 18 }}>
                 <SubsectionCard title="Proposed By">
                   <FieldShell label="Name"><FieldControl value={signatureProposed.name} onChange={(event) => { proposedTouchedRef.current.name = true; setSignatureProposed((prev) => ({ ...prev, name: event.target.value })); }} /></FieldShell>

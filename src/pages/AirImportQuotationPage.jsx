@@ -1,265 +1,875 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Modal } from "antd";
-import { getToken } from "../auth";
-import { getAirportByCode, getNextQuotationNumber, getProfile } from "../api";
-import airlinesData from "../data/airlines.json";
 import { useNavigate, useParams } from "react-router-dom";
+import { getAirportByCode, getNextQuotationNumber, getProfile } from "../api";
+import { getToken } from "../auth";
+import airlinesData from "../data/airlines.json";
 
-// Wice Logistics color palette and font
 const WICE_COLORS = {
   primary: "#005BAC",
+  primaryDark: "#003B70",
   secondary: "#00ADEF",
   accent: "#F9B233",
   background: "#F4F8FB",
-  border: "#E0E6ED",
-  text: "#222B45",
-  error: "#E53935",
-  success: "#4CAF50"
+  border: "#D8E2EE",
+  ring: "rgba(0, 91, 172, 0.14)",
+  text: "#1F2A37",
+  muted: "#667085",
+  error: "#D92D20",
+  success: "#039855",
 };
-const PROPOSED_COMPANY = "WICE Logistics Public Company Limited";
-const CURRENCIES = [
-  "AED",
-  "AFN",
-  "ALL",
-  "AMD",
-  "ANG",
-  "AOA",
-  "ARS",
-  "AUD",
-  "AWG",
-  "AZN",
-  "BAM",
-  "BBD",
-  "BDT",
-  "BGN",
-  "BHD",
-  "BIF",
-  "BMD",
-  "BND",
-  "BOB",
-  "BRL",
-  "BSD",
-  "BTN",
-  "BWP",
-  "BYN",
-  "BZD",
-  "CAD",
-  "CDF",
-  "CHF",
-  "CLP",
-  "CNY",
-  "COP",
-  "CRC",
-  "CUP",
-  "CVE",
-  "CZK",
-  "DJF",
-  "DKK",
-  "DOP",
-  "DZD",
-  "EGP",
-  "ERN",
-  "ETB",
-  "EUR",
-  "FJD",
-  "FKP",
-  "GBP",
-  "GEL",
-  "GHS",
-  "GIP",
-  "GMD",
-  "GNF",
-  "GTQ",
-  "GYD",
-  "HKD",
-  "HNL",
-  "HRK",
-  "HTG",
-  "HUF",
-  "IDR",
-  "ILS",
-  "INR",
-  "IQD",
-  "IRR",
-  "ISK",
-  "JMD",
-  "JOD",
-  "JPY",
-  "KES",
-  "KGS",
-  "KHR",
-  "KMF",
-  "KPW",
-  "KRW",
-  "KWD",
-  "KYD",
-  "KZT",
-  "LAK",
-  "LBP",
-  "LKR",
-  "LRD",
-  "LSL",
-  "LYD",
-  "MAD",
-  "MDL",
-  "MGA",
-  "MKD",
-  "MMK",
-  "MNT",
-  "MOP",
-  "MRU",
-  "MUR",
-  "MVR",
-  "MWK",
-  "MXN",
-  "MYR",
-  "MZN",
-  "NAD",
-  "NGN",
-  "NIO",
-  "NOK",
-  "NPR",
-  "NZD",
-  "OMR",
-  "PAB",
-  "PEN",
-  "PGK",
-  "PHP",
-  "PKR",
-  "PLN",
-  "PYG",
-  "QAR",
-  "RON",
-  "RSD",
-  "RUB",
-  "RWF",
-  "SAR",
-  "SBD",
-  "SCR",
-  "SDG",
-  "SEK",
-  "SGD",
-  "SHP",
-  "SLE",
-  "SOS",
-  "SRD",
-  "SSP",
-  "STN",
-  "SYP",
-  "SZL",
-  "THB",
-  "TJS",
-  "TMT",
-  "TND",
-  "TOP",
-  "TRY",
-  "TTD",
-  "TWD",
-  "TZS",
-  "UAH",
-  "UGX",
-  "USD",
-  "UYU",
-  "UZS",
-  "VES",
-  "VND",
-  "VUV",
-  "WST",
-  "XAF",
-  "XCD",
-  "XOF",
-  "XPF",
-  "YER",
-  "ZAR",
-  "ZMW",
-  "ZWL",
-];
+
 const FONT_FAMILY = 'Inter, "Segoe UI", Arial, sans-serif';
-const CONTAINER_TYPE_OPTIONS = ["DC", "DG", "HC", "RF", "OT"];
-const UNIT_OPTIONS = ["Per Container", "Per CBM", "Per Shipment", "Per Set"];
-const CHARGE_CODE_DATALIST_ID = "charge-code-options";
+const PROPOSED_COMPANY = "WICE Logistics Public Company Limited";
+const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
+const AIRPORT_DATALIST_ID = "air-import-airport-options";
+const AIRLINE_DATALIST_ID = "air-import-airline-options";
+const CHARGE_CODE_DATALIST_ID = "air-import-charge-code-options";
 const CHARGE_CODE_API_URL =
   "https://masterdata-api.azurewebsites.net/api/chargecodes";
 const CHARGE_CODE_API_KEY = "7mK9pL3xR8wQ2vN6fJ4hT1yB5zC0aE8dG7sU9iO6mP3";
-const AIRPORT_DATALIST_ID = "airport-options";
-const AIRLINE_DATALIST_ID = "airline-options";
+const ATTENTION_TITLE_OPTIONS = ["", "Mr.", "Ms.", "Mrs.", "K."];
+const STATUS_OPTIONS = ["Pending", "Postponed", "Cancelled", "Won", "Lost"];
+const INCOTERM_OPTIONS = [
+  "DDP",
+  "EXW",
+  "FCA",
+  "FAS",
+  "FOB",
+  "CFR",
+  "CIF",
+  "CPT",
+  "CIP",
+  "DAT",
+  "DAP",
+];
+const STACKABLE_OPTIONS = ["", "Yes", "No"];
+const UNIT_OPTIONS = [
+  "Per AWB",
+  "Per HAWB",
+  "Per Kg",
+  "Per Shipment",
+  "Per Truck",
+  "Per Carton",
+  "Per Pallet",
+  "Per Set",
+];
+const CREDIT_TERM_OPTIONS = [0, 7, 15, 30, 45, 60, 90, 120];
+const CURRENCIES = [
+  "AED","AFN","ALL","AMD","ANG","AOA","ARS","AUD","AWG","AZN","BAM","BBD","BDT","BGN","BHD","BIF","BMD","BND","BOB","BRL","BSD","BTN","BWP","BYN","BZD","CAD","CDF","CHF","CLP","CNY","COP","CRC","CUP","CVE","CZK","DJF","DKK","DOP","DZD","EGP","ERN","ETB","EUR","FJD","FKP","GBP","GEL","GHS","GIP","GMD","GNF","GTQ","GYD","HKD","HNL","HRK","HTG","HUF","IDR","ILS","INR","IQD","IRR","ISK","JMD","JOD","JPY","KES","KGS","KHR","KMF","KPW","KRW","KWD","KYD","KZT","LAK","LBP","LKR","LRD","LSL","LYD","MAD","MDL","MGA","MKD","MMK","MNT","MOP","MRU","MUR","MVR","MWK","MXN","MYR","MZN","NAD","NGN","NIO","NOK","NPR","NZD","OMR","PAB","PEN","PGK","PHP","PKR","PLN","PYG","QAR","RON","RSD","RUB","RWF","SAR","SBD","SCR","SDG","SEK","SGD","SHP","SLE","SOS","SRD","SSP","STN","SYP","SZL","THB","TJS","TMT","TND","TOP","TRY","TTD","TWD","TZS","UAH","UGX","USD","UYU","UZS","VES","VND","VUV","WST","XAF","XCD","XOF","XPF","YER","ZAR","ZMW","ZWL",
+];
+const DEFAULT_LOCAL_REMARK = "Remarks: ***Subject to VAT 7%***";
+const DEFAULT_AIR_FREIGHT_REMARK =
+  "Remarks: ***Any cancellation/ amend/ no show is subject to additional charges once booking is made***";
+const DEFAULT_AIR_FREIGHT_SECOND_REMARK =
+  "- Above SSC & FSC is subject to change per Airline's announcement.";
+const DEFAULT_SURCHARGE_REMARK =
+  "Remarks: ***Any cancellation/ amend/ no show is subject to additional charges once booking is made***";
+const DEFAULT_ORIGIN_TRANSPORT_NOTE =
+  "If Any:\n- Chassis Detention\n*** Exclude any customs unspection, inspection for lift on/ off and any additional charges if incurred which will be advised case by case or as per official receipt***";
+const DEFAULT_FOOTER_REMARK =
+  "Remarks:\n- Rate are subject to Customs Fee/ OT, WICE Overtime, Storage Charge and excluding to any irregularity charge which will advise case by case, also subject to other charge as per receipt.\n- Hope the above offer is of interest to you and should you have any inquiry, please feel free to contact us. Look forward to serving you soon.";
 
-// Excel-like column widths for all tables
-const columnWidths = {
-  airFreight: [90, 140, 90, 140, 80, 120, 70, 70, 70, 70, 70, 70, 80, 80, 80, 100, 100, 100, 100],
-  localCharge: [120, 180, 80, 100, 100, 80, 120],
-  customs: [120, 180, 80, 120, 80, 120],
-  transport: [120, 180, 80, 80, 80, 80, 100, 100, 120, 80, 120],
-  others: [120, 180, 80, 120, 80, 120],
+const TRANSPORT_RATE_FIELDS = [
+  { rateField: "wheels4", quantityField: "wheels4Quantity" },
+  { rateField: "wheels6", quantityField: "wheels6Quantity" },
+  { rateField: "wheels10", quantityField: "wheels10Quantity" },
+];
+
+function getCurrentDateString() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function getCurrentTimeString() {
+  const now = new Date();
+  let hours = now.getHours();
+  const minutes = now.getMinutes().toString().padStart(2, "0");
+  const ampm = hours >= 12 ? "pm" : "am";
+  hours = hours % 12;
+  hours = hours || 12;
+  return `${hours.toString().padStart(2, "0")}.${minutes} ${ampm}`;
+}
+
+function normalizeDateInput(value) {
+  if (!value) return "";
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime())
+    ? String(value)
+    : parsed.toISOString().slice(0, 10);
+}
+
+function normalizePositiveNumberInput(value) {
+  const text = String(value ?? "");
+  let normalized = "";
+  let seenDot = false;
+  for (const ch of text) {
+    if (ch >= "0" && ch <= "9") normalized += ch;
+    else if (ch === "." && !seenDot) {
+      normalized += ch;
+      seenDot = true;
+    }
+  }
+  return normalized;
+}
+
+function toNumber(value) {
+  if (value === null || value === undefined || value === "") return 0;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : 0;
+}
+
+function toOptionalNumber(value) {
+  if (value === null || value === undefined || value === "") return undefined;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : undefined;
+}
+
+function formatNumber(value) {
+  if (value === null || value === undefined || value === "") return "";
+  const number = Number(value);
+  if (!Number.isFinite(number)) return "";
+  if (Number.isInteger(number)) return String(number);
+  return number.toFixed(2);
+}
+
+function hasText(value) {
+  if (value === null || value === undefined) return false;
+  return String(value).trim() !== "";
+}
+
+function hasAnyRowValue(row, ignoredKeys = ["total"]) {
+  return Object.entries(row || {}).some(([key, value]) => {
+    if (ignoredKeys.includes(key)) return false;
+    return hasText(value);
+  });
+}
+
+function filterFilledRows(rows, ignoredKeys = ["total"]) {
+  return (rows || []).filter((row) => hasAnyRowValue(row, ignoredKeys));
+}
+
+function buildAttentionDisplayName(header) {
+  const title = String(header?.attentionTitle || "").trim();
+  const surname = String(header?.attentionSurname || "").trim();
+  const name = String(header?.attentionName || "").trim();
+  const nickname = String(header?.attentionNickname || "").trim();
+  const main = [title, surname, name].filter(Boolean).join(" ").trim();
+  const nicknamePart = nickname
+    ? [title, nickname].filter(Boolean).join(" ").trim()
+    : "";
+  if (nicknamePart && main) return `${main} (${nicknamePart})`;
+  return main || nicknamePart;
+}
+
+function normalizeChargeCodeQuery(value) {
+  return String(value || "").trim().toUpperCase();
+}
+
+function normalizeAirportCode(value) {
+  return String(value || "").trim().toUpperCase();
+}
+
+function extractAirportCode(value) {
+  return normalizeAirportCode(String(value || "").split(" - ")[0]);
+}
+
+function formatAirportLabel(code, name) {
+  const cleanedCode = normalizeAirportCode(code);
+  const cleanedName = String(name || "").trim();
+  if (!cleanedCode) return "";
+  return cleanedName ? `${cleanedCode} - (${cleanedName})` : cleanedCode;
+}
+
+function extractAirlineCode(value) {
+  return String(value || "").split("-")[0].trim();
+}
+
+function createEmptyHeader() {
+  return {
+    dateOfIssue: "",
+    timeOfIssue: "",
+    quotationNo: "",
+    subQuotationNo: "",
+    quotationStatus: "Pending",
+    rejectionReason: "",
+    quotationEffective: "",
+    quotationValid: "",
+    incoterm: "",
+    shipmentType: "",
+    inquiryType: "",
+    customerName: "",
+    consignedShipmentBy: "",
+    actualCustomer: "",
+    verticalCustomer: "",
+    verticalConsigned: "",
+    verticalActual: "",
+    attentionTitle: "",
+    attentionName: "",
+    attentionSurname: "",
+    attentionNickname: "",
+    phoneNumber: "",
+    officeNumber: "",
+    ext: "",
+  };
+}
+
+function createEmptyDimensionRow() {
+  return { width: "", length: "", height: "" };
+}
+
+function createEmptyCargoInformation() {
+  return {
+    goodsDescription: "",
+    quantityPallet: "",
+    quantityCarton: "",
+    weightKg: "",
+    temperatureRange: "",
+    hazmatClass: "",
+    unNumber: "",
+    stackable: "",
+    dimensions: [createEmptyDimensionRow()],
+  };
+}
+
+function createEmptyLocalChargeRow() {
+  return {
+    itemChargeCode: "",
+    itemChargeName: "",
+    currency: "THB",
+    minimum: "",
+    overMinimum: "0.00",
+    unit: "",
+    quantity: "",
+    total: "",
+    remark: "",
+  };
+}
+
+function createEmptyCustomsRow() {
+  return {
+    itemChargeCode: "",
+    itemChargeName: "",
+    currency: "THB",
+    chargeRate: "",
+    unit: "",
+    quantity: "",
+    total: "",
+    remark: "",
+  };
+}
+
+function createEmptyTransportRow() {
+  return {
+    itemChargeCode: "",
+    itemChargeName: "",
+    fromCity: "",
+    fromAddress: "",
+    toCity: "",
+    toAddress: "",
+    currency: "THB",
+    wheels4: "",
+    wheels4Quantity: "",
+    wheels6: "",
+    wheels6Quantity: "",
+    wheels10: "",
+    wheels10Quantity: "",
+    unit: "",
+    total: "",
+    remark: "",
+  };
+}
+
+function createEmptyAirFreightRow() {
+  return {
+    originAirportCode: "",
+    originAirportName: "",
+    destinationAirportCode: "",
+    destinationAirportName: "",
+    transit: "",
+    finalDestination: "",
+    currency: "USD",
+    min: "",
+    rateMinus45Kg: "",
+    ratePlus45Kg: "",
+    ratePlus100Kg: "",
+    ratePlus500Kg: "",
+    ratePlus1000Kg: "",
+    airline: "",
+    quantity: "",
+    total: "",
+    inquiryNo: "",
+    remark: "",
+  };
+}
+
+function createEmptySurchargeRow() {
+  return {
+    itemChargeCode: "",
+    itemChargeName: "",
+    currency: "THB",
+    chargeRate: "",
+    unit: "",
+    quantity: "",
+    total: "",
+    remark: "",
+    inquiryNo: "",
+  };
+}
+
+function normalizeDimensionRow(row = {}) {
+  return { ...createEmptyDimensionRow(), ...row };
+}
+
+function normalizeLocalChargeRow(row = {}) {
+  return {
+    ...createEmptyLocalChargeRow(),
+    ...row,
+    itemChargeCode: row.itemChargeCode ?? row.code ?? "",
+    itemChargeName: row.itemChargeName ?? row.name ?? "",
+    remark: row.remark ?? row.remarks ?? "",
+    overMinimum:
+      row.overMinimum === undefined || row.overMinimum === null || row.overMinimum === ""
+        ? "0.00"
+        : String(row.overMinimum),
+  };
+}
+
+function normalizeCustomsRow(row = {}) {
+  return {
+    ...createEmptyCustomsRow(),
+    ...row,
+    itemChargeCode: row.itemChargeCode ?? row.code ?? "",
+    itemChargeName: row.itemChargeName ?? row.name ?? "",
+    remark: row.remark ?? row.remarks ?? "",
+  };
+}
+
+function normalizeTransportRow(row = {}) {
+  return {
+    ...createEmptyTransportRow(),
+    ...row,
+    itemChargeCode: row.itemChargeCode ?? row.code ?? "",
+    itemChargeName: row.itemChargeName ?? row.name ?? "",
+    fromCity: row.fromCity ?? row.originCity ?? "",
+    fromAddress: row.fromAddress ?? row.pickupAddress ?? "",
+    toCity: row.toCity ?? row.destinationCity ?? "",
+    toAddress: row.toAddress ?? row.deliveryAddress ?? "",
+    wheels4Quantity: row.wheels4Quantity ?? row.quantities?.wheels4 ?? "",
+    wheels6Quantity: row.wheels6Quantity ?? row.quantities?.wheels6 ?? "",
+    wheels10Quantity: row.wheels10Quantity ?? row.quantities?.wheels10 ?? "",
+    remark: row.remark ?? row.remarks ?? "",
+  };
+}
+
+function normalizeAirFreightRow(row = {}) {
+  return {
+    ...createEmptyAirFreightRow(),
+    ...row,
+    transit: row.transit ?? row.transfer ?? "",
+    remark: row.remark ?? row.remarks ?? "",
+  };
+}
+
+function normalizeSurchargeRow(row = {}) {
+  return {
+    ...createEmptySurchargeRow(),
+    ...row,
+    itemChargeCode: row.itemChargeCode ?? row.code ?? "",
+    itemChargeName: row.itemChargeName ?? row.name ?? "",
+    remark: row.remark ?? row.remarks ?? "",
+  };
+}
+
+function calculateLocalChargeTotal(row) {
+  if (!hasAnyRowValue(row)) return "";
+  return Math.max(toNumber(row.minimum), toNumber(row.overMinimum) * toNumber(row.quantity));
+}
+
+function calculateCustomsTotal(row) {
+  if (!hasAnyRowValue(row)) return "";
+  return toNumber(row.chargeRate) * toNumber(row.quantity);
+}
+
+function calculateTransportTotal(row) {
+  if (!hasAnyRowValue(row)) return "";
+  return TRANSPORT_RATE_FIELDS.reduce((sum, field) => {
+    return sum + toNumber(row[field.rateField]) * toNumber(row[field.quantityField]);
+  }, 0);
+}
+
+function resolveAirFreightRate(row) {
+  const quantity = toNumber(row.quantity);
+  if (quantity >= 1000) return toNumber(row.ratePlus1000Kg);
+  if (quantity >= 500) return toNumber(row.ratePlus500Kg);
+  if (quantity >= 100) return toNumber(row.ratePlus100Kg);
+  if (quantity >= 45) return toNumber(row.ratePlus45Kg);
+  if (quantity > 0) return toNumber(row.rateMinus45Kg);
+  return 0;
+}
+
+function calculateAirFreightTotal(row) {
+  if (!hasAnyRowValue(row)) return "";
+  return Math.max(toNumber(row.min), resolveAirFreightRate(row) * toNumber(row.quantity));
+}
+
+function calculateSurchargeTotal(row) {
+  if (!hasAnyRowValue(row)) return "";
+  return toNumber(row.chargeRate) * toNumber(row.quantity);
+}
+
+function groupTotalsByCurrency(rows, calculator) {
+  return (rows || []).reduce((totals, row) => {
+    const amount = calculator(row);
+    const currency = String(row?.currency || "").trim() || "N/A";
+    if (amount === "" || !Number.isFinite(Number(amount))) return totals;
+    totals[currency] = (totals[currency] || 0) + Number(amount);
+    return totals;
+  }, {});
+}
+
+function mergeCurrencyTotals(...totalsList) {
+  return totalsList.reduce((merged, totals) => {
+    Object.entries(totals || {}).forEach(([currency, amount]) => {
+      merged[currency] = (merged[currency] || 0) + amount;
+    });
+    return merged;
+  }, {});
+}
+
+function formatCurrencyTotals(totals) {
+  const entries = Object.entries(totals || {}).filter(([, amount]) => amount !== 0);
+  if (!entries.length) return "-";
+  return entries.map(([currency, amount]) => `${currency} ${formatNumber(amount)}`).join(" | ");
+}
+
+function SectionCard({ title, subtitle, children, headerBackground, titleFontSize = 22, marginBottom = 28 }) {
+  return (
+    <section
+      style={{
+        background: "rgb(238, 245, 251)",
+        border: `1px solid ${WICE_COLORS.border}`,
+        borderRadius: 20,
+        marginBottom,
+        boxShadow: "0 18px 40px rgba(0, 61, 112, 0.08)",
+        overflow: "hidden",
+      }}
+    >
+      <div
+        style={{
+          padding: "18px 24px",
+          background:
+            headerBackground || "#0C3B6B",
+          textAlign: "center",
+        }}
+      >
+        <h3
+          style={{
+            margin: 0,
+            color: "#FFFFFF",
+            fontSize: titleFontSize,
+            fontWeight: 800,
+          }}
+        >
+          {title}
+        </h3>
+      </div>
+      {subtitle ? (
+        <div
+          style={{
+            padding: "14px 24px",
+            background:
+              "#F2F7FC",
+            borderBottom: `1px solid ${WICE_COLORS.border}`,
+          }}
+        >
+          <p style={{ margin: 0, color: WICE_COLORS.primaryDark, fontSize: 14, lineHeight: 1.6, fontWeight: 600 }}>
+            {subtitle}
+          </p>
+        </div>
+      ) : null}
+      <div style={{ padding: 24 }}>{children}</div>
+    </section>
+  );
+}
+
+function Spinner({ size = 14, color = WICE_COLORS.primary }) {
+  return (
+    <span
+      style={{
+        width: size,
+        height: size,
+        borderRadius: "50%",
+        border: `2px solid rgba(0, 91, 172, 0.18)`,
+        borderTopColor: color,
+        display: "inline-block",
+        animation: "wice-spin 0.8s linear infinite",
+        boxSizing: "border-box",
+      }}
+    />
+  );
+}
+
+function FieldLabel({ label, hint }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 12,
+        marginBottom: 8,
+      }}
+    >
+      <label style={{ color: WICE_COLORS.text, fontSize: 13, fontWeight: 700, margin: 0 }}>
+        {label}
+      </label>
+      {hint ? <span style={{ color: WICE_COLORS.muted, fontSize: 11, fontWeight: 600 }}>{hint}</span> : null}
+    </div>
+  );
+}
+
+function baseInputStyle(focused = false, readOnly = false, compact = false, multiline = false) {
+  return {
+    width: "100%",
+    padding: compact ? "9px 11px" : multiline ? "12px 14px" : "12px 14px",
+    border: `1.5px solid ${focused ? WICE_COLORS.primary : WICE_COLORS.border}`,
+    borderRadius: compact ? 10 : 14,
+    fontSize: compact ? 13 : 14,
+    fontWeight: 500,
+    color: WICE_COLORS.text,
+    background: readOnly ? "#F4F8FB" : "#FFFFFF",
+    outline: "none",
+    boxSizing: "border-box",
+    boxShadow: focused
+      ? `0 0 0 4px ${WICE_COLORS.ring}, 0 10px 24px rgba(0, 91, 172, 0.08)`
+      : "0 1px 2px rgba(16, 24, 40, 0.04)",
+    transition: "border-color 0.18s ease, box-shadow 0.18s ease",
+  };
+}
+
+function FieldControl({ as = "input", value, style, children, readOnly = false, compact = false, ...props }) {
+  const [focused, setFocused] = useState(false);
+  const Component = as;
+  return (
+    <Component
+      {...props}
+      value={value}
+      readOnly={readOnly}
+      onFocus={(event) => {
+        setFocused(true);
+        props.onFocus?.(event);
+      }}
+      onBlur={(event) => {
+        setFocused(false);
+        props.onBlur?.(event);
+      }}
+      style={{
+        ...baseInputStyle(focused, readOnly, compact, as === "textarea"),
+        ...style,
+      }}
+    >
+      {children}
+    </Component>
+  );
+}
+
+function SubsectionCard({ title, children, columns }) {
+  return (
+    <div
+      style={{
+        border: `1px solid ${WICE_COLORS.border}`,
+        borderRadius: 18,
+        background: "#FFFFFF",
+        overflow: "hidden",
+        boxShadow: "0 8px 24px rgba(0, 61, 112, 0.05)",
+      }}
+    >
+      <div
+        style={{
+          padding: "14px 18px",
+          background:
+            "#F2F7FC",
+          borderBottom: `1px solid ${WICE_COLORS.border}`,
+          color: WICE_COLORS.primaryDark,
+          fontWeight: 800,
+          fontSize: 15,
+        }}
+      >
+        {title}
+      </div>
+      <div
+        style={{
+          padding: 18,
+          display: "grid",
+          gridTemplateColumns: columns || "repeat(auto-fit, minmax(220px, 1fr))",
+          gap: 16,
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function FieldShell({ label, hint, children }) {
+  return (
+    <div
+      style={{
+        padding: "14px 14px 16px",
+        borderRadius: 16,
+        border: "1px solid rgba(0, 91, 172, 0.08)",
+        background: "#FFFFFF",
+        boxShadow: "0 6px 18px rgba(0, 61, 112, 0.04)",
+      }}
+    >
+      <FieldLabel label={label} hint={hint} />
+      {children}
+    </div>
+  );
+}
+
+function ActionButton({ children, onClick, variant = "primary", disabled = false, type = "button" }) {
+  const palette =
+    variant === "danger"
+      ? { bg: "#FFF1F3", color: WICE_COLORS.error, border: "#FECACA" }
+      : variant === "ghost"
+        ? { bg: "#FFFFFF", color: WICE_COLORS.primary, border: WICE_COLORS.border }
+        : { bg: WICE_COLORS.primary, color: "#FFFFFF", border: WICE_COLORS.primary };
+  return (
+    <button
+      type={type}
+      disabled={disabled}
+      onClick={onClick}
+      style={{
+        padding: "10px 14px",
+        borderRadius: 10,
+        border: `1px solid ${palette.border}`,
+        background: disabled ? "#EAECF0" : palette.bg,
+        color: disabled ? "#98A2B3" : palette.color,
+        fontWeight: 700,
+        cursor: disabled ? "not-allowed" : "pointer",
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+function SummaryBox({ label, totals }) {
+  return (
+    <div
+      style={{
+        marginTop: 18,
+        border: `1px solid ${WICE_COLORS.border}`,
+        borderRadius: 12,
+        overflow: "hidden",
+      }}
+    >
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "1.8fr 1fr",
+          background: "#EEF5FB",
+          fontWeight: 700,
+          fontSize: 13,
+          color: WICE_COLORS.primary,
+        }}
+      >
+        <div style={{ padding: "10px 14px" }} />
+        <div style={{ padding: "10px 14px", borderLeft: `1px solid ${WICE_COLORS.border}` }}>
+          Total Price
+        </div>
+      </div>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "1.8fr 1fr",
+          fontSize: 14,
+          color: WICE_COLORS.text,
+        }}
+      >
+        <div style={{ padding: "12px 14px", fontWeight: 700 }}>{label}</div>
+        <div style={{ padding: "12px 14px", borderLeft: `1px solid ${WICE_COLORS.border}` }}>
+          {formatCurrencyTotals(totals)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TableCard({ title, onAddRow, children, footer }) {
+  return (
+    <div
+      style={{
+        border: `1px solid ${WICE_COLORS.border}`,
+        borderRadius: 20,
+        background: "#FFFFFF",
+        overflow: "hidden",
+        boxShadow: "0 10px 28px rgba(0, 61, 112, 0.06)",
+      }}
+    >
+      <div
+        style={{
+          padding: "16px 18px",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 16,
+          background:
+            "#F2F7FC",
+          borderBottom: `1px solid ${WICE_COLORS.border}`,
+        }}
+      >
+        <div style={{ color: WICE_COLORS.primaryDark, fontWeight: 800, fontSize: 16 }}>
+          {title}
+        </div>
+        <ActionButton variant="ghost" onClick={onAddRow}>
+          Add Row
+        </ActionButton>
+      </div>
+      <div style={{ padding: 18 }}>{children}</div>
+      {footer ? <div style={{ padding: "0 18px 18px" }}>{footer}</div> : null}
+    </div>
+  );
+}
+
+function TableWrap({ minWidth = 1000, children }) {
+  return (
+    <div
+      style={{
+        overflowX: "auto",
+        border: `1px solid ${WICE_COLORS.border}`,
+        borderRadius: 16,
+        background: "#FFFFFF",
+      }}
+    >
+      <table style={{ minWidth, width: "100%", borderCollapse: "collapse" }}>{children}</table>
+    </div>
+  );
+}
+
+const tableHeaderCellStyle = {
+  padding: "12px 10px",
+  textAlign: "left",
+  color: "#FFFFFF",
+        background: "#0C3B6B",
+  fontSize: 12,
+  fontWeight: 700,
+  borderBottom: `1px solid ${WICE_COLORS.border}`,
+  whiteSpace: "nowrap",
 };
 
-const defaultHeader = {
-  dateOfIssue: "",
-  timeOfIssue: "",
-  quotationNo: "",
-  subQuotationNo: "",
-  quotationStatus: "Pending",
-  rejectionReason: "",
-  incoterm: "",
-  quotationEffective: "",
-  quotationValid: "",
-  shipmentType: "",
-  customerName: "",
-  verticalCustomer: "",
-  consignedShipmentBy: "",
-  verticalConsigned: "",
-  actualCustomer: "",
-  verticalActual: "",
-  attentionTitle: "",
-  attentionName: "",
-  attentionSurname: "",
-  attentionNickname: "",
-  phoneNumber: "",
-  officeNumber: "",
-  ext: "",
+const tableCellStyle = {
+  padding: 8,
+  borderBottom: `1px solid ${WICE_COLORS.border}`,
+  verticalAlign: "top",
+  background: "#FFFFFF",
 };
 
-const emptyAirFreightRow = {
-  originAirportCode: "",
-  originAirportName: "",
-  destinationAirportCode: "",
-  destinationAirportName: "",
-  transfer: "",
-  placeOfReceive: "",
-  currency: "USD",
-  min: "",
-  rateMinus45Kg: "",
-  ratePlus45Kg: "",
-  ratePlus100Kg: "",
-  ratePlus300Kg: "",
-  ratePlus500Kg: "",
-  ratePlus1000Kg: "",
-  ssc: "",
-  fsc: "",
-  airline: "",
-  frequency: "",
-  effectiveRate: "",
-  validityRate: "",
-  inquiryNo: "",
-};
-const emptyLocalChargeRow = { code: "", name: "", currency: "", minimum: "", overMinimum: "", unit: "", remarks: "" };
-const emptyCustomsRow = { code: "", name: "", currency: "", chargeRate: "", unit: "", remarks: "" };
-const emptyTransportRow = { code: "", name: "", currency: "", wheels4: "", wheels6: "", wheels10: "", trailer20: "", trailer40: "", containerType: "", unit: "", remarks: "" };
-const emptyOthersRow = { code: "", name: "", currency: "", chargeRate: "", unit: "", remarks: "" };
+function CurrencySelect({ value, onChange }) {
+  return (
+    <FieldControl as="select" value={value} onChange={onChange} compact>
+      {CURRENCIES.map((currency) => (
+        <option key={currency} value={currency}>
+          {currency}
+        </option>
+      ))}
+    </FieldControl>
+  );
+}
+
+function UnitSelect({ value, onChange }) {
+  return (
+    <FieldControl as="select" value={value} onChange={onChange} compact>
+      <option value=""></option>
+      {UNIT_OPTIONS.map((option) => (
+        <option key={option} value={option}>
+          {option}
+        </option>
+      ))}
+    </FieldControl>
+  );
+}
+
+function OverMinimumSlider({ value, onChange }) {
+  const numericValue = Number(value || 0);
+  return (
+    <div style={{ minWidth: 56, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+      <input
+        type="range"
+        min="0"
+        max="1"
+        step="0.01"
+        value={Number.isFinite(numericValue) ? numericValue : 0}
+        onChange={onChange}
+        style={{ width: 108, height: 24, writingMode: "vertical-lr", direction: "rtl", accentColor: WICE_COLORS.primary }}
+      />
+      <div style={{ fontSize: 12, fontWeight: 700, color: WICE_COLORS.primaryDark }}>
+        {formatNumber(Number.isFinite(numericValue) ? numericValue : 0)}
+      </div>
+    </div>
+  );
+}
+
+function ReadonlyTotalCell({ value }) {
+  return (
+    <FieldControl value={value === "" ? "" : formatNumber(value)} readOnly compact style={{ textAlign: "right", minWidth: 90 }} />
+  );
+}
 
 export default function AirImportQuotationPage() {
-  const [header, setHeader] = useState(defaultHeader);
-  const [airFreightRows, setAirFreightRows] = useState([{ ...emptyAirFreightRow }]);
-  const [localChargeRows, setLocalChargeRows] = useState([{ ...emptyLocalChargeRow }]);
-  const [customsRows, setCustomsRows] = useState([{ ...emptyCustomsRow }]);
-  const [transportRows, setTransportRows] = useState([{ ...emptyTransportRow }]);
-  const [othersRows, setOthersRows] = useState([{ ...emptyOthersRow }]);
+  const { id } = useParams();
+  const isEdit = Boolean(id);
+  const navigate = useNavigate();
+
+  const [header, setHeader] = useState(createEmptyHeader);
+  const [cargoInformation, setCargoInformation] = useState(createEmptyCargoInformation);
+  const [originLocalRows, setOriginLocalRows] = useState([createEmptyLocalChargeRow()]);
+  const [originLocalRemark, setOriginLocalRemark] = useState(DEFAULT_LOCAL_REMARK);
+  const [originCustomsRows, setOriginCustomsRows] = useState([createEmptyCustomsRow()]);
+  const [originTransportRows, setOriginTransportRows] = useState([createEmptyTransportRow()]);
+  const [originTransportNotes, setOriginTransportNotes] = useState(DEFAULT_ORIGIN_TRANSPORT_NOTE);
+  const [originFhlFwbAmount, setOriginFhlFwbAmount] = useState("400");
+  const [airFreightRows, setAirFreightRows] = useState([createEmptyAirFreightRow()]);
+  const [airFreightSurchargeRows, setAirFreightSurchargeRows] = useState([createEmptySurchargeRow()]);
+  const [destinationLocalRows, setDestinationLocalRows] = useState([createEmptyLocalChargeRow()]);
+  const [destinationLocalRemark, setDestinationLocalRemark] = useState(DEFAULT_LOCAL_REMARK);
+  const [destinationCustomsRows, setDestinationCustomsRows] = useState([createEmptyCustomsRow()]);
+  const [destinationTransportRows, setDestinationTransportRows] = useState([createEmptyTransportRow()]);
+  const [destinationTransportNotes, setDestinationTransportNotes] = useState("");
+  const [destinationFhlFwbAmount, setDestinationFhlFwbAmount] = useState("400");
   const [creditTermDays, setCreditTermDays] = useState(30);
-  const [fhlFwbAmount, setFhlFwbAmount] = useState("");
-  const [airFreightAdditionalRemark, setAirFreightAdditionalRemark] = useState("");
-  const [signatureProposed, setSignatureProposed] = useState({ name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
-  const [signatureApproved, setSignatureApproved] = useState({ name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
+  const [footerRemark, setFooterRemark] = useState(DEFAULT_FOOTER_REMARK);
+  const [signatureProposed, setSignatureProposed] = useState({
+    name: "",
+    company: "",
+    phoneNo: "",
+    officeNo: "",
+    ext: "",
+  });
+  const [signatureApproved, setSignatureApproved] = useState({
+    name: "",
+    company: "",
+    phoneNo: "",
+    officeNo: "",
+    ext: "",
+  });
   const [isSales, setIsSales] = useState(false);
+  const [airportOptions, setAirportOptions] = useState([]);
+  const [airlineOptions, setAirlineOptions] = useState([]);
+  const [chargeCodeOptions, setChargeCodeOptions] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  const airportCacheRef = useRef(new Map());
+  const airportInflightRef = useRef(new Map());
+  const airportQueryRef = useRef("");
+  const airportOptionsCacheRef = useRef(new Map());
+  const airportOptionsInflightRef = useRef(new Map());
+  const chargeCodeQueryRef = useRef("");
+  const chargeCodeCacheRef = useRef(new Map());
+  const chargeCodeInflightRef = useRef(new Map());
   const proposedTouchedRef = useRef({
     name: false,
     company: false,
@@ -274,459 +884,78 @@ export default function AirImportQuotationPage() {
     officeNo: false,
     ext: false,
   });
-  const airportCacheRef = useRef(new Map());
-  const airportInflightRef = useRef(new Map());
-  const [airportOptions, setAirportOptions] = useState([]);
-  const [airlineOptions, setAirlineOptions] = useState([]);
-  const airportQueryRef = useRef("");
-  const airportOptionsCacheRef = useRef(new Map());
-  const airportOptionsInflightRef = useRef(new Map());
-  const [chargeCodeOptions, setChargeCodeOptions] = useState([]);
-  const chargeCodeQueryRef = useRef("");
-  const chargeCodeCacheRef = useRef(new Map());
-  const chargeCodeInflightRef = useRef(new Map());
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-  const { id } = useParams();
-  const isEdit = Boolean(id);
-  const navigate = useNavigate();
+
+  const updateHeader = (field, value) => setHeader((prev) => ({ ...prev, [field]: value }));
+  const updateCargo = (field, value) => setCargoInformation((prev) => ({ ...prev, [field]: value }));
+  const updateDimensionRow = (index, field, value) =>
+    setCargoInformation((prev) => ({
+      ...prev,
+      dimensions: prev.dimensions.map((row, rowIndex) =>
+        rowIndex === index ? { ...row, [field]: value } : row,
+      ),
+    }));
+  const addDimensionRow = () =>
+    setCargoInformation((prev) => ({
+      ...prev,
+      dimensions: [...prev.dimensions, createEmptyDimensionRow()],
+    }));
+  const removeDimensionRow = (index) =>
+    setCargoInformation((prev) => ({
+      ...prev,
+      dimensions:
+        prev.dimensions.length === 1
+          ? prev.dimensions
+          : prev.dimensions.filter((_, rowIndex) => rowIndex !== index),
+    }));
+  const addRow = (setter, createRow) => setter((prev) => [...prev, createRow()]);
+  const removeRow = (setter, index) =>
+    setter((prev) => (prev.length === 1 ? prev : prev.filter((_, rowIndex) => rowIndex !== index)));
+  const updateRowField = (setter, rowIndex, field, value) =>
+    setter((prev) => prev.map((row, index) => (index === rowIndex ? { ...row, [field]: value } : row)));
 
   useEffect(() => {
     let cancelled = false;
-    const loadRole = async () => {
+    const bootstrap = async () => {
       try {
         const token = getToken();
-        if (!token) return;
-        const profile = await getProfile(token);
+        let profile = null;
+        if (token) {
+          try {
+            profile = await getProfile(token);
+          } catch {
+            profile = null;
+          }
+        }
         if (cancelled) return;
         setIsSales(["Sales", "Marketing"].includes(profile?.userRole));
-      } catch {
-        // ignore role fetch failures
-      }
-    };
-    loadRole();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  function normalizeDateInput(value) {
-    if (!value) return "";
-    const d = new Date(value);
-    return Number.isNaN(d.getTime()) ? String(value) : d.toISOString().slice(0, 10);
-  }
-
-  function buildAttentionDisplayName(hdr) {
-    const title = (hdr?.attentionTitle || "").trim();
-    const surname = (hdr?.attentionSurname || "").trim();
-    const name = (hdr?.attentionName || "").trim();
-    const nickname = (hdr?.attentionNickname || "").trim();
-    const main = [title, surname, name].filter(Boolean).join(" ").trim();
-    const nicknamePart = nickname ? [title, nickname].filter(Boolean).join(" ").trim() : "";
-    if (nicknamePart && main) return `${main} (${nicknamePart})`;
-    return main || nicknamePart;
-  }
-
-  function normalizePositiveNumberInput(value) {
-    const strVal = String(value ?? "");
-    let normalized = "";
-    let seenDot = false;
-    for (const ch of strVal) {
-      if (ch >= "0" && ch <= "9") {
-        normalized += ch;
-      } else if (ch === "." && !seenDot) {
-        normalized += ch;
-        seenDot = true;
-      }
-    }
-    return normalized;
-  }
-
-  function normalizeAirportCode(value) {
-    return String(value || "").trim().toUpperCase();
-  }
-
-  function extractAirportCode(value) {
-    const raw = String(value || "");
-    const base = raw.split(" - ")[0];
-    return normalizeAirportCode(base);
-  }
-
-  function formatAirportLabel(code, name) {
-    const cleaned = normalizeAirportCode(code);
-    if (!cleaned) return "";
-    const cleanedName = String(name || "").trim();
-    return cleanedName ? `${cleaned} - (${cleanedName})` : cleaned;
-  }
-
-  function normalizeAirportQuery(value) {
-    return extractAirportCode(value);
-  }
-
-  function filterAirportList(list, query) {
-    const normalized = normalizeAirportCode(query);
-    if (!normalized) return [];
-    return list.filter((item) =>
-      normalizeAirportCode(item?.iatacode).startsWith(normalized),
-    );
-  }
-
-  async function loadAirportOptions(value) {
-    const query = normalizeAirportQuery(value);
-    airportQueryRef.current = query;
-    if (!query || query.length < 2) {
-      setAirportOptions([]);
-      return [];
-    }
-    if (airportOptionsCacheRef.current.has(query)) {
-      const cached = airportOptionsCacheRef.current.get(query);
-      setAirportOptions(cached);
-      return cached;
-    }
-    if (airportOptionsInflightRef.current.has(query)) {
-      const inflight = airportOptionsInflightRef.current.get(query);
-      const list = await inflight;
-      if (airportQueryRef.current === query) {
-        setAirportOptions(list);
-      }
-      return list;
-    }
-    const request = (async () => {
-      try {
-        const data = await getAirportByCode(query);
-        const list = Array.isArray(data) ? data : [];
-        return filterAirportList(list, query);
-      } catch {
-        return [];
-      } finally {
-        airportOptionsInflightRef.current.delete(query);
-      }
-    })();
-    airportOptionsInflightRef.current.set(query, request);
-    const filtered = await request;
-    airportOptionsCacheRef.current.set(query, filtered);
-    if (airportQueryRef.current === query) {
-      setAirportOptions(filtered);
-    }
-    return filtered;
-  }
-
-  function findAirportByCode(code, options = airportOptions) {
-    const normalized = normalizeAirportCode(code);
-    if (!normalized) return null;
-    return (
-      options.find(
-        (item) => normalizeAirportCode(item?.iatacode) === normalized,
-      ) || null
-    );
-  }
-
-  async function resolveAirport(code) {
-    const trimmed = normalizeAirportCode(code);
-    if (!trimmed) return null;
-    if (airportCacheRef.current.has(trimmed)) {
-      return airportCacheRef.current.get(trimmed);
-    }
-    if (airportInflightRef.current.has(trimmed)) {
-      return airportInflightRef.current.get(trimmed);
-    }
-    const request = (async () => {
-      try {
-        const data = await getAirportByCode(trimmed);
-        const list = Array.isArray(data) ? data : [];
-        const match =
-          list.find(
-            (item) => normalizeAirportCode(item?.iatacode) === trimmed,
-          ) || list[0];
-        if (!match) return null;
-        const result = {
-          code: normalizeAirportCode(match?.iatacode || trimmed),
-          name: String(match?.name || "").trim(),
-        };
-        airportCacheRef.current.set(trimmed, result);
-        return result;
-      } catch {
-        return null;
-      } finally {
-        airportInflightRef.current.delete(trimmed);
-      }
-    })();
-    airportInflightRef.current.set(trimmed, request);
-    return request;
-  }
-
-  async function handleAirportCodeInput(rowIndex, field, value) {
-    const code = extractAirportCode(value);
-    const nameField =
-      field === "originAirportCode"
-        ? "originAirportName"
-        : "destinationAirportName";
-    if (!code) {
-      setAirportOptions([]);
-      setAirFreightRows((rows) =>
-        rows.map((row, idx) =>
-          idx === rowIndex ? { ...row, [nameField]: "" } : row,
-        ),
-      );
-      return;
-    }
-    void loadAirportOptions(code);
-    if (code.length < 3) return;
-    let match = findAirportByCode(code);
-    if (!match) {
-      const list = await loadAirportOptions(code);
-      match = findAirportByCode(code, list);
-    }
-    const airport = match
-      ? {
-          code: normalizeAirportCode(match?.iatacode || code),
-          name: String(match?.name || "").trim(),
-        }
-      : await resolveAirport(code);
-    if (!airport) return;
-    setAirFreightRows((rows) =>
-      rows.map((row, idx) =>
-        idx === rowIndex
-          ? {
-              ...row,
-              [field]: airport.code || code,
-              [nameField]: airport.name || "",
+        if (!isEdit) {
+          let quotationNo = "";
+          if (token) {
+            try {
+              const result = await getNextQuotationNumber(token, "AirImport");
+              quotationNo = result?.quotationNo || "";
+            } catch {
+              quotationNo = "";
             }
-          : row,
-      ),
-    );
-  }
-
-  async function handleFinalDestinationInput(rowIndex, field, value) {
-    const code = extractAirportCode(value);
-    if (!code) return;
-    void loadAirportOptions(code);
-    if (code.length < 3) return;
-    let match = findAirportByCode(code);
-    if (!match) {
-      const list = await loadAirportOptions(code);
-      match = findAirportByCode(code, list);
-    }
-    const airport = match
-      ? {
-          code: normalizeAirportCode(match?.iatacode || code),
-          name: String(match?.name || "").trim(),
-        }
-      : await resolveAirport(code);
-    if (!airport) return;
-    const label = formatAirportLabel(airport.code || code, airport.name);
-    setAirFreightRows((rows) =>
-      rows.map((row, idx) =>
-        idx === rowIndex ? { ...row, [field]: label } : row,
-      ),
-    );
-  }
-
-  const formatAirlineOptionLabel = (airline) => {
-    const code = String(airline?.id || "").trim();
-    const name = String(airline?.name || "").trim();
-    if (!code && !name) return "";
-    if (!name) return code;
-    return `${code} - ${name}`;
-  };
-
-  const formatAirlineValue = (airline) => {
-    const code = String(airline?.id || "").trim();
-    const name = String(airline?.name || "").trim();
-    if (!code && !name) return "";
-    if (!name) return code;
-    return `${code} - (${name})`;
-  };
-
-  const extractAirlineCode = (value) => {
-    const raw = String(value || "");
-    return raw.split("-")[0].trim();
-  };
-
-  const findAirlineByCode = (code) => {
-    const normalized = extractAirlineCode(code).toLowerCase();
-    if (!normalized) return null;
-    return (
-      (airlinesData || []).find(
-        (item) => String(item?.id || "").toLowerCase() === normalized,
-      ) || null
-    );
-  };
-
-  const applyAirlineSelection = (value) => {
-    const match = findAirlineByCode(value);
-    return match ? formatAirlineValue(match) : value;
-  };
-
-  const handleAirlineInput = (value) => {
-    const codePart = extractAirlineCode(value);
-    if (codePart.length < 1) {
-      setAirlineOptions([]);
-      return;
-    }
-    const lower = codePart.toLowerCase();
-    const matches = (airlinesData || [])
-      .filter((item) => String(item?.id || "").toLowerCase().startsWith(lower))
-      .slice(0, 50)
-      .map((item) => {
-        const label = formatAirlineOptionLabel(item);
-        return {
-          value: label,
-          label,
-        };
-      })
-      .filter((item) => item.value);
-    setAirlineOptions(matches);
-  };
-
-  function updateRowField(setter, rowIndex, field, value) {
-    setter((rows) =>
-      rows.map((row, idx) =>
-        idx === rowIndex ? { ...row, [field]: value } : row,
-      ),
-    );
-  }
-
-  function normalizeChargeCodeQuery(value) {
-    return String(value || "").trim().toUpperCase();
-  }
-
-  function filterChargeCodeList(list, query) {
-    const normalized = normalizeChargeCodeQuery(query);
-    if (!normalized) return [];
-    return list.filter((item) =>
-      String(item?.itemCode || "")
-        .toUpperCase()
-        .startsWith(normalized),
-    );
-  }
-
-  async function loadChargeCodeOptions(value) {
-    const query = normalizeChargeCodeQuery(value);
-    chargeCodeQueryRef.current = query;
-    if (!query || query.length < 2) {
-      setChargeCodeOptions([]);
-      return [];
-    }
-    if (chargeCodeCacheRef.current.has(query)) {
-      const cached = chargeCodeCacheRef.current.get(query);
-      setChargeCodeOptions(cached);
-      return cached;
-    }
-    if (chargeCodeInflightRef.current.has(query)) {
-      const inflight = chargeCodeInflightRef.current.get(query);
-      const list = await inflight;
-      if (chargeCodeQueryRef.current === query) {
-        setChargeCodeOptions(list);
-      }
-      return list;
-    }
-    const request = (async () => {
-      try {
-        const res = await fetch(
-          `${CHARGE_CODE_API_URL}/${encodeURIComponent(query)}`,
-          {
-            headers: { "X-Api-Key": CHARGE_CODE_API_KEY },
-          },
-        );
-        if (!res.ok) return [];
-        const data = await res.json();
-        const list = Array.isArray(data) ? data : [];
-        return filterChargeCodeList(list, query);
-      } catch {
-        return [];
-      } finally {
-        chargeCodeInflightRef.current.delete(query);
-      }
-    })();
-    chargeCodeInflightRef.current.set(query, request);
-    const filtered = await request;
-    chargeCodeCacheRef.current.set(query, filtered);
-    if (chargeCodeQueryRef.current === query) {
-      setChargeCodeOptions(filtered);
-    }
-    return filtered;
-  }
-
-  function findChargeCodeByCode(code, options = chargeCodeOptions) {
-    const normalized = normalizeChargeCodeQuery(code);
-    if (!normalized) return null;
-    return (
-      options.find(
-        (item) =>
-          String(item?.itemCode || "").toUpperCase() === normalized,
-      ) || null
-    );
-  }
-
-  function handleChargeCodeInputChange(
-    setter,
-    rowIndex,
-    codeField,
-    nameField,
-    value,
-  ) {
-    const normalized = normalizeChargeCodeQuery(value);
-    updateRowField(setter, rowIndex, codeField, normalized);
-    void loadChargeCodeOptions(normalized);
-    const match = findChargeCodeByCode(normalized);
-    if (match?.itemDescription) {
-      updateRowField(setter, rowIndex, nameField, match.itemDescription);
-    }
-  }
-
-  async function handleChargeCodeBlur(
-    setter,
-    rowIndex,
-    codeField,
-    nameField,
-    value,
-  ) {
-    const normalized = normalizeChargeCodeQuery(value);
-    if (!normalized) return;
-    let match = findChargeCodeByCode(normalized);
-    if (!match) {
-      const list = await loadChargeCodeOptions(normalized);
-      match = findChargeCodeByCode(normalized, list);
-    }
-    if (!match) return;
-    updateRowField(setter, rowIndex, codeField, match.itemCode || normalized);
-    if (match.itemDescription) {
-      updateRowField(setter, rowIndex, nameField, match.itemDescription);
-    }
-  }
-
-  useEffect(() => {
-    const now = new Date();
-    const dateOfIssue = now.toISOString().slice(0, 10);
-    const timeOfIssue = now.toISOString().slice(11, 16);
-    setHeader((h) => ({
-      ...h,
-      dateOfIssue: h.dateOfIssue || dateOfIssue,
-      timeOfIssue: h.timeOfIssue || timeOfIssue,
-    }));
-
-    if (isEdit) return;
-
-    const fetchQuotationNo = async () => {
-      if (header.quotationNo) return;
-      try {
-        const token = getToken();
-        const result = await getNextQuotationNumber(token, "AirImport");
-        if (result?.quotationNo) {
-          setHeader((h) => ({
-            ...h,
-            quotationNo: h.quotationNo || result.quotationNo,
-            subQuotationNo: h.subQuotationNo || result.quotationNo,
+          }
+          if (cancelled) return;
+          setHeader((prev) => ({
+            ...prev,
+            dateOfIssue: prev.dateOfIssue || getCurrentDateString(),
+            timeOfIssue: prev.timeOfIssue || getCurrentTimeString(),
+            quotationNo: prev.quotationNo || quotationNo,
+            subQuotationNo: prev.subQuotationNo || quotationNo,
+            quotationStatus: prev.quotationStatus || "Pending",
           }));
         }
       } catch {
-        // fallback: keep empty if API fails; backend will generate on submit
+        // ignore bootstrap failures
       }
     };
-    fetchQuotationNo();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    bootstrap();
+    return () => {
+      cancelled = true;
+    };
   }, [isEdit]);
 
   useEffect(() => {
@@ -737,42 +966,131 @@ export default function AirImportQuotationPage() {
       setError("");
       try {
         const token = getToken();
-        const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
-        const res = await fetch(`${API_URL}/api/quotations/air-import/${id}/preview`, {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        });
-        if (!res.ok) throw new Error("Failed to load quotation");
-        const data = await res.json();
+        const response = await fetch(
+          `${API_URL}/api/quotations/air-import/${id}/preview`,
+          { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+        );
+        if (!response.ok) throw new Error("Failed to load quotation");
+        const data = await response.json();
         if (cancelled) return;
-        const hdr = data.header || {};
-        setHeader((h) => ({
-          ...h,
-          ...hdr,
-          dateOfIssue: normalizeDateInput(hdr.dateOfIssue || h.dateOfIssue),
-          quotationEffective: normalizeDateInput(hdr.quotationEffective || h.quotationEffective),
-          quotationValid: normalizeDateInput(hdr.quotationValid || h.quotationValid),
-          quotationNo: hdr.quotationNo || h.quotationNo,
-          quotationStatus: hdr.quotationStatus || h.quotationStatus,
-          rejectionReason: hdr.rejectionReason || "",
+
+        const nextHeader = data.header || {};
+        setHeader((prev) => ({
+          ...prev,
+          ...nextHeader,
+          dateOfIssue: normalizeDateInput(nextHeader.dateOfIssue || prev.dateOfIssue),
+          quotationEffective: normalizeDateInput(nextHeader.quotationEffective || prev.quotationEffective),
+          quotationValid: normalizeDateInput(nextHeader.quotationValid || prev.quotationValid),
+          quotationNo: nextHeader.quotationNo || prev.quotationNo,
+          subQuotationNo: nextHeader.subQuotationNo || prev.subQuotationNo,
+          quotationStatus: nextHeader.quotationStatus || prev.quotationStatus,
+          rejectionReason: nextHeader.rejectionReason || "",
+          inquiryType: nextHeader.inquiryType || "",
         }));
-        const rows = data.airFreightCharge?.rows || [];
-        const mappedRows = rows.map((row) => ({
-          ...row,
-          ratePlus300Kg: row.ratePlus300Kg ?? "",
-          frequency: row.frequency ?? "",
-          effectiveRate: normalizeDateInput(row.effectiveRate),
-          validityRate: normalizeDateInput(row.validityRate),
-        }));
-        setAirFreightRows(mappedRows.length ? mappedRows : [{ ...emptyAirFreightRow }]);
-        setLocalChargeRows(data.localCharge?.rows?.length ? data.localCharge.rows : [{ ...emptyLocalChargeRow }]);
-        setCustomsRows(data.customsClearance?.rows?.length ? data.customsClearance.rows : [{ ...emptyCustomsRow }]);
-        setTransportRows(data.transportCharge?.rows?.length ? data.transportCharge.rows : [{ ...emptyTransportRow }]);
-        setOthersRows(data.othersCharge?.rows?.length ? data.othersCharge.rows : [{ ...emptyOthersRow }]);
+
+        const cargo = data.cargoInformation || {};
+        setCargoInformation({
+          ...createEmptyCargoInformation(),
+          ...cargo,
+          dimensions:
+            cargo.dimensions?.length > 0
+              ? cargo.dimensions.map(normalizeDimensionRow)
+              : [createEmptyDimensionRow()],
+        });
+
+        const originCharge = data.originCharge || {};
+        setOriginLocalRows(
+          originCharge.localChargeAtOrigin?.rows?.length
+            ? originCharge.localChargeAtOrigin.rows.map(normalizeLocalChargeRow)
+            : data.localCharge?.rows?.length
+              ? data.localCharge.rows.map(normalizeLocalChargeRow)
+              : [createEmptyLocalChargeRow()],
+        );
+        setOriginLocalRemark(
+          originCharge.localChargeAtOrigin?.remarksText ||
+            data.localCharge?.remarksText ||
+            DEFAULT_LOCAL_REMARK,
+        );
+        setOriginCustomsRows(
+          originCharge.customsClearanceChargeAtOrigin?.rows?.length
+            ? originCharge.customsClearanceChargeAtOrigin.rows.map(normalizeCustomsRow)
+            : data.customsClearance?.rows?.length
+              ? data.customsClearance.rows.map(normalizeCustomsRow)
+              : [createEmptyCustomsRow()],
+        );
+        setOriginTransportRows(
+          originCharge.domesticTransportChargeAtOrigin?.rows?.length
+            ? originCharge.domesticTransportChargeAtOrigin.rows.map(normalizeTransportRow)
+            : data.transportCharge?.rows?.length
+              ? data.transportCharge.rows.map(normalizeTransportRow)
+              : [createEmptyTransportRow()],
+        );
+        setOriginTransportNotes(
+          originCharge.domesticTransportChargeAtOrigin?.notesText ||
+            data.transportCharge?.notesText ||
+            data.transportCharge?.notes ||
+            DEFAULT_ORIGIN_TRANSPORT_NOTE,
+        );
+        setOriginFhlFwbAmount(
+          String(
+            originCharge.domesticTransportChargeAtOrigin?.rateSubjectToFhlFwb?.amount ??
+              data.airFreightCharge?.remarks?.fhlFwbAmount ??
+              400,
+          ),
+        );
+
+        const freightCharge = data.freightCharge || {};
+        setAirFreightRows(
+          freightCharge.airFreightCharge?.rows?.length
+            ? freightCharge.airFreightCharge.rows.map(normalizeAirFreightRow)
+            : data.airFreightCharge?.rows?.length
+              ? data.airFreightCharge.rows.map(normalizeAirFreightRow)
+              : [createEmptyAirFreightRow()],
+        );
+        setAirFreightSurchargeRows(
+          freightCharge.airFreightSurcharge?.rows?.length
+            ? freightCharge.airFreightSurcharge.rows.map(normalizeSurchargeRow)
+            : data.othersCharge?.rows?.length
+              ? data.othersCharge.rows.map(normalizeSurchargeRow)
+              : [createEmptySurchargeRow()],
+        );
+
+        const destinationCharge = data.destinationCharge || {};
+        setDestinationLocalRows(
+          destinationCharge.localChargeAtDestination?.rows?.length
+            ? destinationCharge.localChargeAtDestination.rows.map(normalizeLocalChargeRow)
+            : [createEmptyLocalChargeRow()],
+        );
+        setDestinationLocalRemark(
+          destinationCharge.localChargeAtDestination?.remarksText || DEFAULT_LOCAL_REMARK,
+        );
+        setDestinationCustomsRows(
+          destinationCharge.customsClearanceChargeAtDestination?.rows?.length
+            ? destinationCharge.customsClearanceChargeAtDestination.rows.map(normalizeCustomsRow)
+            : [createEmptyCustomsRow()],
+        );
+        setDestinationTransportRows(
+          destinationCharge.domesticTransportChargeAtDestination?.rows?.length
+            ? destinationCharge.domesticTransportChargeAtDestination.rows.map(normalizeTransportRow)
+            : [createEmptyTransportRow()],
+        );
+        setDestinationTransportNotes(
+          destinationCharge.domesticTransportChargeAtDestination?.notesText || "",
+        );
+        setDestinationFhlFwbAmount(
+          String(
+            destinationCharge.domesticTransportChargeAtDestination?.rateSubjectToFhlFwb?.amount ?? 400,
+          ),
+        );
+
         setCreditTermDays(data.creditTermDays ?? 30);
-        setFhlFwbAmount(data.airFreightCharge?.remarks?.fhlFwbAmount ?? "");
-        setAirFreightAdditionalRemark(data.airFreightCharge?.remarks?.additionalRemark || "");
-        setSignatureProposed(data.signatureProposed || { name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
-        setSignatureApproved(data.signatureApproved || { name: "", company: "", phoneNo: "", officeNo: "", ext: "" });
+        setFooterRemark(data.footerRemark || data.footerRemarksText || DEFAULT_FOOTER_REMARK);
+        setSignatureProposed(
+          data.signatureProposed || { name: "", company: "", phoneNo: "", officeNo: "", ext: "" },
+        );
+        setSignatureApproved(
+          data.signatureApproved || { name: "", company: "", phoneNo: "", officeNo: "", ext: "" },
+        );
       } catch (err) {
         setError(err.message || "Failed to load quotation");
       } finally {
@@ -786,18 +1104,6 @@ export default function AirImportQuotationPage() {
   }, [id, isEdit]);
 
   useEffect(() => {
-    const nextEffective = header.quotationEffective || "";
-    const nextValid = header.quotationValid || "";
-    setAirFreightRows((rows) =>
-      rows.map((row) => ({
-        ...row,
-        effectiveRate: nextEffective,
-        validityRate: nextValid,
-      })),
-    );
-  }, [header.quotationEffective, header.quotationValid]);
-
-  useEffect(() => {
     let cancelled = false;
     const fillProposedBy = async () => {
       try {
@@ -807,21 +1113,13 @@ export default function AirImportQuotationPage() {
         const needsPhone = !touched.phoneNo && !signatureProposed.phoneNo?.trim();
         const needsOffice = !touched.officeNo && !signatureProposed.officeNo?.trim();
         const needsExt = !touched.ext && !signatureProposed.ext?.trim();
-
-        if (!needsCompany && !needsName && !needsPhone && !needsOffice && !needsExt) {
-          return;
-        }
-
+        if (!needsCompany && !needsName && !needsPhone && !needsOffice && !needsExt) return;
         let profile = null;
         if (needsName || needsPhone || needsOffice || needsExt) {
           const token = getToken();
-          if (token) {
-            profile = await getProfile(token);
-          }
+          if (token) profile = await getProfile(token);
         }
-
         if (cancelled) return;
-
         setSignatureProposed((prev) => {
           const next = { ...prev };
           let changed = false;
@@ -849,7 +1147,7 @@ export default function AirImportQuotationPage() {
           return changed ? next : prev;
         });
       } catch {
-        // ignore profile fetch failures
+        // ignore
       }
     };
     fillProposedBy();
@@ -868,13 +1166,11 @@ export default function AirImportQuotationPage() {
     if (approvedTouchedRef.current.name) return;
     const nextName = buildAttentionDisplayName(header);
     if (!nextName) return;
-    setSignatureApproved((prev) =>
-      prev.name === nextName ? prev : { ...prev, name: nextName },
-    );
+    setSignatureApproved((prev) => (prev.name === nextName ? prev : { ...prev, name: nextName }));
   }, [
     header.attentionTitle,
-    header.attentionSurname,
     header.attentionName,
+    header.attentionSurname,
     header.attentionNickname,
   ]);
 
@@ -886,172 +1182,515 @@ export default function AirImportQuotationPage() {
     setSignatureApproved((prev) => {
       const next = { ...prev };
       let changed = false;
-      if (
-        !approvedTouchedRef.current.company &&
-        String(nextCompany).trim() &&
-        prev.company !== nextCompany
-      ) {
+      if (!approvedTouchedRef.current.company && nextCompany && prev.company !== nextCompany) {
         next.company = nextCompany;
         changed = true;
       }
-      if (
-        !approvedTouchedRef.current.phoneNo &&
-        String(nextPhone).trim() &&
-        prev.phoneNo !== nextPhone
-      ) {
+      if (!approvedTouchedRef.current.phoneNo && nextPhone && prev.phoneNo !== nextPhone) {
         next.phoneNo = nextPhone;
         changed = true;
       }
-      if (
-        !approvedTouchedRef.current.officeNo &&
-        String(nextOffice).trim() &&
-        prev.officeNo !== nextOffice
-      ) {
+      if (!approvedTouchedRef.current.officeNo && nextOffice && prev.officeNo !== nextOffice) {
         next.officeNo = nextOffice;
         changed = true;
       }
-      if (
-        !approvedTouchedRef.current.ext &&
-        String(nextExt).trim() &&
-        prev.ext !== nextExt
-      ) {
+      if (!approvedTouchedRef.current.ext && nextExt && prev.ext !== nextExt) {
         next.ext = nextExt;
         changed = true;
       }
       return changed ? next : prev;
     });
-  }, [
-    header.phoneNumber,
-    header.officeNumber,
-    header.ext,
-    header.consignedShipmentBy,
-  ]);
+  }, [header.phoneNumber, header.officeNumber, header.ext, header.consignedShipmentBy]);
 
-  // Add/Remove/Update row handlers
-  const addRow = (rows, setRows, emptyRow) => setRows([...rows, { ...emptyRow }]);
-  const removeRow = (rows, setRows, idx) => setRows(rows.length > 1 ? rows.filter((_, i) => i !== idx) : rows);
-  const updateRow = (rows, setRows, idx, field, value) => setRows(rows.map((row, i) => i === idx ? { ...row, [field]: value } : row));
-
-  function parseNumber(val) {
-    if (val === null || val === undefined || val === "") return undefined;
-    const n = Number(val);
-    return isNaN(n) ? undefined : n;
+  async function loadAirportOptions(value) {
+    const query = extractAirportCode(value);
+    airportQueryRef.current = query;
+    if (!query || query.length < 2) {
+      setAirportOptions([]);
+      return [];
+    }
+    if (airportOptionsCacheRef.current.has(query)) {
+      const cached = airportOptionsCacheRef.current.get(query);
+      setAirportOptions(cached);
+      return cached;
+    }
+    if (airportOptionsInflightRef.current.has(query)) {
+      const inflight = airportOptionsInflightRef.current.get(query);
+      const list = await inflight;
+      if (airportQueryRef.current === query) setAirportOptions(list);
+      return list;
+    }
+    const request = (async () => {
+      try {
+        const data = await getAirportByCode(query);
+        const list = Array.isArray(data) ? data : [];
+        return list.filter((item) => normalizeAirportCode(item?.iatacode).startsWith(query));
+      } catch {
+        return [];
+      } finally {
+        airportOptionsInflightRef.current.delete(query);
+      }
+    })();
+    airportOptionsInflightRef.current.set(query, request);
+    const list = await request;
+    airportOptionsCacheRef.current.set(query, list);
+    if (airportQueryRef.current === query) setAirportOptions(list);
+    return list;
   }
 
-  async function handleSubmit(e) {
-    e.preventDefault();
+  function findAirportByCode(code, options = airportOptions) {
+    const normalized = normalizeAirportCode(code);
+    if (!normalized) return null;
+    return options.find((item) => normalizeAirportCode(item?.iatacode) === normalized) || null;
+  }
+
+  async function resolveAirport(code) {
+    const normalized = normalizeAirportCode(code);
+    if (!normalized) return null;
+    if (airportCacheRef.current.has(normalized)) return airportCacheRef.current.get(normalized);
+    if (airportInflightRef.current.has(normalized)) return airportInflightRef.current.get(normalized);
+    const request = (async () => {
+      try {
+        const data = await getAirportByCode(normalized);
+        const list = Array.isArray(data) ? data : [];
+        const match =
+          list.find((item) => normalizeAirportCode(item?.iatacode) === normalized) || list[0];
+        if (!match) return null;
+        const resolved = {
+          code: normalizeAirportCode(match?.iatacode || normalized),
+          name: String(match?.name || "").trim(),
+        };
+        airportCacheRef.current.set(normalized, resolved);
+        return resolved;
+      } catch {
+        return null;
+      } finally {
+        airportInflightRef.current.delete(normalized);
+      }
+    })();
+    airportInflightRef.current.set(normalized, request);
+    return request;
+  }
+
+  async function handleAirportCodeInput(rowIndex, field, rawValue) {
+    const code = extractAirportCode(rawValue);
+    const nameField = field === "originAirportCode" ? "originAirportName" : "destinationAirportName";
+    if (!code) {
+      updateRowField(setAirFreightRows, rowIndex, nameField, "");
+      return;
+    }
+    void loadAirportOptions(code);
+    if (code.length < 3) return;
+    let match = findAirportByCode(code);
+    if (!match) {
+      const list = await loadAirportOptions(code);
+      match = findAirportByCode(code, list);
+    }
+    const airport = match
+      ? { code: normalizeAirportCode(match?.iatacode || code), name: String(match?.name || "").trim() }
+      : await resolveAirport(code);
+    if (!airport) return;
+    setAirFreightRows((prev) =>
+      prev.map((row, index) =>
+        index === rowIndex ? { ...row, [field]: airport.code || code, [nameField]: airport.name || "" } : row,
+      ),
+    );
+  }
+
+  async function handleFinalDestinationInput(rowIndex, value) {
+    const code = extractAirportCode(value);
+    if (!code || code.length < 3) return;
+    let match = findAirportByCode(code);
+    if (!match) {
+      const list = await loadAirportOptions(code);
+      match = findAirportByCode(code, list);
+    }
+    const airport = match
+      ? { code: normalizeAirportCode(match?.iatacode || code), name: String(match?.name || "").trim() }
+      : await resolveAirport(code);
+    if (!airport) return;
+    updateRowField(setAirFreightRows, rowIndex, "finalDestination", formatAirportLabel(airport.code || code, airport.name));
+  }
+
+  async function loadChargeCodeOptions(value) {
+    const query = normalizeChargeCodeQuery(value);
+    chargeCodeQueryRef.current = query;
+    if (!query || query.length < 2) {
+      setChargeCodeOptions([]);
+      return [];
+    }
+    if (chargeCodeCacheRef.current.has(query)) {
+      const cached = chargeCodeCacheRef.current.get(query);
+      setChargeCodeOptions(cached);
+      return cached;
+    }
+    if (chargeCodeInflightRef.current.has(query)) {
+      const inflight = chargeCodeInflightRef.current.get(query);
+      const list = await inflight;
+      if (chargeCodeQueryRef.current === query) setChargeCodeOptions(list);
+      return list;
+    }
+    const request = (async () => {
+      try {
+        const response = await fetch(`${CHARGE_CODE_API_URL}/${encodeURIComponent(query)}`, {
+          headers: { "X-Api-Key": CHARGE_CODE_API_KEY },
+        });
+        if (!response.ok) return [];
+        const data = await response.json();
+        return Array.isArray(data) ? data : [];
+      } catch {
+        return [];
+      } finally {
+        chargeCodeInflightRef.current.delete(query);
+      }
+    })();
+    chargeCodeInflightRef.current.set(query, request);
+    const list = await request;
+    chargeCodeCacheRef.current.set(query, list);
+    if (chargeCodeQueryRef.current === query) setChargeCodeOptions(list);
+    return list;
+  }
+
+  function findChargeCodeByCode(code, options = chargeCodeOptions) {
+    const normalized = normalizeChargeCodeQuery(code);
+    if (!normalized) return null;
+    return options.find((item) => String(item?.itemCode || "").toUpperCase() === normalized) || null;
+  }
+
+  function handleChargeCodeInputChange(setter, rowIndex, codeField, nameField, value) {
+    const normalized = normalizeChargeCodeQuery(value);
+    updateRowField(setter, rowIndex, codeField, normalized);
+    void loadChargeCodeOptions(normalized);
+    const match = findChargeCodeByCode(normalized);
+    if (match?.itemDescription) updateRowField(setter, rowIndex, nameField, match.itemDescription);
+  }
+
+  async function handleChargeCodeBlur(setter, rowIndex, codeField, nameField, value) {
+    const normalized = normalizeChargeCodeQuery(value);
+    if (!normalized) return;
+    let match = findChargeCodeByCode(normalized);
+    if (!match) {
+      const list = await loadChargeCodeOptions(normalized);
+      match = findChargeCodeByCode(normalized, list);
+    }
+    if (!match) return;
+    updateRowField(setter, rowIndex, codeField, match.itemCode || normalized);
+    if (match.itemDescription) updateRowField(setter, rowIndex, nameField, match.itemDescription);
+  }
+
+  function handleAirlineInput(value) {
+    const codePart = extractAirlineCode(value);
+    if (codePart.length < 1) {
+      setAirlineOptions([]);
+      return;
+    }
+    const lower = codePart.toLowerCase();
+    const matches = (airlinesData || [])
+      .filter((item) => String(item?.id || "").toLowerCase().startsWith(lower))
+      .slice(0, 50)
+      .map((item) => {
+        const code = String(item?.id || "").trim();
+        const name = String(item?.name || "").trim();
+        const label = name ? `${code} - ${name}` : code;
+        return { value: label, label };
+      })
+      .filter((item) => item.value);
+    setAirlineOptions(matches);
+  }
+
+  function applyAirlineSelection(value) {
+    const normalized = extractAirlineCode(value).toLowerCase();
+    const match = (airlinesData || []).find((item) => String(item?.id || "").toLowerCase() === normalized) || null;
+    if (!match) return value;
+    const code = String(match.id || "").trim();
+    const name = String(match.name || "").trim();
+    return name ? `${code} - (${name})` : code;
+  }
+
+  function buildLegacyLocalRows(rows) {
+    return filterFilledRows(rows).map((row) => ({
+      code: row.itemChargeCode,
+      name: row.itemChargeName,
+      currency: row.currency,
+      minimum: toOptionalNumber(row.minimum),
+      overMinimum: toOptionalNumber(row.overMinimum),
+      unit: row.unit,
+      remarks: row.remark,
+    }));
+  }
+
+  function buildLegacyCustomsRows(rows) {
+    return filterFilledRows(rows).map((row) => ({
+      code: row.itemChargeCode,
+      name: row.itemChargeName,
+      currency: row.currency,
+      chargeRate: toOptionalNumber(row.chargeRate),
+      unit: row.unit,
+      remarks: row.remark,
+    }));
+  }
+
+  function buildLegacyTransportRows(rows) {
+    return filterFilledRows(rows).map((row) => ({
+      code: row.itemChargeCode,
+      name: row.itemChargeName,
+      currency: row.currency,
+      wheels4: toOptionalNumber(row.wheels4),
+      wheels4Quantity: toOptionalNumber(row.wheels4Quantity),
+      wheels6: toOptionalNumber(row.wheels6),
+      wheels6Quantity: toOptionalNumber(row.wheels6Quantity),
+      wheels10: toOptionalNumber(row.wheels10),
+      wheels10Quantity: toOptionalNumber(row.wheels10Quantity),
+      unit: row.unit,
+      remarks: row.remark,
+      fromCity: row.fromCity,
+      fromAddress: row.fromAddress,
+      toCity: row.toCity,
+      toAddress: row.toAddress,
+      quantities: {
+        wheels4: toOptionalNumber(row.wheels4Quantity),
+        wheels6: toOptionalNumber(row.wheels6Quantity),
+        wheels10: toOptionalNumber(row.wheels10Quantity),
+      },
+    }));
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
     setLoading(true);
     setError("");
     setSuccess("");
     const token = getToken();
 
-    // No required fields, so just send as-is (convert empty string to undefined for numbers)
-    const airFreightRowsNum = airFreightRows.map(row => ({
-      ...row,
-      min: row.min === "" ? undefined : Number(row.min),
-      rateMinus45Kg: row.rateMinus45Kg === "" ? undefined : Number(row.rateMinus45Kg),
-      ratePlus45Kg: row.ratePlus45Kg === "" ? undefined : Number(row.ratePlus45Kg),
-      ratePlus100Kg: row.ratePlus100Kg === "" ? undefined : Number(row.ratePlus100Kg),
-      ratePlus300Kg: row.ratePlus300Kg === "" ? undefined : Number(row.ratePlus300Kg),
-      ratePlus500Kg: row.ratePlus500Kg === "" ? undefined : Number(row.ratePlus500Kg),
-      ratePlus1000Kg: row.ratePlus1000Kg === "" ? undefined : Number(row.ratePlus1000Kg),
-      ssc: row.ssc === "" ? undefined : row.ssc,
-      fsc: row.fsc === "" ? undefined : row.fsc,
-      effectiveRate: row.effectiveRate || undefined,
-      validityRate: row.validityRate || undefined,
-    }));
-    const localChargeRowsNum = localChargeRows.map(row => ({
-      ...row,
-      minimum: row.minimum === "" ? undefined : Number(row.minimum),
-      overMinimum: row.overMinimum === "" ? undefined : Number(row.overMinimum),
-    }));
-    const customsRowsNum = customsRows.map(row => ({
-      ...row,
-      chargeRate: row.chargeRate === "" ? undefined : Number(row.chargeRate),
-    }));
-    const transportRowsNum = transportRows.map(row => ({
-      ...row,
-      wheels4: row.wheels4 === "" ? undefined : Number(row.wheels4),
-      wheels6: row.wheels6 === "" ? undefined : Number(row.wheels6),
-      wheels10: row.wheels10 === "" ? undefined : Number(row.wheels10),
-      trailer20: row.trailer20 === "" ? undefined : Number(row.trailer20),
-      trailer40: row.trailer40 === "" ? undefined : Number(row.trailer40),
-    }));
-    const othersRowsNum = othersRows.map(row => ({
-      ...row,
-      chargeRate: row.chargeRate === "" ? undefined : Number(row.chargeRate),
-    }));
     const headerForSubmit = isEdit
-      ? {
-          ...header,
-          quotationStatus: "Pending",
-          rejectionReason: "",
-        }
+      ? { ...header, quotationStatus: "Pending", rejectionReason: "" }
       : header;
+
+    const normalizedCargoInformation = {
+      goodsDescription: cargoInformation.goodsDescription,
+      quantityPallet: toOptionalNumber(cargoInformation.quantityPallet),
+      quantityCarton: toOptionalNumber(cargoInformation.quantityCarton),
+      weightKg: toOptionalNumber(cargoInformation.weightKg),
+      temperatureRange: cargoInformation.temperatureRange,
+      hazmatClass: cargoInformation.hazmatClass,
+      unNumber: cargoInformation.unNumber,
+      stackable: cargoInformation.stackable,
+      dimensions: filterFilledRows(cargoInformation.dimensions, []).map((row) => ({
+        width: toOptionalNumber(row.width),
+        length: toOptionalNumber(row.length),
+        height: toOptionalNumber(row.height),
+      })),
+    };
+
+    const mapLocalRows = (rows) =>
+      filterFilledRows(rows).map((row) => ({
+        itemChargeCode: row.itemChargeCode,
+        itemChargeName: row.itemChargeName,
+        code: row.itemChargeCode,
+        name: row.itemChargeName,
+        currency: row.currency,
+        minimum: toOptionalNumber(row.minimum),
+        overMinimum: toOptionalNumber(row.overMinimum),
+        unit: row.unit,
+        quantity: toOptionalNumber(row.quantity),
+        total: calculateLocalChargeTotal(row),
+        remark: row.remark,
+        remarks: row.remark,
+      }));
+
+    const mapCustomsRows = (rows) =>
+      filterFilledRows(rows).map((row) => ({
+        itemChargeCode: row.itemChargeCode,
+        itemChargeName: row.itemChargeName,
+        code: row.itemChargeCode,
+        name: row.itemChargeName,
+        currency: row.currency,
+        chargeRate: toOptionalNumber(row.chargeRate),
+        unit: row.unit,
+        quantity: toOptionalNumber(row.quantity),
+        total: calculateCustomsTotal(row),
+        remark: row.remark,
+        remarks: row.remark,
+      }));
+
+    const mapTransportRows = (rows) =>
+      filterFilledRows(rows).map((row) => ({
+        itemChargeCode: row.itemChargeCode,
+        itemChargeName: row.itemChargeName,
+        code: row.itemChargeCode,
+        name: row.itemChargeName,
+        fromCity: row.fromCity,
+        fromAddress: row.fromAddress,
+        toCity: row.toCity,
+        toAddress: row.toAddress,
+        currency: row.currency,
+        wheels4: toOptionalNumber(row.wheels4),
+        wheels4Quantity: toOptionalNumber(row.wheels4Quantity),
+        wheels6: toOptionalNumber(row.wheels6),
+        wheels6Quantity: toOptionalNumber(row.wheels6Quantity),
+        wheels10: toOptionalNumber(row.wheels10),
+        wheels10Quantity: toOptionalNumber(row.wheels10Quantity),
+        unit: row.unit,
+        total: calculateTransportTotal(row),
+        remark: row.remark,
+        remarks: row.remark,
+        quantities: {
+          wheels4: toOptionalNumber(row.wheels4Quantity),
+          wheels6: toOptionalNumber(row.wheels6Quantity),
+          wheels10: toOptionalNumber(row.wheels10Quantity),
+        },
+      }));
+
+    const normalizedAirFreightRows = filterFilledRows(airFreightRows).map((row) => ({
+      originAirportCode: row.originAirportCode,
+      originAirportName: row.originAirportName,
+      destinationAirportCode: row.destinationAirportCode,
+      destinationAirportName: row.destinationAirportName,
+      transit: row.transit,
+      transfer: row.transit,
+      finalDestination: row.finalDestination,
+      currency: row.currency,
+      min: toOptionalNumber(row.min),
+      rateMinus45Kg: toOptionalNumber(row.rateMinus45Kg),
+      ratePlus45Kg: toOptionalNumber(row.ratePlus45Kg),
+      ratePlus100Kg: toOptionalNumber(row.ratePlus100Kg),
+      ratePlus500Kg: toOptionalNumber(row.ratePlus500Kg),
+      ratePlus1000Kg: toOptionalNumber(row.ratePlus1000Kg),
+      airline: row.airline,
+      quantity: toOptionalNumber(row.quantity),
+      total: calculateAirFreightTotal(row),
+      inquiryNo: row.inquiryNo,
+      remark: row.remark,
+      remarks: row.remark,
+    }));
+
+    const normalizedSurchargeRows = filterFilledRows(airFreightSurchargeRows).map((row) => ({
+      itemChargeCode: row.itemChargeCode,
+      itemChargeName: row.itemChargeName,
+      code: row.itemChargeCode,
+      name: row.itemChargeName,
+      currency: row.currency,
+      chargeRate: toOptionalNumber(row.chargeRate),
+      unit: row.unit,
+      quantity: toOptionalNumber(row.quantity),
+      total: calculateSurchargeTotal(row),
+      remark: row.remark,
+      remarks: row.remark,
+      inquiryNo: row.inquiryNo,
+    }));
+
+    const originLocalPayload = mapLocalRows(originLocalRows);
+    const originCustomsPayload = mapCustomsRows(originCustomsRows);
+    const originTransportPayload = mapTransportRows(originTransportRows);
+    const destinationLocalPayload = mapLocalRows(destinationLocalRows);
+    const destinationCustomsPayload = mapCustomsRows(destinationCustomsRows);
+    const destinationTransportPayload = mapTransportRows(destinationTransportRows);
+
     const payload = {
       type: "AirImport",
       header: headerForSubmit,
-      airFreightCharge: {
-        rows: airFreightRowsNum,
-        remarks: {
-          cancellationRemarkText: "***Any cancellation/ amend/ no show is subject to additional charges once booking is made***",
-          sscFscRemarkText: "- Above SSC & FSC is subject to change per Airline's announcement.",
-          fhlFwbCurrency: "THB",
-          fhlFwbAmount: fhlFwbAmount === "" ? undefined : Number(fhlFwbAmount),
-          fhlFwbPerText: "per HAWB.",
-          additionalRemark: airFreightAdditionalRemark === "" ? undefined : airFreightAdditionalRemark,
-        }
+      cargoInformation: normalizedCargoInformation,
+      originCharge: {
+        localChargeAtOrigin: { rows: originLocalPayload, remarksText: originLocalRemark },
+        customsClearanceChargeAtOrigin: { rows: originCustomsPayload },
+        domesticTransportChargeAtOrigin: {
+          rows: originTransportPayload,
+          notesText: originTransportNotes,
+          rateSubjectToFhlFwb: { currency: "THB", amount: toOptionalNumber(originFhlFwbAmount) ?? 400, perText: "per HAWB." },
+        },
       },
-      localCharge: { rows: localChargeRowsNum },
-      customsClearance: { rows: customsRowsNum },
-      transportCharge: { rows: transportRowsNum },
-      othersCharge: { rows: othersRowsNum },
-      creditTermDays: creditTermDays === "" ? undefined : Number(creditTermDays),
+      freightCharge: {
+        airFreightCharge: {
+          rows: normalizedAirFreightRows,
+          remarks: {
+            cancellationRemarkText: DEFAULT_AIR_FREIGHT_REMARK,
+            sscFscRemarkText: DEFAULT_AIR_FREIGHT_SECOND_REMARK,
+          },
+        },
+        airFreightSurcharge: {
+          rows: normalizedSurchargeRows,
+          remarksText: DEFAULT_SURCHARGE_REMARK,
+        },
+      },
+      destinationCharge: {
+        localChargeAtDestination: { rows: destinationLocalPayload, remarksText: destinationLocalRemark },
+        customsClearanceChargeAtDestination: { rows: destinationCustomsPayload },
+        domesticTransportChargeAtDestination: {
+          rows: destinationTransportPayload,
+          notesText: destinationTransportNotes,
+          rateSubjectToFhlFwb: { currency: "THB", amount: toOptionalNumber(destinationFhlFwbAmount) ?? 400, perText: "per HAWB." },
+        },
+      },
+      airFreightCharge: {
+        rows: normalizedAirFreightRows,
+        remarks: {
+          cancellationRemarkText: DEFAULT_AIR_FREIGHT_REMARK,
+          sscFscRemarkText: DEFAULT_AIR_FREIGHT_SECOND_REMARK,
+          fhlFwbCurrency: "THB",
+          fhlFwbAmount: toOptionalNumber(originFhlFwbAmount) ?? 400,
+          fhlFwbPerText: "per HAWB.",
+        },
+      },
+      localCharge: { rows: buildLegacyLocalRows(originLocalRows), remarksText: originLocalRemark },
+      customsClearance: { rows: buildLegacyCustomsRows(originCustomsRows) },
+      transportCharge: { rows: buildLegacyTransportRows(originTransportRows), notesText: originTransportNotes },
+      othersCharge: {
+        rows: normalizedSurchargeRows.map((row) => ({
+          code: row.itemChargeCode,
+          name: row.itemChargeName,
+          currency: row.currency,
+          chargeRate: row.chargeRate,
+          unit: row.unit,
+          remarks: row.remark,
+          inquiryNo: row.inquiryNo,
+        })),
+      },
+      creditTermDays: toOptionalNumber(creditTermDays) ?? 30,
+      footerRemark,
+      footerRemarksText: footerRemark,
       signatureProposed,
       signatureApproved,
     };
 
     try {
-      // Decode JWT to get user id
-      let owner = undefined;
-      let userTeam = undefined;
+      let owner;
+      let userTeam;
       if (token) {
         try {
-          const base64Url = token.split('.')[1];
-          const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-          const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
-            return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-          }).join(''));
-          const payloadObj = JSON.parse(jsonPayload);
-          owner = payloadObj.id || payloadObj._id || payloadObj.userId || payloadObj.sub;
-        } catch (e) {
-          // fallback: owner remains undefined
+          const base64Url = token.split(".")[1];
+          const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+          const jsonPayload = decodeURIComponent(
+            atob(base64).split("").map((char) => `%${(`00${char.charCodeAt(0).toString(16)}`).slice(-2)}`).join(""),
+          );
+          const parsed = JSON.parse(jsonPayload);
+          owner = parsed.id || parsed._id || parsed.userId || parsed.sub;
+        } catch {
+          owner = undefined;
         }
         try {
           const profile = await getProfile(token);
           userTeam = profile?.userTeam;
-        } catch (e) {
-          // fallback: userTeam remains undefined
+        } catch {
+          userTeam = undefined;
         }
       }
-      const payloadWithOwner = {
-        ...payload,
-        ...(owner ? { owner } : {}),
-        ...(userTeam ? { userTeam } : {}),
-      };
-      const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
-      const endpoint = isEdit
-        ? `${API_URL}/api/quotations/air-import/${id}`
-        : `${API_URL}/api/air-import-quotations`;
-      const res = await fetch(endpoint, {
-        method: isEdit ? "PUT" : "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { "Authorization": `Bearer ${token}` } : {})
+
+      const response = await fetch(
+        isEdit ? `${API_URL}/api/quotations/air-import/${id}` : `${API_URL}/api/air-import-quotations`,
+        {
+          method: isEdit ? "PUT" : "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({
+            ...payload,
+            ...(owner ? { owner } : {}),
+            ...(userTeam ? { userTeam } : {}),
+          }),
         },
-        body: JSON.stringify(payloadWithOwner)
-      });
-      if (!res.ok) throw new Error("Failed to save quotation");
+      );
+      if (!response.ok) throw new Error("Failed to save quotation");
       setSuccess(isEdit ? "Air Import Quotation updated successfully!" : "Air Import Quotation saved successfully!");
       Modal.success({
         title: isEdit ? "Quotation Updated" : "Quotation Created",
@@ -1059,28 +1698,13 @@ export default function AirImportQuotationPage() {
           ? "Air Import Quotation updated and submitted for approval."
           : "Air Import Quotation saved successfully!",
         okText: "Ok",
-        cancelText: "Close",
         className: "custom-success-modal",
         onOk: () => {
           setSuccess("");
-          if (isEdit) {
-            navigate("/quotations");
-          } else {
-            window.location.reload();
-          }
+          if (isEdit) navigate("/quotations");
+          else window.location.reload();
         },
-        onCancel: () => setSuccess(""),
       });
-      // Add custom style for Modal ok button
-      const modalStyle = document.createElement("style");
-      modalStyle.innerHTML = `
-    .custom-success-modal .ant-btn-primary {
-      background: #005BAC !important;
-      color: #fff !important;
-      border-color: #005BAC !important;
-    }
-    `;
-      document.head.appendChild(modalStyle);
     } catch (err) {
       setError(err.message || "Failed to save quotation");
     } finally {
@@ -1088,60 +1712,517 @@ export default function AirImportQuotationPage() {
     }
   }
 
+  function renderLocalChargeTable({ title, rows, setter, remark, setRemark, summaryLabel }) {
+    const totals = groupTotalsByCurrency(rows, calculateLocalChargeTotal);
+    return (
+      <TableCard
+        title={title}
+        onAddRow={() => addRow(setter, createEmptyLocalChargeRow)}
+        footer={
+          <>
+            <FieldShell label="Bottom Remark">
+              <FieldControl as="textarea" rows={2} value={remark} onChange={(event) => setRemark(event.target.value)} />
+            </FieldShell>
+            <SummaryBox label={summaryLabel} totals={totals} />
+          </>
+        }
+      >
+        <TableWrap minWidth={1180}>
+          <thead>
+            <tr>
+              <th style={tableHeaderCellStyle}>Item Charge</th>
+              <th style={tableHeaderCellStyle}>Item Charge Name</th>
+              <th style={tableHeaderCellStyle}>Currency</th>
+              <th style={tableHeaderCellStyle}>Minimum</th>
+              <th style={tableHeaderCellStyle}>Over Minimum</th>
+              <th style={tableHeaderCellStyle}>Unit</th>
+              <th style={tableHeaderCellStyle}>Quantity</th>
+              <th style={tableHeaderCellStyle}>Total</th>
+              <th style={tableHeaderCellStyle}>Remark</th>
+              <th style={tableHeaderCellStyle}>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, index) => (
+              <tr key={`${title}-${index}`}>
+                <td style={tableCellStyle}>
+                  <FieldControl
+                    compact
+                    list={CHARGE_CODE_DATALIST_ID}
+                    value={row.itemChargeCode}
+                    onChange={(event) =>
+                      handleChargeCodeInputChange(setter, index, "itemChargeCode", "itemChargeName", event.target.value)
+                    }
+                    onBlur={(event) =>
+                      handleChargeCodeBlur(setter, index, "itemChargeCode", "itemChargeName", event.target.value)
+                    }
+                  />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.itemChargeName} onChange={(event) => updateRowField(setter, index, "itemChargeName", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <CurrencySelect value={row.currency} onChange={(event) => updateRowField(setter, index, "currency", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.minimum} onChange={(event) => updateRowField(setter, index, "minimum", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
+                </td>
+                <td style={tableCellStyle}>
+                  <OverMinimumSlider value={row.overMinimum} onChange={(event) => updateRowField(setter, index, "overMinimum", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <UnitSelect value={row.unit} onChange={(event) => updateRowField(setter, index, "unit", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.quantity} onChange={(event) => updateRowField(setter, index, "quantity", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
+                </td>
+                <td style={tableCellStyle}>
+                  <ReadonlyTotalCell value={calculateLocalChargeTotal(row)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.remark} onChange={(event) => updateRowField(setter, index, "remark", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <ActionButton variant="danger" disabled={rows.length === 1} onClick={() => removeRow(setter, index)}>
+                    Remove
+                  </ActionButton>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </TableWrap>
+      </TableCard>
+    );
+  }
+
+  function renderCustomsTable({ title, rows, setter, summaryLabel }) {
+    const totals = groupTotalsByCurrency(rows, calculateCustomsTotal);
+    return (
+      <TableCard
+        title={title}
+        onAddRow={() => addRow(setter, createEmptyCustomsRow)}
+        footer={<SummaryBox label={summaryLabel} totals={totals} />}
+      >
+        <TableWrap minWidth={1060}>
+          <thead>
+            <tr>
+              <th style={tableHeaderCellStyle}>Item Charge</th>
+              <th style={tableHeaderCellStyle}>Item Charge Name</th>
+              <th style={tableHeaderCellStyle}>Currency</th>
+              <th style={tableHeaderCellStyle}>Charge Rate</th>
+              <th style={tableHeaderCellStyle}>Unit</th>
+              <th style={tableHeaderCellStyle}>Quantity</th>
+              <th style={tableHeaderCellStyle}>Total</th>
+              <th style={tableHeaderCellStyle}>Remark</th>
+              <th style={tableHeaderCellStyle}>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, index) => (
+              <tr key={`${title}-${index}`}>
+                <td style={tableCellStyle}>
+                  <FieldControl
+                    compact
+                    list={CHARGE_CODE_DATALIST_ID}
+                    value={row.itemChargeCode}
+                    onChange={(event) =>
+                      handleChargeCodeInputChange(setter, index, "itemChargeCode", "itemChargeName", event.target.value)
+                    }
+                    onBlur={(event) =>
+                      handleChargeCodeBlur(setter, index, "itemChargeCode", "itemChargeName", event.target.value)
+                    }
+                  />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.itemChargeName} onChange={(event) => updateRowField(setter, index, "itemChargeName", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <CurrencySelect value={row.currency} onChange={(event) => updateRowField(setter, index, "currency", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.chargeRate} onChange={(event) => updateRowField(setter, index, "chargeRate", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
+                </td>
+                <td style={tableCellStyle}>
+                  <UnitSelect value={row.unit} onChange={(event) => updateRowField(setter, index, "unit", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.quantity} onChange={(event) => updateRowField(setter, index, "quantity", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
+                </td>
+                <td style={tableCellStyle}>
+                  <ReadonlyTotalCell value={calculateCustomsTotal(row)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.remark} onChange={(event) => updateRowField(setter, index, "remark", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <ActionButton variant="danger" disabled={rows.length === 1} onClick={() => removeRow(setter, index)}>
+                    Remove
+                  </ActionButton>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </TableWrap>
+      </TableCard>
+    );
+  }
+
+  function renderTransportTable({ title, rows, setter, notes, setNotes, fhlAmount, setFhlAmount, summaryLabel }) {
+    const totals = groupTotalsByCurrency(rows, calculateTransportTotal);
+    return (
+      <TableCard
+        title={title}
+        onAddRow={() => addRow(setter, createEmptyTransportRow)}
+        footer={
+          <div style={{ display: "grid", gridTemplateColumns: "minmax(280px, 1.3fr) minmax(240px, 0.7fr)", gap: 16 }}>
+            <FieldShell label="If Any / Notes">
+              <FieldControl as="textarea" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
+            </FieldShell>
+            <FieldShell label="Rate subject to FHL / FWB">
+              <div style={{ display: "grid", gridTemplateColumns: "72px 1fr 100px", gap: 10, alignItems: "center" }}>
+                <FieldControl value="THB" readOnly />
+                <FieldControl value={fhlAmount} onChange={(event) => setFhlAmount(normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
+                <FieldControl value="per HAWB." readOnly />
+              </div>
+            </FieldShell>
+            <div style={{ gridColumn: "1 / -1" }}>
+              <SummaryBox label={summaryLabel} totals={totals} />
+            </div>
+          </div>
+        }
+      >
+        <TableWrap minWidth={1650}>
+          <thead>
+            <tr>
+              <th style={tableHeaderCellStyle}>Item Charge</th>
+              <th style={tableHeaderCellStyle}>Item Charge Name</th>
+              <th style={tableHeaderCellStyle}>From (City)</th>
+              <th style={tableHeaderCellStyle}>From (Address)</th>
+              <th style={tableHeaderCellStyle}>To (City)</th>
+              <th style={tableHeaderCellStyle}>To (Address)</th>
+              <th style={tableHeaderCellStyle}>Currency</th>
+              <th style={tableHeaderCellStyle}>4 Wheels Rate</th>
+              <th style={tableHeaderCellStyle}>4 Wheels Qty</th>
+              <th style={tableHeaderCellStyle}>6 Wheels Rate</th>
+              <th style={tableHeaderCellStyle}>6 Wheels Qty</th>
+              <th style={tableHeaderCellStyle}>10 Wheels Rate</th>
+              <th style={tableHeaderCellStyle}>10 Wheels Qty</th>
+              <th style={tableHeaderCellStyle}>Unit</th>
+              <th style={tableHeaderCellStyle}>Total</th>
+              <th style={tableHeaderCellStyle}>Remark</th>
+              <th style={tableHeaderCellStyle}>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, index) => (
+              <tr key={`${title}-${index}`}>
+                <td style={tableCellStyle}>
+                  <FieldControl compact list={CHARGE_CODE_DATALIST_ID} value={row.itemChargeCode} onChange={(event) => handleChargeCodeInputChange(setter, index, "itemChargeCode", "itemChargeName", event.target.value)} onBlur={(event) => handleChargeCodeBlur(setter, index, "itemChargeCode", "itemChargeName", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.itemChargeName} onChange={(event) => updateRowField(setter, index, "itemChargeName", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.fromCity} onChange={(event) => updateRowField(setter, index, "fromCity", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.fromAddress} onChange={(event) => updateRowField(setter, index, "fromAddress", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.toCity} onChange={(event) => updateRowField(setter, index, "toCity", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.toAddress} onChange={(event) => updateRowField(setter, index, "toAddress", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <CurrencySelect value={row.currency} onChange={(event) => updateRowField(setter, index, "currency", event.target.value)} />
+                </td>
+                {TRANSPORT_RATE_FIELDS.map((field) => (
+                  <React.Fragment key={`${field.rateField}-${index}`}>
+                    <td style={tableCellStyle}>
+                      <FieldControl compact value={row[field.rateField]} onChange={(event) => updateRowField(setter, index, field.rateField, normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
+                    </td>
+                    <td style={tableCellStyle}>
+                      <FieldControl compact value={row[field.quantityField]} onChange={(event) => updateRowField(setter, index, field.quantityField, normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
+                    </td>
+                  </React.Fragment>
+                ))}
+                <td style={tableCellStyle}>
+                  <UnitSelect value={row.unit} onChange={(event) => updateRowField(setter, index, "unit", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <ReadonlyTotalCell value={calculateTransportTotal(row)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.remark} onChange={(event) => updateRowField(setter, index, "remark", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <ActionButton variant="danger" disabled={rows.length === 1} onClick={() => removeRow(setter, index)}>
+                    Remove
+                  </ActionButton>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </TableWrap>
+      </TableCard>
+    );
+  }
+
+  function renderSurchargeTable() {
+    const totals = groupTotalsByCurrency(airFreightSurchargeRows, calculateSurchargeTotal);
+    return (
+      <TableCard
+        title="Air Freight Surcharge"
+        onAddRow={() => addRow(setAirFreightSurchargeRows, createEmptySurchargeRow)}
+        footer={
+          <>
+            <div style={{ color: WICE_COLORS.primaryDark, fontSize: 13, fontWeight: 600, lineHeight: 1.6 }}>
+              {DEFAULT_SURCHARGE_REMARK}
+            </div>
+            <SummaryBox label="Total Air Freight Surcharge:" totals={totals} />
+          </>
+        }
+      >
+        <TableWrap minWidth={1180}>
+          <thead>
+            <tr>
+              <th style={tableHeaderCellStyle}>Item Charge</th>
+              <th style={tableHeaderCellStyle}>Item Charge Name</th>
+              <th style={tableHeaderCellStyle}>Currency</th>
+              <th style={tableHeaderCellStyle}>Charge Rate</th>
+              <th style={tableHeaderCellStyle}>Unit</th>
+              <th style={tableHeaderCellStyle}>Quantity</th>
+              <th style={tableHeaderCellStyle}>Total</th>
+              <th style={tableHeaderCellStyle}>Remark</th>
+              <th style={tableHeaderCellStyle}>Inquiry No.</th>
+              <th style={tableHeaderCellStyle}>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {airFreightSurchargeRows.map((row, index) => (
+              <tr key={`surcharge-${index}`}>
+                <td style={tableCellStyle}>
+                  <FieldControl compact list={CHARGE_CODE_DATALIST_ID} value={row.itemChargeCode} onChange={(event) => handleChargeCodeInputChange(setAirFreightSurchargeRows, index, "itemChargeCode", "itemChargeName", event.target.value)} onBlur={(event) => handleChargeCodeBlur(setAirFreightSurchargeRows, index, "itemChargeCode", "itemChargeName", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.itemChargeName} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "itemChargeName", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <CurrencySelect value={row.currency} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "currency", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.chargeRate} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "chargeRate", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
+                </td>
+                <td style={tableCellStyle}>
+                  <UnitSelect value={row.unit} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "unit", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.quantity} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "quantity", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
+                </td>
+                <td style={tableCellStyle}>
+                  <ReadonlyTotalCell value={calculateSurchargeTotal(row)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.remark} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "remark", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.inquiryNo} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "inquiryNo", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <ActionButton variant="danger" disabled={airFreightSurchargeRows.length === 1} onClick={() => removeRow(setAirFreightSurchargeRows, index)}>
+                    Remove
+                  </ActionButton>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </TableWrap>
+      </TableCard>
+    );
+  }
+
+  function renderAirFreightTable() {
+    const totals = groupTotalsByCurrency(airFreightRows, calculateAirFreightTotal);
+    return (
+      <TableCard
+        title="Air Freight Charge"
+        onAddRow={() => addRow(setAirFreightRows, createEmptyAirFreightRow)}
+        footer={
+          <div style={{ display: "grid", gap: 10, color: WICE_COLORS.primaryDark, fontSize: 13, fontWeight: 600, lineHeight: 1.6 }}>
+            <div>{DEFAULT_AIR_FREIGHT_REMARK}</div>
+            <div>{DEFAULT_AIR_FREIGHT_SECOND_REMARK}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <span>- Rate subject to FHL/ FWB:</span>
+              <span style={{ fontWeight: 700 }}>THB</span>
+              <FieldControl
+                compact
+                value={originFhlFwbAmount}
+                onChange={(event) => setOriginFhlFwbAmount(normalizePositiveNumberInput(event.target.value))}
+                style={{ width: 110, textAlign: "right" }}
+              />
+              <span>per HAWB.</span>
+            </div>
+            <SummaryBox label="Total Air Freight Charge:" totals={totals} />
+          </div>
+        }
+      >
+        <TableWrap minWidth={1760}>
+          <thead>
+            <tr>
+              <th style={tableHeaderCellStyle}>Origin Code</th>
+              <th style={tableHeaderCellStyle}>Origin Name</th>
+              <th style={tableHeaderCellStyle}>Destination Code</th>
+              <th style={tableHeaderCellStyle}>Destination Name</th>
+              <th style={tableHeaderCellStyle}>Transit</th>
+              <th style={tableHeaderCellStyle}>Final Destination</th>
+              <th style={tableHeaderCellStyle}>Currency</th>
+              <th style={tableHeaderCellStyle}>Min</th>
+              <th style={tableHeaderCellStyle}>-45 Kg</th>
+              <th style={tableHeaderCellStyle}>+45 Kg</th>
+              <th style={tableHeaderCellStyle}>+100 Kg</th>
+              <th style={tableHeaderCellStyle}>+500 Kg</th>
+              <th style={tableHeaderCellStyle}>+1,000 Kg</th>
+              <th style={tableHeaderCellStyle}>Airline</th>
+              <th style={tableHeaderCellStyle}>Quantity</th>
+              <th style={tableHeaderCellStyle}>Total</th>
+              <th style={tableHeaderCellStyle}>Inquiry No.</th>
+              <th style={tableHeaderCellStyle}>Remarks</th>
+              <th style={tableHeaderCellStyle}>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {airFreightRows.map((row, index) => (
+              <tr key={`air-freight-${index}`}>
+                <td style={tableCellStyle}>
+                  <FieldControl
+                    compact
+                    list={AIRPORT_DATALIST_ID}
+                    value={row.originAirportCode}
+                    onChange={(event) => {
+                      const value = extractAirportCode(event.target.value);
+                      updateRowField(setAirFreightRows, index, "originAirportCode", value);
+                      handleAirportCodeInput(index, "originAirportCode", value);
+                    }}
+                    onBlur={(event) => handleAirportCodeInput(index, "originAirportCode", event.target.value)}
+                  />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.originAirportName} onChange={(event) => updateRowField(setAirFreightRows, index, "originAirportName", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl
+                    compact
+                    list={AIRPORT_DATALIST_ID}
+                    value={row.destinationAirportCode}
+                    onChange={(event) => {
+                      const value = extractAirportCode(event.target.value);
+                      updateRowField(setAirFreightRows, index, "destinationAirportCode", value);
+                      handleAirportCodeInput(index, "destinationAirportCode", value);
+                    }}
+                    onBlur={(event) => handleAirportCodeInput(index, "destinationAirportCode", event.target.value)}
+                  />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.destinationAirportName} onChange={(event) => updateRowField(setAirFreightRows, index, "destinationAirportName", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.transit} onChange={(event) => updateRowField(setAirFreightRows, index, "transit", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact list={AIRPORT_DATALIST_ID} value={row.finalDestination} onChange={(event) => updateRowField(setAirFreightRows, index, "finalDestination", event.target.value)} onBlur={(event) => handleFinalDestinationInput(index, event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <CurrencySelect value={row.currency} onChange={(event) => updateRowField(setAirFreightRows, index, "currency", event.target.value)} />
+                </td>
+                {["min", "rateMinus45Kg", "ratePlus45Kg", "ratePlus100Kg", "ratePlus500Kg", "ratePlus1000Kg"].map((field) => (
+                  <td key={`${field}-${index}`} style={tableCellStyle}>
+                    <FieldControl compact value={row[field]} onChange={(event) => updateRowField(setAirFreightRows, index, field, normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
+                  </td>
+                ))}
+                <td style={tableCellStyle}>
+                  <FieldControl
+                    compact
+                    list={AIRLINE_DATALIST_ID}
+                    value={row.airline}
+                    onChange={(event) => {
+                      updateRowField(setAirFreightRows, index, "airline", event.target.value);
+                      handleAirlineInput(event.target.value);
+                    }}
+                    onBlur={(event) => updateRowField(setAirFreightRows, index, "airline", applyAirlineSelection(event.target.value))}
+                  />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.quantity} onChange={(event) => updateRowField(setAirFreightRows, index, "quantity", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
+                </td>
+                <td style={tableCellStyle}>
+                  <ReadonlyTotalCell value={calculateAirFreightTotal(row)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.inquiryNo} onChange={(event) => updateRowField(setAirFreightRows, index, "inquiryNo", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.remark} onChange={(event) => updateRowField(setAirFreightRows, index, "remark", event.target.value)} />
+                </td>
+                <td style={tableCellStyle}>
+                  <ActionButton variant="danger" disabled={airFreightRows.length === 1} onClick={() => removeRow(setAirFreightRows, index)}>
+                    Remove
+                  </ActionButton>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </TableWrap>
+      </TableCard>
+    );
+  }
+
+  const originLocalTotals = groupTotalsByCurrency(originLocalRows, calculateLocalChargeTotal);
+  const originCustomsTotals = groupTotalsByCurrency(originCustomsRows, calculateCustomsTotal);
+  const originTransportTotals = groupTotalsByCurrency(originTransportRows, calculateTransportTotal);
+  const grandOriginTotals = mergeCurrencyTotals(originLocalTotals, originCustomsTotals, originTransportTotals);
+
+  const airFreightTotals = groupTotalsByCurrency(airFreightRows, calculateAirFreightTotal);
+  const airSurchargeTotals = groupTotalsByCurrency(airFreightSurchargeRows, calculateSurchargeTotal);
+  const grandFreightTotals = mergeCurrencyTotals(airFreightTotals, airSurchargeTotals);
+
+  const destinationLocalTotals = groupTotalsByCurrency(destinationLocalRows, calculateLocalChargeTotal);
+  const destinationCustomsTotals = groupTotalsByCurrency(destinationCustomsRows, calculateCustomsTotal);
+  const destinationTransportTotals = groupTotalsByCurrency(destinationTransportRows, calculateTransportTotal);
+  const grandDestinationTotals = mergeCurrencyTotals(
+    destinationLocalTotals,
+    destinationCustomsTotals,
+    destinationTransportTotals,
+  );
+  const grandTotals = mergeCurrencyTotals(
+    grandOriginTotals,
+    grandFreightTotals,
+    grandDestinationTotals,
+  );
+
   return (
     <div
-      className="wice-quotation-form"
       style={{
         background: WICE_COLORS.background,
         minHeight: "100vh",
         fontFamily: FONT_FAMILY,
-        padding: "32px 0",
+        padding: "32px 18px 64px",
       }}
     >
-      <div
-        style={{
-          maxWidth: 1200,
-          margin: "0 auto",
-          background: "#fff",
-          borderRadius: 18,
-          boxShadow: "0 4px 24px 0 rgba(0,0,0,0.07)",
-          padding: 40,
-          border: `1px solid ${WICE_COLORS.border}`,
-        }}
-      >
-        <h1
-          style={{
-            color: WICE_COLORS.primary,
-            fontWeight: 700,
-            fontSize: 30,
-            marginBottom: 32,
-            letterSpacing: 0.5,
-            textAlign: "center",
-            fontFamily: FONT_FAMILY,
-          }}
-        >
-          {isEdit ? "Edit Air Import Quotation" : "Air Import Quotation Form"}
-        </h1>
+      <style>{`
+        @keyframes wice-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      `}</style>
+      <div style={{ maxWidth: 1440, margin: "0 auto" }}>
         <datalist id={AIRPORT_DATALIST_ID}>
           {airportOptions.map((airport) => {
             const code = normalizeAirportCode(airport?.iatacode || "");
             if (!code) return null;
-            return (
-              <option
-                key={`${code}-${airport?.name || ""}`}
-                value={code}
-                label={code}
-              />
-            );
+            return <option key={`${code}-${airport?.name || ""}`} value={code} label={code} />;
           })}
         </datalist>
         <datalist id={AIRLINE_DATALIST_ID}>
           {airlineOptions.map((airline) => (
-            <option
-              key={airline.value}
-              value={airline.value}
-              label={airline.label || airline.value}
-            />
+            <option key={airline.value} value={airline.value} label={airline.label || airline.value} />
           ))}
         </datalist>
         <datalist id={CHARGE_CODE_DATALIST_ID}>
@@ -1149,1784 +2230,191 @@ export default function AirImportQuotationPage() {
             const code = String(item?.itemCode || "").trim();
             if (!code) return null;
             const description = String(item?.itemDescription || "").trim();
-            const label = description ? `${code} - ${description}` : code;
-            return (
-              <option
-                key={`${code}-${description}`}
-                value={code}
-                label={label}
-              />
-            );
+            return <option key={`${code}-${description}`} value={code} label={description ? `${code} - ${description}` : code} />;
           })}
         </datalist>
 
-        {error && (
-          <div style={{
-            background: `${WICE_COLORS.error}15`,
-            border: `1px solid ${WICE_COLORS.error}`,
-            color: WICE_COLORS.error,
-            padding: "12px 16px",
-            borderRadius: 8,
-            marginBottom: 24,
-            fontWeight: 500,
-            display: "flex",
-            alignItems: "center",
-            gap: "8px"
-          }}>
-            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-            </svg>
-            {error}
-          </div>
-        )}
-
-        {header.rejectionReason && (
-          <div
-            style={{
-              background: "#FFF4F4",
-              border: "1px solid #F5C2C7",
-              color: "#B42318",
-              padding: "12px 16px",
-              borderRadius: 8,
-              marginBottom: 24,
-              fontWeight: 500,
-            }}
-          >
-            <span style={{ fontWeight: 700 }}>Revision Required:</span>{" "}
-            {header.rejectionReason}
-          </div>
-        )}
-
-        {/* Success notification handled by Modal.success */}
-
-        <form onSubmit={handleSubmit}>
-          {/* Header Block */}
-          <div style={{
-            background: "linear-gradient(135deg, #F4F8FB 0%, #E8F0F8 100%)",
-            border: `1px solid ${WICE_COLORS.border}`,
-            borderRadius: 12,
-            padding: 24,
-            marginBottom: 32
-          }}>
-            <h3 style={{
-              color: WICE_COLORS.primary,
-              fontWeight: 600,
-              fontSize: 18,
-              marginBottom: 16,
-              borderBottom: `2px solid ${WICE_COLORS.secondary}`,
-              paddingBottom: 8
-            }}>
-              Quotation Details
-            </h3>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
-              <div>
-                {[
-                  ["Date of Issue (Quotation)", "dateOfIssue", "date"],
-                  ["Time of Issue (Quotation)", "timeOfIssue", "time"],
-                  ["Quotation No.", "quotationNo"],
-                  ["Revision No.", "subQuotationNo"],
-                  ["Quotation Status", "quotationStatus"],
-                  ["Incoterm", "incoterm"],
-                  ["Quotation Effective", "quotationEffective", "date"],
-                  ["Quotation Valid", "quotationValid", "date"],
-                  ["Shipment Type", "shipmentType"],
-                ].map(([label, key, type]) => {
-                  const isAutoField = ["dateOfIssue", "timeOfIssue", "quotationNo", "subQuotationNo"].includes(key);
-                  const isReadOnly = isAutoField;
-                  return (
-                  <div key={key} style={{ marginBottom: 12 }}>
-                    <label style={{
-                      display: "block",
-                      color: WICE_COLORS.text,
-                      fontSize: 14,
-                      fontWeight: 500,
-                      marginBottom: 4
-                    }}>
-                      {label}
-                    </label>
-                    {key === "quotationStatus" ? (
-                      <select
-                        value={header[key] || "Pending"}
-                        onChange={e => setHeader({ ...header, [key]: e.target.value })}
-                        disabled={isSales}
-                        style={{
-                          width: "100%",
-                          padding: "8px 12px",
-                          border: `1px solid ${WICE_COLORS.border}`,
-                          borderRadius: 6,
-                          fontSize: 14,
-                          transition: "all 0.2s",
-                          background: isSales ? "#F5F7FA" : "#fff"
-                        }}
-                      >
-                        <option value="Pending">Pending</option>
-                        <option value="Postponed">Postponed</option>
-                        <option value="Cancelled">Cancelled</option>
-                        <option value="Won">Won</option>
-                        <option value="Lost">Lost</option>
-                      </select>
-                    ) : key === "incoterm" ? (
-                      <select
-                        value={header[key] || ""}
-                        onChange={e => setHeader({ ...header, [key]: e.target.value })}
-                        style={{
-                          width: "100%",
-                          padding: "8px 12px",
-                          border: `1px solid ${WICE_COLORS.border}`,
-                          borderRadius: 6,
-                          fontSize: 14,
-                          transition: "all 0.2s",
-                          background: "#fff"
-                        }}
-                      >
-                        <option value="">Select</option>
-                        <option value="EXW">EXW</option>
-                        <option value="FCA">FCA</option>
-                        <option value="FAS">FAS</option>
-                        <option value="FOB">FOB</option>
-                        <option value="CFR">CFR</option>
-                        <option value="CIF">CIF</option>
-                        <option value="CPT">CPT</option>
-                        <option value="CIP">CIP</option>
-                        <option value="DAP">DAP</option>
-                        <option value="DPU">DPU</option>
-                        <option value="DDP">DDP</option>
-                      </select>
-                    ) : key === "shipmentType" ? (
-                      <select
-                        value={header[key]}
-                        onChange={e => setHeader({ ...header, [key]: e.target.value })}
-                        style={{
-                          width: "100%",
-                          padding: "8px 12px",
-                          border: `1px solid ${WICE_COLORS.border}`,
-                          borderRadius: 6,
-                          fontSize: 14,
-                          transition: "all 0.2s",
-                          background: "#fff"
-                        }}
-                      >
-                        <option value="">Select</option>
-                        <option value="FCL">FCL</option>
-                        <option value="LCL">LCL</option>
-                        <option value="HA">HA</option>
-                      </select>
-                    ) : (
-                      <input
-                        type={type || "text"}
-                        value={header[key]}
-                        onChange={e => setHeader({ ...header, [key]: e.target.value })}
-                        style={{
-                          width: "100%",
-                          padding: "8px 12px",
-                          border: `1px solid ${WICE_COLORS.border}`,
-                          borderRadius: 6,
-                          fontSize: 14,
-                          transition: "all 0.2s",
-                          background: isReadOnly ? "#F5F7FA" : "#fff"
-                        }}
-                        readOnly={isReadOnly}
-                      />
-                    )}
-                  </div>
-                );
-                })}
-              </div>
-              <div>
-                {[
-                  ["Customer Name", "customerName"],
-                  ["Vertical", "verticalCustomer"],
-                  ["Consigned Shipment By", "consignedShipmentBy"],
-                  ["Vertical (Consigned Shipment By)", "verticalConsigned"],
-                  ["Actual Customer", "actualCustomer"],
-                  ["Vertical", "verticalActual"],
-                  ["Attention Title", "attentionTitle"],
-                  ["Attention Name", "attentionName"],
-                  ["Attention Surname", "attentionSurname"],
-                  ["Attention Nickname", "attentionNickname"],
-                ].map(([label, key]) => (
-                  <div key={key} style={{ marginBottom: 12 }}>
-                    <label style={{
-                      display: "block",
-                      color: WICE_COLORS.text,
-                      fontSize: 14,
-                      fontWeight: 500,
-                      marginBottom: 4
-                    }}>
-                      {label}
-                    </label>
-                    {key === "attentionTitle" ? (
-                      <select
-                        value={header[key]}
-                        onChange={e => setHeader({ ...header, [key]: e.target.value })}
-                        style={{
-                          width: "100%",
-                          padding: "8px 12px",
-                          border: `1px solid ${WICE_COLORS.border}`,
-                          borderRadius: 6,
-                          fontSize: 14,
-                          transition: "all 0.2s",
-                          background: "#fff"
-                        }}
-                      >
-                        <option value=""></option>
-                        <option value="Mr.">Mr.</option>
-                        <option value="Ms">Ms</option>
-                        <option value="Mrs.">Mrs.</option>
-                        <option value="K.">K.</option>
-                      </select>
-                    ) : (
-                      <input
-                        value={header[key]}
-                        onChange={e => setHeader({ ...header, [key]: e.target.value })}
-                        style={{
-                          width: "100%",
-                          padding: "8px 12px",
-                          border: `1px solid ${WICE_COLORS.border}`,
-                          borderRadius: 6,
-                          fontSize: 14,
-                          transition: "all 0.2s",
-                          background: "#fff"
-                        }}
-                      />
-                    )}
-                  </div>
-                ))}
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                  <div>
-                    <label style={{
-                      display: "block",
-                      color: WICE_COLORS.text,
-                      fontSize: 14,
-                      fontWeight: 500,
-                      marginBottom: 4
-                    }}>
-                      Phone Number
-                    </label>
-                    <input
-                      value={header.phoneNumber}
-                      onChange={e => setHeader({ ...header, phoneNumber: e.target.value })}
-                      style={{
-                        width: "100%",
-                        padding: "8px 12px",
-                        border: `1px solid ${WICE_COLORS.border}`,
-                        borderRadius: 6,
-                        fontSize: 14,
-                        background: "#fff"
-                      }}
-                    />
-                  </div>
-                  <div>
-                    <label style={{
-                      display: "block",
-                      color: WICE_COLORS.text,
-                      fontSize: 14,
-                      fontWeight: 500,
-                      marginBottom: 4
-                    }}>
-                      Office Number
-                    </label>
-                    <input
-                      value={header.officeNumber}
-                      onChange={e => setHeader({ ...header, officeNumber: e.target.value })}
-                      style={{
-                        width: "100%",
-                        padding: "8px 12px",
-                        border: `1px solid ${WICE_COLORS.border}`,
-                        borderRadius: 6,
-                        fontSize: 14,
-                        background: "#fff"
-                      }}
-                    />
-                  </div>
-                </div>
-                <div style={{ marginTop: 12 }}>
-                  <label style={{
-                    display: "block",
-                    color: WICE_COLORS.text,
-                    fontSize: 14,
-                    fontWeight: 500,
-                    marginBottom: 4
-                  }}>
-                    Extension
-                  </label>
-                  <input
-                    value={header.ext}
-                    onChange={e => setHeader({ ...header, ext: e.target.value })}
-                    style={{
-                      width: "100%",
-                      padding: "8px 12px",
-                      border: `1px solid ${WICE_COLORS.border}`,
-                      borderRadius: 6,
-                      fontSize: 14,
-                      background: "#fff"
-                    }}
-                  />
-                </div>
-              </div>
+        <SectionCard
+          title={isEdit ? "Edit Air Import Quotation" : "Air Import Quotation"}
+          subtitle="This form follows the same structured section and card pattern used by the sea quotation forms."
+          marginBottom={24}
+        >
+          {error ? (
+            <div style={{ background: "#FFF4F4", border: "1px solid #F5C2C7", color: "#B42318", padding: "12px 16px", borderRadius: 12, marginBottom: 16, fontWeight: 600 }}>
+              {error}
             </div>
-          </div>
-
-          <div style={{ marginBottom: 16 }}>
-            <p style={{
-              color: WICE_COLORS.text,
-              fontSize: 15,
-              lineHeight: 1.6,
-              fontFamily: FONT_FAMILY
-            }}>
-              Firstly, we really appreciate you so much for your inquiry. We would like to offer you our import rate as per the following details:
-            </p>
-          </div>
-
-          {/* Air Freight Charge Table */}
-          <div style={{ marginBottom: 32 }}>
-            <div style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: 16
-            }}>
-              <h3 style={{
-                color: WICE_COLORS.primary,
-                fontWeight: 600,
-                fontSize: 20,
-                margin: 0
-              }}>
-                1) Air Freight Charge
-              </h3>
-              <button
-                type="button"
-                onClick={() => addRow(airFreightRows, setAirFreightRows, emptyAirFreightRow)}
-                style={{
-                  background: WICE_COLORS.primary,
-                  color: "#fff",
-                  border: "none",
-                  padding: "8px 20px",
-                  borderRadius: 6,
-                  fontWeight: 500,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  fontSize: 14,
-                  transition: "all 0.2s"
-                }}
-                onMouseOver={(e) => e.target.style.background = WICE_COLORS.secondary}
-                onMouseOut={(e) => e.target.style.background = WICE_COLORS.primary}
-              >
-                <svg style={{ width: 16, height: 16 }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
-                </svg>
-                Add Row
-              </button>
+          ) : null}
+          {header.rejectionReason ? (
+            <div style={{ background: "#FFF4F4", border: "1px solid #F5C2C7", color: "#B42318", padding: "12px 16px", borderRadius: 12, marginBottom: 16, fontWeight: 600 }}>
+              Revision Required: {header.rejectionReason}
             </div>
-            <div style={{ overflowX: "auto", border: `1px solid ${WICE_COLORS.border}`, borderRadius: 8 }}>
-              <table style={{ minWidth: 1700, width: "100%", borderCollapse: "collapse" }}>
-                <thead>
-                  <tr style={{
-                    background: "linear-gradient(135deg, #005BAC 0%, #00ADEF 100%)",
-                    color: "#fff",
-                    fontSize: 12,
-                    fontWeight: 600,
-                    textTransform: "uppercase",
-                    letterSpacing: 0.5
-                  }}>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Origin Code</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Origin Name</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Dest. Code</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Dest. Name</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Transit</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Place of Receive</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Currency</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Min</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>-45 Kg</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>+45 Kg</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>+100 Kg</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>+300 Kg</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>+500 Kg</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>+1,000 Kg</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>SSC/KG</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>FSC/KG</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Airline</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Frequency</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Effective Date</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Valid Date</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Inquiry No</th>
-                    <th style={{ padding: "12px", textAlign: "left", borderBottom: `1px solid ${WICE_COLORS.border}` }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {airFreightRows.map((row, i) => (
-                    <tr key={i} style={{
-                      borderBottom: `1px solid ${WICE_COLORS.border}`,
-                      background: i % 2 === 0 ? "#fff" : "#F9FAFC"
-                    }}>
-                      {Object.keys(emptyAirFreightRow).map((field) => {
-                        const isRateField = [
-                          "min",
-                          "rateMinus45Kg",
-                          "ratePlus45Kg",
-                          "ratePlus100Kg",
-                          "ratePlus300Kg",
-                          "ratePlus500Kg",
-                          "ratePlus1000Kg",
-                        ].includes(field);
-                        const isAirportCodeField =
-                          field === "originAirportCode" ||
-                          field === "destinationAirportCode";
-                        const isFinalDestinationField =
-                          field === "finalDestination" || field === "placeOfReceive";
-                        const isAirlineField = field === "airline";
-                        const listId =
-                          isAirportCodeField || isFinalDestinationField
-                            ? AIRPORT_DATALIST_ID
-                            : isAirlineField
-                              ? AIRLINE_DATALIST_ID
-                            : undefined;
-                        return (
-                          <td key={field} style={{ padding: "8px" }}>
-                            {field === "effectiveRate" || field === "validityRate" ? (
-                              <input
-                                type="date"
-                                value={row[field]}
-                                readOnly
-                                style={{
-                                  width: "100%",
-                                  padding: "6px 8px",
-                                  border: `1px solid ${WICE_COLORS.border}`,
-                                  borderRadius: 4,
-                                  fontSize: 13,
-                                  background: "#F5F7FA",
-                                }}
-                              />
-                            ) : field === "currency" ? (
-                              <select
-                                value={row[field]}
-                                onChange={(e) =>
-                                  updateRow(
-                                    airFreightRows,
-                                    setAirFreightRows,
-                                    i,
-                                    field,
-                                    e.target.value,
-                                  )
-                                }
-                                style={{
-                                  width: "100%",
-                                  padding: "6px 8px",
-                                  border: `1px solid ${WICE_COLORS.border}`,
-                                  borderRadius: 4,
-                                  fontSize: 13,
-                                  background: "#fff",
-                                }}
-                              >
-                                {CURRENCIES.map((currency) => (
-                                  <option key={currency} value={currency}>
-                                    {currency}
-                                  </option>
-                                ))}
-                              </select>
-                            ) : (
-                              <input
-                                type={isRateField ? "number" : "text"}
-                                {...(isRateField ? { min: 0, step: "any" } : {})}
-                                value={row[field]}
-                                list={listId}
-                                onChange={(e) => {
-                                  const raw = e.target.value;
-                                  const sanitized = isRateField
-                                    ? normalizePositiveNumberInput(raw)
-                                    : raw;
-                                  const value = isAirportCodeField
-                                    ? extractAirportCode(raw)
-                                    : sanitized;
-                                  const nextValue =
-                                    isAirlineField && raw.includes(" - ")
-                                      ? applyAirlineSelection(raw)
-                                      : value;
-                                  updateRow(airFreightRows, setAirFreightRows, i, field, nextValue);
-                                  if (isAirportCodeField) {
-                                    handleAirportCodeInput(i, field, value);
-                                  }
-                                  if (isFinalDestinationField) {
-                                    handleFinalDestinationInput(i, field, value);
-                                  }
-                                  if (isAirlineField) {
-                                    handleAirlineInput(raw);
-                                  }
-                                }}
-                                onBlur={(e) => {
-                                  if (isAirportCodeField) {
-                                    handleAirportCodeInput(i, field, e.target.value);
-                                  }
-                                  if (isFinalDestinationField) {
-                                    handleFinalDestinationInput(i, field, e.target.value);
-                                  }
-                                  if (isAirlineField) {
-                                    const formatted = applyAirlineSelection(e.target.value);
-                                    updateRow(
-                                      airFreightRows,
-                                      setAirFreightRows,
-                                      i,
-                                      field,
-                                      formatted,
-                                    );
-                                    handleAirlineInput(e.target.value);
-                                  }
-                                }}
-                                style={{
-                                  width: "100%",
-                                  padding: "6px 8px",
-                                  border: `1px solid ${WICE_COLORS.border}`,
-                                  borderRadius: 4,
-                                  fontSize: 13,
-                                  textAlign: isRateField ? "right" : "left",
-                                  background: "#fff",
-                                }}
-                              />
-                            )}
+          ) : null}
+
+          <form onSubmit={handleSubmit}>
+            <SectionCard title="Quotation Details" headerBackground="#163A5F" marginBottom={24}>
+              <div style={{ display: "grid", gap: 18 }}>
+                <SubsectionCard title="Document Setup">
+                  <FieldShell label="Date of Issue"><FieldControl value={header.dateOfIssue} readOnly /></FieldShell>
+                  <FieldShell label="Time of Issue"><FieldControl value={header.timeOfIssue} readOnly /></FieldShell>
+                  <FieldShell label="Quotation No."><FieldControl value={header.quotationNo} readOnly /></FieldShell>
+                  <FieldShell label="Revision No."><FieldControl value={header.subQuotationNo} readOnly /></FieldShell>
+                  <FieldShell label="Quotation Status">
+                    <FieldControl as="select" value={header.quotationStatus} onChange={(event) => updateHeader("quotationStatus", event.target.value)} disabled={isSales}>
+                      {STATUS_OPTIONS.map((status) => <option key={status} value={status}>{status}</option>)}
+                    </FieldControl>
+                  </FieldShell>
+                  <FieldShell label="Quotation Effective"><FieldControl type="date" value={header.quotationEffective} onChange={(event) => updateHeader("quotationEffective", event.target.value)} /></FieldShell>
+                  <FieldShell label="Quotation Valid"><FieldControl type="date" value={header.quotationValid} onChange={(event) => updateHeader("quotationValid", event.target.value)} /></FieldShell>
+                  <FieldShell label="Incoterm">
+                    <FieldControl as="select" value={header.incoterm} onChange={(event) => updateHeader("incoterm", event.target.value)}>
+                      <option value=""></option>
+                      {INCOTERM_OPTIONS.map((incoterm) => <option key={incoterm} value={incoterm}>{incoterm}</option>)}
+                    </FieldControl>
+                  </FieldShell>
+                  <FieldShell label="Shipment Type"><FieldControl value={header.shipmentType} onChange={(event) => updateHeader("shipmentType", event.target.value)} /></FieldShell>
+                  <FieldShell label="Inquiry Type"><FieldControl value={header.inquiryType} onChange={(event) => updateHeader("inquiryType", event.target.value)} /></FieldShell>
+                </SubsectionCard>
+
+                <SubsectionCard title="Customer Setup">
+                  <FieldShell label="Customer"><FieldControl value={header.customerName} onChange={(event) => updateHeader("customerName", event.target.value)} /></FieldShell>
+                  <FieldShell label="Consigned Shipment By"><FieldControl value={header.consignedShipmentBy} onChange={(event) => updateHeader("consignedShipmentBy", event.target.value)} /></FieldShell>
+                  <FieldShell label="Actual Customer"><FieldControl value={header.actualCustomer} onChange={(event) => updateHeader("actualCustomer", event.target.value)} /></FieldShell>
+                  <FieldShell label="Vertical Customer"><FieldControl value={header.verticalCustomer} onChange={(event) => updateHeader("verticalCustomer", event.target.value)} /></FieldShell>
+                  <FieldShell label="Vertical Consigned"><FieldControl value={header.verticalConsigned} onChange={(event) => updateHeader("verticalConsigned", event.target.value)} /></FieldShell>
+                  <FieldShell label="Vertical Actual"><FieldControl value={header.verticalActual} onChange={(event) => updateHeader("verticalActual", event.target.value)} /></FieldShell>
+                </SubsectionCard>
+
+                <SubsectionCard title="Attention & Contact">
+                  <FieldShell label="Attention Title">
+                    <FieldControl as="select" value={header.attentionTitle} onChange={(event) => updateHeader("attentionTitle", event.target.value)}>
+                      {ATTENTION_TITLE_OPTIONS.map((option) => <option key={option || "blank"} value={option}>{option}</option>)}
+                    </FieldControl>
+                  </FieldShell>
+                  <FieldShell label="Attention Name"><FieldControl value={header.attentionName} onChange={(event) => updateHeader("attentionName", event.target.value)} /></FieldShell>
+                  <FieldShell label="Attention Surname"><FieldControl value={header.attentionSurname} onChange={(event) => updateHeader("attentionSurname", event.target.value)} /></FieldShell>
+                  <FieldShell label="Attention Nickname"><FieldControl value={header.attentionNickname} onChange={(event) => updateHeader("attentionNickname", event.target.value)} /></FieldShell>
+                  <FieldShell label="Phone Number"><FieldControl value={header.phoneNumber} onChange={(event) => updateHeader("phoneNumber", event.target.value)} /></FieldShell>
+                  <FieldShell label="Office Number"><FieldControl value={header.officeNumber} onChange={(event) => updateHeader("officeNumber", event.target.value)} /></FieldShell>
+                  <FieldShell label="Ext"><FieldControl value={header.ext} onChange={(event) => updateHeader("ext", event.target.value)} /></FieldShell>
+                </SubsectionCard>
+              </div>
+            </SectionCard>
+
+            <SectionCard title="Cargo Information" headerBackground="#0A4A76" marginBottom={24}>
+              <div style={{ display: "grid", gap: 18 }}>
+                <SubsectionCard title="Cargo Profile">
+                  <FieldShell label="Goods Description"><FieldControl as="textarea" rows={3} value={cargoInformation.goodsDescription} onChange={(event) => updateCargo("goodsDescription", event.target.value)} /></FieldShell>
+                  <FieldShell label="Quantity Pallet"><FieldControl value={cargoInformation.quantityPallet} onChange={(event) => updateCargo("quantityPallet", normalizePositiveNumberInput(event.target.value))} /></FieldShell>
+                  <FieldShell label="Quantity Carton"><FieldControl value={cargoInformation.quantityCarton} onChange={(event) => updateCargo("quantityCarton", normalizePositiveNumberInput(event.target.value))} /></FieldShell>
+                  <FieldShell label="Weight (Kg)"><FieldControl value={cargoInformation.weightKg} onChange={(event) => updateCargo("weightKg", normalizePositiveNumberInput(event.target.value))} /></FieldShell>
+                  <FieldShell label="Temperature Range (*C)"><FieldControl value={cargoInformation.temperatureRange} onChange={(event) => updateCargo("temperatureRange", event.target.value)} /></FieldShell>
+                  <FieldShell label="Hazmat Class"><FieldControl value={cargoInformation.hazmatClass} onChange={(event) => updateCargo("hazmatClass", event.target.value)} /></FieldShell>
+                  <FieldShell label="UN Number"><FieldControl value={cargoInformation.unNumber} onChange={(event) => updateCargo("unNumber", event.target.value)} /></FieldShell>
+                  <FieldShell label="Stackable">
+                    <FieldControl as="select" value={cargoInformation.stackable} onChange={(event) => updateCargo("stackable", event.target.value)}>
+                      {STACKABLE_OPTIONS.map((option) => <option key={option || "blank"} value={option}>{option}</option>)}
+                    </FieldControl>
+                  </FieldShell>
+                </SubsectionCard>
+
+                <TableCard title="Dimensions" onAddRow={() => addDimensionRow()}>
+                  <TableWrap minWidth={560}>
+                    <thead>
+                      <tr>
+                        <th style={tableHeaderCellStyle}>Width</th>
+                        <th style={tableHeaderCellStyle}>Length</th>
+                        <th style={tableHeaderCellStyle}>Height</th>
+                        <th style={tableHeaderCellStyle}>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {cargoInformation.dimensions.map((row, index) => (
+                        <tr key={`dimension-${index}`}>
+                          <td style={tableCellStyle}><FieldControl compact value={row.width} onChange={(event) => updateDimensionRow(index, "width", normalizePositiveNumberInput(event.target.value))} /></td>
+                          <td style={tableCellStyle}><FieldControl compact value={row.length} onChange={(event) => updateDimensionRow(index, "length", normalizePositiveNumberInput(event.target.value))} /></td>
+                          <td style={tableCellStyle}><FieldControl compact value={row.height} onChange={(event) => updateDimensionRow(index, "height", normalizePositiveNumberInput(event.target.value))} /></td>
+                          <td style={tableCellStyle}>
+                            <ActionButton variant="danger" disabled={cargoInformation.dimensions.length === 1} onClick={() => removeDimensionRow(index)}>
+                              Remove
+                            </ActionButton>
                           </td>
-                        );
-                      })}
-                      <td style={{ padding: "8px", textAlign: "center" }}>
-                        <button
-                          type="button"
-                          onClick={() => removeRow(airFreightRows, setAirFreightRows, i)}
-                          disabled={airFreightRows.length === 1}
-                          style={{
-                            background: airFreightRows.length === 1 ? "#f5f5f5" : "#fff",
-                            color: airFreightRows.length === 1 ? "#999" : WICE_COLORS.error,
-                            border: `1px solid ${airFreightRows.length === 1 ? "#ddd" : WICE_COLORS.error}`,
-                            padding: "4px 12px",
-                            borderRadius: 4,
-                            cursor: airFreightRows.length === 1 ? "not-allowed" : "pointer",
-                            fontSize: 13
-                          }}
-                        >
-                          Remove
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Air Freight Remarks */}
-            <div style={{
-              marginTop: 16,
-              padding: 16,
-              background: "#F8FBFF",
-              border: `1px solid ${WICE_COLORS.border}`,
-              borderRadius: 8,
-              fontSize: 14
-            }}>
-              <div style={{ fontWeight: 600, marginBottom: 8, color: WICE_COLORS.primary }}>
-                Remarks:
-              </div>
-              <div style={{ marginBottom: 4 }}>
-                ***Any cancellation/ amend/ no show is subject to additional charges once booking is made***
-              </div>
-              <div style={{ marginBottom: 8 }}>
-                - Above SSC & FSC is subject to change per Airline's announcement.
-              </div>
-              <div style={{ display: "flex", alignItems: "center" }}>
-                <span>- Rate subject to FHL / FWB:</span>
-                <span style={{ fontWeight: 600, margin: "0 4px 0 8px" }}>THB</span>
-                <input
-                  value={fhlFwbAmount}
-                  onChange={e => setFhlFwbAmount(e.target.value)}
-                  style={{
-                    width: 80,
-                    padding: "4px 8px",
-                    border: `1px solid ${WICE_COLORS.border}`,
-                    borderRadius: 4,
-                    margin: "0 4px",
-                    fontSize: 14,
-                    background: "#FFF8E1"
-                  }}
-                />
-                <span>per HAWB.</span>
-              </div>
-              <div style={{ marginTop: 12 }}>
-                <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 6, color: WICE_COLORS.text }}>
-                  Additional Remark
-                </div>
-                <textarea
-                  value={airFreightAdditionalRemark}
-                  onChange={(e) => setAirFreightAdditionalRemark(e.target.value)}
-                  rows={2}
-                  style={{
-                    width: "100%",
-                    padding: "8px 10px",
-                    border: `1px solid ${WICE_COLORS.border}`,
-                    borderRadius: 6,
-                    fontSize: 13,
-                    background: "#fff",
-                    resize: "vertical",
-                  }}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Local Charge Table */}
-          <div style={{ marginBottom: 32 }}>
-            <div style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: 16
-            }}>
-              <h3 style={{
-                color: WICE_COLORS.primary,
-                fontWeight: 600,
-                fontSize: 20,
-                margin: 0
-              }}>
-                2) Local Charge
-              </h3>
-              <button
-                type="button"
-                onClick={() => addRow(localChargeRows, setLocalChargeRows, emptyLocalChargeRow)}
-                style={{
-                  background: WICE_COLORS.primary,
-                  color: "#fff",
-                  border: "none",
-                  padding: "8px 20px",
-                  borderRadius: 6,
-                  fontWeight: 500,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  fontSize: 14
-                }}
-                onMouseOver={(e) => e.target.style.background = WICE_COLORS.secondary}
-                onMouseOut={(e) => e.target.style.background = WICE_COLORS.primary}
-              >
-                <svg style={{ width: 16, height: 16 }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
-                </svg>
-                Add Row
-              </button>
-            </div>
-            <div style={{ overflowX: "auto", border: `1px solid ${WICE_COLORS.border}`, borderRadius: 8 }}>
-              <table style={{ minWidth: 900, width: "100%", borderCollapse: "collapse" }}>
-                <thead>
-                  <tr style={{
-                    background: "linear-gradient(135deg, #005BAC 0%, #00ADEF 100%)",
-                    color: "#fff",
-                    fontSize: 12,
-                    fontWeight: 600,
-                    textTransform: "uppercase",
-                    letterSpacing: 0.5
-                  }}>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Code</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Name</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Currency</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Minimum</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Over minimum</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Unit</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Remarks</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {localChargeRows.map((row, i) => (
-                    <tr key={i} style={{
-                      borderBottom: `1px solid ${WICE_COLORS.border}`,
-                      background: i % 2 === 0 ? "#fff" : "#F9FAFC"
-                    }}>
-                      {Object.keys(emptyLocalChargeRow).map((field) => (
-                        <td key={field} style={{ padding: "8px" }}>
-                          {field === "code" ? (
-                            <input
-                              list={CHARGE_CODE_DATALIST_ID}
-                              value={row[field] || ""}
-                              onChange={(e) =>
-                                handleChargeCodeInputChange(
-                                  setLocalChargeRows,
-                                  i,
-                                  "code",
-                                  "name",
-                                  e.target.value,
-                                )
-                              }
-                              onBlur={(e) =>
-                                handleChargeCodeBlur(
-                                  setLocalChargeRows,
-                                  i,
-                                  "code",
-                                  "name",
-                                  e.target.value,
-                                )
-                              }
-                              style={{
-                                width: "100%",
-                                padding: "6px 8px",
-                                border: `1px solid ${WICE_COLORS.border}`,
-                                borderRadius: 4,
-                                fontSize: 13,
-                                background: "#fff",
-                              }}
-                            />
-                          ) : field === "currency" ? (
-                            <select
-                              value={row[field]}
-                              onChange={e =>
-                                updateRow(localChargeRows, setLocalChargeRows, i, field, e.target.value)
-                              }
-                              style={{
-                                width: "100%",
-                                padding: "6px 8px",
-                                border: `1px solid ${WICE_COLORS.border}`,
-                                borderRadius: 4,
-                                fontSize: 13,
-                                background: "#fff"
-                              }}
-                            >
-                              {CURRENCIES.map((currency) => (
-                                <option key={currency} value={currency}>
-                                  {currency}
-                                </option>
-                              ))}
-                            </select>
-                          ) : field === "unit" ? (
-                            <select
-                              value={row[field]}
-                              onChange={e => updateRow(localChargeRows, setLocalChargeRows, i, field, e.target.value)}
-                              style={{
-                                width: "100%",
-                                padding: "6px 8px",
-                                border: `1px solid ${WICE_COLORS.border}`,
-                                borderRadius: 4,
-                                fontSize: 13,
-                                background: "#fff"
-                              }}
-                            >
-                              <option value=""></option>
-                              {UNIT_OPTIONS.map((opt) => (
-                                <option key={opt} value={opt}>
-                                  {opt}
-                                </option>
-                              ))}
-                            </select>
-                          ) : (
-                            <input
-                              value={row[field]}
-                              onChange={e => updateRow(localChargeRows, setLocalChargeRows, i, field, e.target.value)}
-                              style={{
-                                width: "100%",
-                                padding: "6px 8px",
-                                border: `1px solid ${WICE_COLORS.border}`,
-                                borderRadius: 4,
-                                fontSize: 13,
-                                textAlign: ["minimum","overMinimum"].includes(field) ? "right" : "left",
-                                background: "#fff"
-                              }}
-                            />
-                          )}
-                        </td>
+                        </tr>
                       ))}
-                      <td style={{ padding: "8px", textAlign: "center" }}>
-                        <button
-                          type="button"
-                          onClick={() => removeRow(localChargeRows, setLocalChargeRows, i)}
-                          disabled={localChargeRows.length === 1}
-                          style={{
-                            background: localChargeRows.length === 1 ? "#f5f5f5" : "#fff",
-                            color: localChargeRows.length === 1 ? "#999" : WICE_COLORS.error,
-                            border: `1px solid ${localChargeRows.length === 1 ? "#ddd" : WICE_COLORS.error}`,
-                            padding: "4px 12px",
-                            borderRadius: 4,
-                            cursor: localChargeRows.length === 1 ? "not-allowed" : "pointer",
-                            fontSize: 13
-                          }}
-                        >
-                          Remove
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Customs Clearance Charge Table */}
-          <div style={{ marginBottom: 32 }}>
-            <div style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: 16
-            }}>
-              <h3 style={{
-                color: WICE_COLORS.primary,
-                fontWeight: 600,
-                fontSize: 20,
-                margin: 0
-              }}>
-                3) Customs Clearance Charge
-              </h3>
-              <button
-                type="button"
-                onClick={() => addRow(customsRows, setCustomsRows, emptyCustomsRow)}
-                style={{
-                  background: WICE_COLORS.primary,
-                  color: "#fff",
-                  border: "none",
-                  padding: "8px 20px",
-                  borderRadius: 6,
-                  fontWeight: 500,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  fontSize: 14
-                }}
-                onMouseOver={(e) => e.target.style.background = WICE_COLORS.secondary}
-                onMouseOut={(e) => e.target.style.background = WICE_COLORS.primary}
-              >
-                <svg style={{ width: 16, height: 16 }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
-                </svg>
-                Add Row
-              </button>
-            </div>
-            <div style={{ overflowX: "auto", border: `1px solid ${WICE_COLORS.border}`, borderRadius: 8 }}>
-              <table style={{ minWidth: 900, width: "100%", borderCollapse: "collapse" }}>
-                <thead>
-                  <tr style={{
-                    background: "linear-gradient(135deg, #005BAC 0%, #00ADEF 100%)",
-                    color: "#fff",
-                    fontSize: 12,
-                    fontWeight: 600,
-                    textTransform: "uppercase",
-                    letterSpacing: 0.5
-                  }}>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Code</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Name</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Currency</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Charge Rate</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Unit</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Remarks</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {customsRows.map((row, i) => (
-                    <tr key={i} style={{
-                      borderBottom: `1px solid ${WICE_COLORS.border}`,
-                      background: i % 2 === 0 ? "#fff" : "#F9FAFC"
-                    }}>
-                      {Object.keys(emptyCustomsRow).map((field) => (
-                        <td key={field} style={{ padding: "8px" }}>
-                          {field === "code" ? (
-                            <input
-                              list={CHARGE_CODE_DATALIST_ID}
-                              value={row[field] || ""}
-                              onChange={(e) =>
-                                handleChargeCodeInputChange(
-                                  setCustomsRows,
-                                  i,
-                                  "code",
-                                  "name",
-                                  e.target.value,
-                                )
-                              }
-                              onBlur={(e) =>
-                                handleChargeCodeBlur(
-                                  setCustomsRows,
-                                  i,
-                                  "code",
-                                  "name",
-                                  e.target.value,
-                                )
-                              }
-                              style={{
-                                width: "100%",
-                                padding: "6px 8px",
-                                border: `1px solid ${WICE_COLORS.border}`,
-                                borderRadius: 4,
-                                fontSize: 13,
-                                background: "#fff",
-                              }}
-                            />
-                          ) : field === "currency" ? (
-                            <select
-                              value={row[field]}
-                              onChange={e => updateRow(customsRows, setCustomsRows, i, field, e.target.value)}
-                              style={{
-                                width: "100%",
-                                padding: "6px 8px",
-                                border: `1px solid ${WICE_COLORS.border}`,
-                                borderRadius: 4,
-                                fontSize: 13,
-                                background: "#fff"
-                              }}
-                            >
-                              {CURRENCIES.map((currency) => (
-                                <option key={currency} value={currency}>
-                                  {currency}
-                                </option>
-                              ))}
-                            </select>
-                          ) : field === "unit" ? (
-                            <select
-                              value={row[field]}
-                              onChange={e => updateRow(customsRows, setCustomsRows, i, field, e.target.value)}
-                              style={{
-                                width: "100%",
-                                padding: "6px 8px",
-                                border: `1px solid ${WICE_COLORS.border}`,
-                                borderRadius: 4,
-                                fontSize: 13,
-                                background: "#fff"
-                              }}
-                            >
-                              <option value=""></option>
-                              {UNIT_OPTIONS.map((opt) => (
-                                <option key={opt} value={opt}>
-                                  {opt}
-                                </option>
-                              ))}
-                            </select>
-                          ) : (
-                            <input
-                              value={row[field]}
-                              onChange={e => updateRow(customsRows, setCustomsRows, i, field, e.target.value)}
-                              style={{
-                                width: "100%",
-                                padding: "6px 8px",
-                                border: `1px solid ${WICE_COLORS.border}`,
-                                borderRadius: 4,
-                                fontSize: 13,
-                                textAlign: field === "chargeRate" ? "right" : "left",
-                                background: "#fff"
-                              }}
-                            />
-                          )}
-                        </td>
-                      ))}
-                      <td style={{ padding: "8px", textAlign: "center" }}>
-                        <button
-                          type="button"
-                          onClick={() => removeRow(customsRows, setCustomsRows, i)}
-                          disabled={customsRows.length === 1}
-                          style={{
-                            background: customsRows.length === 1 ? "#f5f5f5" : "#fff",
-                            color: customsRows.length === 1 ? "#999" : WICE_COLORS.error,
-                            border: `1px solid ${customsRows.length === 1 ? "#ddd" : WICE_COLORS.error}`,
-                            padding: "4px 12px",
-                            borderRadius: 4,
-                            cursor: customsRows.length === 1 ? "not-allowed" : "pointer",
-                            fontSize: 13
-                          }}
-                        >
-                          Remove
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Transport Charge Table */}
-          <div style={{ marginBottom: 32 }}>
-            <div style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: 16
-            }}>
-              <h3 style={{
-                color: WICE_COLORS.primary,
-                fontWeight: 600,
-                fontSize: 20,
-                margin: 0
-              }}>
-                4) Transport Charge
-              </h3>
-              <button
-                type="button"
-                onClick={() => addRow(transportRows, setTransportRows, emptyTransportRow)}
-                style={{
-                  background: WICE_COLORS.primary,
-                  color: "#fff",
-                  border: "none",
-                  padding: "8px 20px",
-                  borderRadius: 6,
-                  fontWeight: 500,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  fontSize: 14
-                }}
-                onMouseOver={(e) => e.target.style.background = WICE_COLORS.secondary}
-                onMouseOut={(e) => e.target.style.background = WICE_COLORS.primary}
-              >
-                <svg style={{ width: 16, height: 16 }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
-                </svg>
-                Add Row
-              </button>
-            </div>
-            <div style={{ overflowX: "auto", border: `1px solid ${WICE_COLORS.border}`, borderRadius: 8 }}>
-              <table style={{ minWidth: 1200, width: "100%", borderCollapse: "collapse" }}>
-                <thead>
-                  <tr style={{
-                    background: "linear-gradient(135deg, #005BAC 0%, #00ADEF 100%)",
-                    color: "#fff",
-                    fontSize: 12,
-                    fontWeight: 600,
-                    textTransform: "uppercase",
-                    letterSpacing: 0.5
-                  }}>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Code</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Name</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Currency</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>4 Wheels</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>6 Wheels</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>10 Wheels</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Trailer 20'</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Trailer 40'</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Container Type</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Unit</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Remarks</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {transportRows.map((row, i) => (
-                    <tr
-                      key={i}
-                      style={{
-                        borderBottom: `1px solid ${WICE_COLORS.border}`,
-                        background: i % 2 === 0 ? "#fff" : "#F9FAFC",
-                      }}
-                    >
-                      {Object.keys(emptyTransportRow).map((field) => {
-                        const isTransportNumberField = [
-                          "wheels4",
-                          "wheels6",
-                          "wheels10",
-                          "trailer20",
-                          "trailer40",
-                        ].includes(field);
-                        return (
-                          <td key={field} style={{ padding: "8px" }}>
-                            {field === "code" ? (
-                              <input
-                                list={CHARGE_CODE_DATALIST_ID}
-                                value={row[field] || ""}
-                                onChange={(e) =>
-                                  handleChargeCodeInputChange(
-                                    setTransportRows,
-                                    i,
-                                    "code",
-                                    "name",
-                                    e.target.value,
-                                  )
-                                }
-                                onBlur={(e) =>
-                                  handleChargeCodeBlur(
-                                    setTransportRows,
-                                    i,
-                                    "code",
-                                    "name",
-                                    e.target.value,
-                                  )
-                                }
-                                style={{
-                                  width: "100%",
-                                  padding: "6px 8px",
-                                  border: `1px solid ${WICE_COLORS.border}`,
-                                  borderRadius: 4,
-                                  fontSize: 13,
-                                  background: "#fff",
-                                }}
-                              />
-                            ) : field === "currency" ? (
-                              <select
-                                value={row[field]}
-                                onChange={(e) =>
-                                  updateRow(
-                                    transportRows,
-                                    setTransportRows,
-                                    i,
-                                    field,
-                                    e.target.value,
-                                  )
-                                }
-                                style={{
-                                  width: "100%",
-                                  padding: "6px 8px",
-                                  border: `1px solid ${WICE_COLORS.border}`,
-                                  borderRadius: 4,
-                                  fontSize: 13,
-                                  background: "#fff",
-                                }}
-                              >
-                                {CURRENCIES.map((currency) => (
-                                  <option key={currency} value={currency}>
-                                    {currency}
-                                  </option>
-                                ))}
-                              </select>
-                            ) : field === "containerType" ? (
-                              <select
-                                value={row[field]}
-                                onChange={(e) =>
-                                  updateRow(
-                                    transportRows,
-                                    setTransportRows,
-                                    i,
-                                    field,
-                                    e.target.value,
-                                  )
-                                }
-                                style={{
-                                  width: "100%",
-                                  padding: "6px 8px",
-                                  border: `1px solid ${WICE_COLORS.border}`,
-                                  borderRadius: 4,
-                                  fontSize: 13,
-                                  background: "#fff",
-                                }}
-                              >
-                                <option value=""></option>
-                                {CONTAINER_TYPE_OPTIONS.map((opt) => (
-                                  <option key={opt} value={opt}>
-                                    {opt}
-                                  </option>
-                                ))}
-                              </select>
-                            ) : field === "unit" ? (
-                              <select
-                                value={row[field]}
-                                onChange={(e) =>
-                                  updateRow(
-                                    transportRows,
-                                    setTransportRows,
-                                    i,
-                                    field,
-                                    e.target.value,
-                                  )
-                                }
-                                style={{
-                                  width: "100%",
-                                  padding: "6px 8px",
-                                  border: `1px solid ${WICE_COLORS.border}`,
-                                  borderRadius: 4,
-                                  fontSize: 13,
-                                  background: "#fff",
-                                }}
-                              >
-                                <option value=""></option>
-                                {UNIT_OPTIONS.map((opt) => (
-                                  <option key={opt} value={opt}>
-                                    {opt}
-                                  </option>
-                                ))}
-                              </select>
-                            ) : (
-                              <input
-                                type={isTransportNumberField ? "number" : "text"}
-                                {...(isTransportNumberField
-                                  ? { min: 0, step: "any" }
-                                  : {})}
-                                value={row[field]}
-                                onChange={(e) => {
-                                  const nextValue = isTransportNumberField
-                                    ? normalizePositiveNumberInput(e.target.value)
-                                    : e.target.value;
-                                  updateRow(
-                                    transportRows,
-                                    setTransportRows,
-                                    i,
-                                    field,
-                                    nextValue,
-                                  );
-                                }}
-                                style={{
-                                  width: "100%",
-                                  padding: "6px 8px",
-                                  border: `1px solid ${WICE_COLORS.border}`,
-                                  borderRadius: 4,
-                                  fontSize: 13,
-                                  textAlign: isTransportNumberField
-                                    ? "right"
-                                    : "left",
-                                  background: "#fff",
-                                }}
-                              />
-                            )}
-                          </td>
-                        );
-                      })}
-                      <td style={{ padding: "8px", textAlign: "center" }}>
-                        <button
-                          type="button"
-                          onClick={() => removeRow(transportRows, setTransportRows, i)}
-                          disabled={transportRows.length === 1}
-                          style={{
-                            background: transportRows.length === 1 ? "#f5f5f5" : "#fff",
-                            color: transportRows.length === 1 ? "#999" : WICE_COLORS.error,
-                            border: `1px solid ${transportRows.length === 1 ? "#ddd" : WICE_COLORS.error}`,
-                            padding: "4px 12px",
-                            borderRadius: 4,
-                            cursor: transportRows.length === 1 ? "not-allowed" : "pointer",
-                            fontSize: 13
-                          }}
-                        >
-                          Remove
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Transport Charge Notes */}
-            <div style={{
-              marginTop: 16,
-              padding: 16,
-              background: "#F8FBFF",
-              border: `1px solid ${WICE_COLORS.border}`,
-              borderRadius: 8,
-              fontSize: 14
-            }}>
-              <div style={{ fontWeight: 600, marginBottom: 8, color: WICE_COLORS.primary }}>
-                If Any:
+                    </tbody>
+                  </TableWrap>
+                </TableCard>
               </div>
-              <div style={{ marginBottom: 4 }}>Chassis Detention</div>
-              <div>
-                *** Exclude any customs inspection, inspection for lift on/off and any additional charges if incurred which will be advised case by case or as per official receipt***
+            </SectionCard>
+
+            <SectionCard title="Origin Charge" headerBackground="#123B5D" marginBottom={24}>
+              <div style={{ display: "grid", gap: 18 }}>
+                {renderLocalChargeTable({ title: "Local Charge at Origin", rows: originLocalRows, setter: setOriginLocalRows, remark: originLocalRemark, setRemark: setOriginLocalRemark, summaryLabel: "Total Local Charge at Origin:" })}
+                {renderCustomsTable({ title: "Customs Clearance Charge at Origin", rows: originCustomsRows, setter: setOriginCustomsRows, summaryLabel: "Total Customs Clearance Charge at Origin:" })}
+                {renderTransportTable({ title: "Domestic Transport Charge at Origin", rows: originTransportRows, setter: setOriginTransportRows, notes: originTransportNotes, setNotes: setOriginTransportNotes, fhlAmount: originFhlFwbAmount, setFhlAmount: setOriginFhlFwbAmount, summaryLabel: "Total Domestic Transport Charge at Origin:" })}
+                <SummaryBox label="Total Origin Charge:" totals={grandOriginTotals} />
               </div>
+            </SectionCard>
+
+            <SectionCard title="Freight Charge" headerBackground="#12496D" marginBottom={24}>
+              <div style={{ display: "grid", gap: 18 }}>
+                {renderAirFreightTable()}
+                {renderSurchargeTable()}
+                <SummaryBox label="Total Freight Charge:" totals={grandFreightTotals} />
+              </div>
+            </SectionCard>
+
+            <SectionCard title="Destination Charge" headerBackground="#163A5F" marginBottom={24}>
+              <div style={{ display: "grid", gap: 18 }}>
+                {renderLocalChargeTable({ title: "Local Charge at Destination", rows: destinationLocalRows, setter: setDestinationLocalRows, remark: destinationLocalRemark, setRemark: setDestinationLocalRemark, summaryLabel: "Total Local Charge at Destination:" })}
+                {renderCustomsTable({ title: "Customs Clearance Charge at Destination", rows: destinationCustomsRows, setter: setDestinationCustomsRows, summaryLabel: "Total Customs Clearance Charge at Destination:" })}
+                {renderTransportTable({ title: "Domestic Transport Charge at Destination", rows: destinationTransportRows, setter: setDestinationTransportRows, notes: destinationTransportNotes, setNotes: setDestinationTransportNotes, fhlAmount: destinationFhlFwbAmount, setFhlAmount: setDestinationFhlFwbAmount, summaryLabel: "Total Domestic Transport Charge at Destination:" })}
+                <SummaryBox label="Total Destination Charge:" totals={grandDestinationTotals} />
+                <SummaryBox label="Grand Total:" totals={grandTotals} />
+              </div>
+            </SectionCard>
+
+            <SectionCard title="Footer" headerBackground="#15385F" marginBottom={24}>
+              <SubsectionCard title="Footer Details" columns="minmax(240px, 0.4fr) minmax(320px, 1fr)">
+                <FieldShell label="Credit Term (Days)">
+                  <FieldControl as="select" value={creditTermDays} onChange={(event) => setCreditTermDays(event.target.value)}>
+                    {CREDIT_TERM_OPTIONS.map((option) => <option key={option} value={option}>{option === 0 ? "Cash" : `${option} Days`}</option>)}
+                  </FieldControl>
+                </FieldShell>
+                <FieldShell label="Footer Remark">
+                  <FieldControl as="textarea" rows={4} value={footerRemark} onChange={(event) => setFooterRemark(event.target.value)} />
+                </FieldShell>
+              </SubsectionCard>
+            </SectionCard>
+
+            <SectionCard title="Signature" headerBackground="#0B416A" marginBottom={24}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 18 }}>
+                <SubsectionCard title="Proposed By">
+                  <FieldShell label="Name"><FieldControl value={signatureProposed.name} onChange={(event) => { proposedTouchedRef.current.name = true; setSignatureProposed((prev) => ({ ...prev, name: event.target.value })); }} /></FieldShell>
+                  <FieldShell label="Company"><FieldControl value={signatureProposed.company} onChange={(event) => { proposedTouchedRef.current.company = true; setSignatureProposed((prev) => ({ ...prev, company: event.target.value })); }} /></FieldShell>
+                  <FieldShell label="Phone"><FieldControl value={signatureProposed.phoneNo} onChange={(event) => { proposedTouchedRef.current.phoneNo = true; setSignatureProposed((prev) => ({ ...prev, phoneNo: event.target.value })); }} /></FieldShell>
+                  <FieldShell label="Office"><FieldControl value={signatureProposed.officeNo} onChange={(event) => { proposedTouchedRef.current.officeNo = true; setSignatureProposed((prev) => ({ ...prev, officeNo: event.target.value })); }} /></FieldShell>
+                  <FieldShell label="Ext"><FieldControl value={signatureProposed.ext} onChange={(event) => { proposedTouchedRef.current.ext = true; setSignatureProposed((prev) => ({ ...prev, ext: event.target.value })); }} /></FieldShell>
+                </SubsectionCard>
+                <SubsectionCard title="Approved By">
+                  <FieldShell label="Name"><FieldControl value={signatureApproved.name} onChange={(event) => { approvedTouchedRef.current.name = true; setSignatureApproved((prev) => ({ ...prev, name: event.target.value })); }} /></FieldShell>
+                  <FieldShell label="Company"><FieldControl value={signatureApproved.company} onChange={(event) => { approvedTouchedRef.current.company = true; setSignatureApproved((prev) => ({ ...prev, company: event.target.value })); }} /></FieldShell>
+                  <FieldShell label="Phone"><FieldControl value={signatureApproved.phoneNo} onChange={(event) => { approvedTouchedRef.current.phoneNo = true; setSignatureApproved((prev) => ({ ...prev, phoneNo: event.target.value })); }} /></FieldShell>
+                  <FieldShell label="Office"><FieldControl value={signatureApproved.officeNo} onChange={(event) => { approvedTouchedRef.current.officeNo = true; setSignatureApproved((prev) => ({ ...prev, officeNo: event.target.value })); }} /></FieldShell>
+                  <FieldShell label="Ext"><FieldControl value={signatureApproved.ext} onChange={(event) => { approvedTouchedRef.current.ext = true; setSignatureApproved((prev) => ({ ...prev, ext: event.target.value })); }} /></FieldShell>
+                </SubsectionCard>
+              </div>
+            </SectionCard>
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 12 }}>
+              <ActionButton variant="ghost" onClick={() => navigate("/quotations")} type="button">
+                Cancel
+              </ActionButton>
+              <ActionButton type="submit" disabled={loading}>
+                {loading ? "Saving..." : isEdit ? "Update Quotation" : "Create Quotation"}
+              </ActionButton>
             </div>
-          </div>
-
-          {/* Others Charge Table */}
-          <div style={{ marginBottom: 32 }}>
-            <div style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: 16
-            }}>
-              <h3 style={{
-                color: WICE_COLORS.primary,
-                fontWeight: 600,
-                fontSize: 20,
-                margin: 0
-              }}>
-                5) Others Charge
-              </h3>
-              <button
-                type="button"
-                onClick={() => addRow(othersRows, setOthersRows, emptyOthersRow)}
-                style={{
-                  background: WICE_COLORS.primary,
-                  color: "#fff",
-                  border: "none",
-                  padding: "8px 20px",
-                  borderRadius: 6,
-                  fontWeight: 500,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  fontSize: 14
-                }}
-                onMouseOver={(e) => e.target.style.background = WICE_COLORS.secondary}
-                onMouseOut={(e) => e.target.style.background = WICE_COLORS.primary}
-              >
-                <svg style={{ width: 16, height: 16 }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
-                </svg>
-                Add Row
-              </button>
-            </div>
-            <div style={{ overflowX: "auto", border: `1px solid ${WICE_COLORS.border}`, borderRadius: 8 }}>
-              <table style={{ minWidth: 900, width: "100%", borderCollapse: "collapse" }}>
-                <thead>
-                  <tr style={{
-                    background: "linear-gradient(135deg, #005BAC 0%, #00ADEF 100%)",
-                    color: "#fff",
-                    fontSize: 12,
-                    fontWeight: 600,
-                    textTransform: "uppercase",
-                    letterSpacing: 0.5
-                  }}>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Code</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Item Charge Name</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Currency</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Charge Rate</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Unit</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Remarks</th>
-                    <th style={{ padding: "12px", textAlign: "left" }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {othersRows.map((row, i) => (
-                    <tr key={i} style={{
-                      borderBottom: `1px solid ${WICE_COLORS.border}`,
-                      background: i % 2 === 0 ? "#fff" : "#F9FAFC"
-                    }}>
-                      {Object.keys(emptyOthersRow).map((field) => (
-                        <td key={field} style={{ padding: "8px" }}>
-                          {field === "code" ? (
-                            <input
-                              list={CHARGE_CODE_DATALIST_ID}
-                              value={row[field] || ""}
-                              onChange={(e) =>
-                                handleChargeCodeInputChange(
-                                  setOthersRows,
-                                  i,
-                                  "code",
-                                  "name",
-                                  e.target.value,
-                                )
-                              }
-                              onBlur={(e) =>
-                                handleChargeCodeBlur(
-                                  setOthersRows,
-                                  i,
-                                  "code",
-                                  "name",
-                                  e.target.value,
-                                )
-                              }
-                              style={{
-                                width: "100%",
-                                padding: "6px 8px",
-                                border: `1px solid ${WICE_COLORS.border}`,
-                                borderRadius: 4,
-                                fontSize: 13,
-                                background: "#fff",
-                              }}
-                            />
-                          ) : field === "currency" ? (
-                            <select
-                              value={row[field]}
-                              onChange={e => updateRow(othersRows, setOthersRows, i, field, e.target.value)}
-                              style={{
-                                width: "100%",
-                                padding: "6px 8px",
-                                border: `1px solid ${WICE_COLORS.border}`,
-                                borderRadius: 4,
-                                fontSize: 13,
-                                background: "#fff"
-                              }}
-                            >
-                              {CURRENCIES.map((currency) => (
-                                <option key={currency} value={currency}>
-                                  {currency}
-                                </option>
-                              ))}
-                            </select>
-                          ) : field === "unit" ? (
-                            <select
-                              value={row[field]}
-                              onChange={e => updateRow(othersRows, setOthersRows, i, field, e.target.value)}
-                              style={{
-                                width: "100%",
-                                padding: "6px 8px",
-                                border: `1px solid ${WICE_COLORS.border}`,
-                                borderRadius: 4,
-                                fontSize: 13,
-                                background: "#fff"
-                              }}
-                            >
-                              <option value=""></option>
-                              {UNIT_OPTIONS.map((opt) => (
-                                <option key={opt} value={opt}>
-                                  {opt}
-                                </option>
-                              ))}
-                            </select>
-                          ) : (
-                            <input
-                              value={row[field]}
-                              onChange={e => updateRow(othersRows, setOthersRows, i, field, e.target.value)}
-                              style={{
-                                width: "100%",
-                                padding: "6px 8px",
-                                border: `1px solid ${WICE_COLORS.border}`,
-                                borderRadius: 4,
-                                fontSize: 13,
-                                textAlign: field === "chargeRate" ? "right" : "left",
-                                background: "#fff"
-                              }}
-                            />
-                          )}
-                        </td>
-                      ))}
-                      <td style={{ padding: "8px", textAlign: "center" }}>
-                        <button
-                          type="button"
-                          onClick={() => removeRow(othersRows, setOthersRows, i)}
-                          disabled={othersRows.length === 1}
-                          style={{
-                            background: othersRows.length === 1 ? "#f5f5f5" : "#fff",
-                            color: othersRows.length === 1 ? "#999" : WICE_COLORS.error,
-                            border: `1px solid ${othersRows.length === 1 ? "#ddd" : WICE_COLORS.error}`,
-                            padding: "4px 12px",
-                            borderRadius: 4,
-                            cursor: othersRows.length === 1 ? "not-allowed" : "pointer",
-                            fontSize: 13
-                          }}
-                        >
-                          Remove
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Footer Section */}
-          <div style={{
-            border: `1px solid ${WICE_COLORS.border}`,
-            borderRadius: 12,
-            padding: 24,
-            marginBottom: 32,
-            background: "#F8FBFF"
-          }}>
-            <div style={{ marginBottom: 24 }}>
-              <div style={{ display: "flex", alignItems: "center", marginBottom: 16 }}>
-                <span style={{
-                  fontWeight: 600,
-                  color: WICE_COLORS.primary,
-                  marginRight: 12,
-                  fontSize: 16
-                }}>
-                  Credit Term:
-                </span>
-                <select
-                  value={creditTermDays}
-                  onChange={e => setCreditTermDays(e.target.value)}
-                  style={{
-                    width: 140,
-                    padding: "8px 12px",
-                    border: `1px solid ${WICE_COLORS.border}`,
-                    borderRadius: 6,
-                    marginRight: 8,
-                    fontSize: 14,
-                    background: "#FFF8E1"
-                  }}
-                >
-                  <option value={0}>Cash</option>
-                  <option value={7}>7 Days</option>
-                  <option value={15}>15 Days</option>
-                  <option value={30}>30 Days</option>
-                  <option value={60}>60 Days</option>
-                  <option value={90}>90 Days</option>
-                  <option value={120}>120 Days</option>
-                </select>
-              </div>
-
-              <div style={{ marginBottom: 16 }}>
-                <div style={{
-                  fontWeight: 600,
-                  color: WICE_COLORS.primary,
-                  marginBottom: 8,
-                  fontSize: 16
-                }}>
-                  Remarks:
-                </div>
-                <div style={{ marginBottom: 8, fontSize: 14, color: WICE_COLORS.text }}>
-                  - Rate are subject to Customs Fee/ OT, WICE Overtime, Storage Charge and excluding to any irregularity charge which will advise case by case, also subject to other charge as per receipt.
-                </div>
-              </div>
-
-              <div style={{ fontSize: 14, color: WICE_COLORS.text, marginBottom: 24 }}>
-                Hope the above offer is of interest to you and should you have any inquiry, please feel free to contact us. Look forward to serving you soon.
-              </div>
-            </div>
-
-            <div style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: 32,
-              borderTop: `1px solid ${WICE_COLORS.border}`,
-              paddingTop: 24
-            }}>
-              <div>
-                <div style={{
-                  fontWeight: 600,
-                  color: WICE_COLORS.primary,
-                  marginBottom: 16,
-                  fontSize: 16
-                }}>
-                  Proposed by
-                </div>
-                <div style={{ marginBottom: 12 }}>
-                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
-                    Name
-                  </div>
-                  <input
-                    placeholder="Name"
-                    value={signatureProposed.name}
-                    onChange={(e) => {
-                      proposedTouchedRef.current.name = true;
-                      setSignatureProposed({ ...signatureProposed, name: e.target.value });
-                    }}
-                    style={{
-                      width: "100%",
-                      padding: "10px 12px",
-                      border: `1px solid ${WICE_COLORS.border}`,
-                      borderRadius: 6,
-                      fontSize: 14,
-                      background: "#fff"
-                    }}
-                  />
-                </div>
-                <div style={{ marginBottom: 12 }}>
-                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
-                    Company
-                  </div>
-                  <input
-                    placeholder="Company"
-                    value={signatureProposed.company}
-                    onChange={(e) => {
-                      proposedTouchedRef.current.company = true;
-                      setSignatureProposed({ ...signatureProposed, company: e.target.value });
-                    }}
-                    style={{
-                      width: "100%",
-                      padding: "10px 12px",
-                      border: `1px solid ${WICE_COLORS.border}`,
-                      borderRadius: 6,
-                      fontSize: 14,
-                      background: "#fff"
-                    }}
-                  />
-                </div>
-                <div style={{ marginBottom: 12 }}>
-                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
-                    Phone No.
-                  </div>
-                  <input
-                    placeholder="Phone No."
-                    value={signatureProposed.phoneNo}
-                    onChange={(e) => {
-                      proposedTouchedRef.current.phoneNo = true;
-                      setSignatureProposed({ ...signatureProposed, phoneNo: e.target.value });
-                    }}
-                    style={{
-                      width: "100%",
-                      padding: "10px 12px",
-                      border: `1px solid ${WICE_COLORS.border}`,
-                      borderRadius: 6,
-                      fontSize: 14,
-                      background: "#fff"
-                    }}
-                  />
-                </div>
-                <div style={{ marginBottom: 12 }}>
-                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
-                    Office No.
-                  </div>
-                  <input
-                    placeholder="Office No."
-                    value={signatureProposed.officeNo}
-                    onChange={(e) => {
-                      proposedTouchedRef.current.officeNo = true;
-                      setSignatureProposed({ ...signatureProposed, officeNo: e.target.value });
-                    }}
-                    style={{
-                      width: "100%",
-                      padding: "10px 12px",
-                      border: `1px solid ${WICE_COLORS.border}`,
-                      borderRadius: 6,
-                      fontSize: 14,
-                      background: "#fff"
-                    }}
-                  />
-                </div>
-                <div>
-                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
-                    Extension
-                  </div>
-                  <input
-                    placeholder="Extension"
-                    value={signatureProposed.ext}
-                    onChange={(e) => {
-                      proposedTouchedRef.current.ext = true;
-                      setSignatureProposed({ ...signatureProposed, ext: e.target.value });
-                    }}
-                    style={{
-                      width: "100%",
-                      padding: "10px 12px",
-                      border: `1px solid ${WICE_COLORS.border}`,
-                      borderRadius: 6,
-                      fontSize: 14,
-                      background: "#fff"
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <div style={{
-                  fontWeight: 600,
-                  color: WICE_COLORS.primary,
-                  marginBottom: 16,
-                  fontSize: 16
-                }}>
-                  Approved by
-                </div>
-                <div style={{ marginBottom: 12 }}>
-                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
-                    Name
-                  </div>
-                  <input
-                    placeholder="Name"
-                    value={signatureApproved.name}
-                    onChange={e => {
-                      approvedTouchedRef.current.name = true;
-                      setSignatureApproved({ ...signatureApproved, name: e.target.value });
-                    }}
-                    style={{
-                      width: "100%",
-                      padding: "10px 12px",
-                      border: `1px solid ${WICE_COLORS.border}`,
-                      borderRadius: 6,
-                      fontSize: 14,
-                      background: "#fff"
-                    }}
-                  />
-                </div>
-                <div style={{ marginBottom: 12 }}>
-                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
-                    Company
-                  </div>
-                  <input
-                    placeholder="Company"
-                    value={signatureApproved.company}
-                    onChange={e => {
-                      approvedTouchedRef.current.company = true;
-                      setSignatureApproved({ ...signatureApproved, company: e.target.value });
-                    }}
-                    style={{
-                      width: "100%",
-                      padding: "10px 12px",
-                      border: `1px solid ${WICE_COLORS.border}`,
-                      borderRadius: 6,
-                      fontSize: 14,
-                      background: "#fff"
-                    }}
-                  />
-                </div>
-                <div style={{ marginBottom: 12 }}>
-                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
-                    Phone No.
-                  </div>
-                  <input
-                    placeholder="Phone No."
-                    value={signatureApproved.phoneNo}
-                    onChange={e => {
-                      approvedTouchedRef.current.phoneNo = true;
-                      setSignatureApproved({ ...signatureApproved, phoneNo: e.target.value });
-                    }}
-                    style={{
-                      width: "100%",
-                      padding: "10px 12px",
-                      border: `1px solid ${WICE_COLORS.border}`,
-                      borderRadius: 6,
-                      fontSize: 14,
-                      background: "#fff"
-                    }}
-                  />
-                </div>
-                <div style={{ marginBottom: 12 }}>
-                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
-                    Office No.
-                  </div>
-                  <input
-                    placeholder="Office No."
-                    value={signatureApproved.officeNo}
-                    onChange={e => {
-                      approvedTouchedRef.current.officeNo = true;
-                      setSignatureApproved({ ...signatureApproved, officeNo: e.target.value });
-                    }}
-                    style={{
-                      width: "100%",
-                      padding: "10px 12px",
-                      border: `1px solid ${WICE_COLORS.border}`,
-                      borderRadius: 6,
-                      fontSize: 14,
-                      background: "#fff"
-                    }}
-                  />
-                </div>
-                <div>
-                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4, color: WICE_COLORS.text }}>
-                    Extension
-                  </div>
-                  <input
-                    placeholder="Extension"
-                    value={signatureApproved.ext}
-                    onChange={e => {
-                      approvedTouchedRef.current.ext = true;
-                      setSignatureApproved({ ...signatureApproved, ext: e.target.value });
-                    }}
-                    style={{
-                      width: "100%",
-                      padding: "10px 12px",
-                      border: `1px solid ${WICE_COLORS.border}`,
-                      borderRadius: 6,
-                      fontSize: 14,
-                      background: "#fff"
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Submit Button */}
-          <div style={{ textAlign: "center" }}>
-            <button
-              type="submit"
-              disabled={loading}
-              style={{
-                background: loading ? "#ccc" : "linear-gradient(135deg, #005BAC 0%, #00ADEF 100%)",
-                color: "#fff",
-                border: "none",
-                padding: "16px 48px",
-                borderRadius: 8,
-                fontWeight: 600,
-                fontSize: 16,
-                cursor: loading ? "not-allowed" : "pointer",
-                transition: "all 0.3s",
-                minWidth: 200,
-                letterSpacing: 0.5
-              }}
-              onMouseOver={(e) => !loading && (e.target.style.transform = "translateY(-2px)", e.target.style.boxShadow = "0 8px 25px rgba(0, 91, 172, 0.3)")}
-              onMouseOut={(e) => !loading && (e.target.style.transform = "translateY(0)", e.target.style.boxShadow = "none")}
-            >
-              {loading ? (
-                <span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
-                  <svg style={{ width: 20, height: 20, animation: "spin 1s linear infinite" }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <circle style={{ opacity: 0.25 }} cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path style={{ opacity: 0.75 }} fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                  Saving...
-                </span>
-              ) : (isEdit ? "Update Quotation" : "Create Quotation")}
-            </button>
-          </div>
-        </form>
+          </form>
+        </SectionCard>
       </div>
     </div>
   );
