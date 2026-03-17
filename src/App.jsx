@@ -43,6 +43,7 @@ import TriangleAirFreightQuotationPreview from "./pages/TriangleAirFreightQuotat
 import PendingApproval from "./pages/PendingApproval";
 import CreateUser from "./pages/CreateUser";
 import Inquiries from "./pages/Inquiries";
+import { restorePreviewRouteFromQuery } from "./utils/previewRoute";
 import axios from "axios";
 import {
   BrowserRouter as Router,
@@ -55,6 +56,8 @@ import {
 } from "react-router-dom";
 
 const { Header, Content, Footer } = Layout;
+
+restorePreviewRouteFromQuery();
 
 // Protected Route Component
 function ProtectedRoute({ children }) {

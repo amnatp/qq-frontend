@@ -3,6 +3,7 @@ import { Modal } from "antd";
 import { useNavigate } from "react-router-dom";
 import { getToken } from "../auth";
 import { downloadWithAuth } from "../utils/download";
+import { buildPreviewWindowUrl } from "../utils/previewRoute";
 
 const TYPE_META = {
   SeaExport: {
@@ -153,7 +154,9 @@ export default function QuotationCard({ quotation, userRole, userId }) {
 
       <div className="flex gap-2 pt-2">
         <button
-          onClick={() => window.open(meta.previewPath(resolvedId), "_blank")}
+          onClick={() =>
+            window.open(buildPreviewWindowUrl(meta.previewPath(resolvedId)), "_blank", "noopener,noreferrer")
+          }
           className="flex-1 py-2 rounded-lg bg-slate-900 text-white font-semibold hover:bg-slate-800 transition"
         >
           View

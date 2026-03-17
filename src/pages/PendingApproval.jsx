@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Modal, Input } from "antd";
 import { getToken } from "../auth";
 import { getProfile } from "../api";
+import { buildPreviewWindowUrl } from "../utils/previewRoute";
 
 const TYPE_META = {
   SeaExport: {
@@ -293,7 +294,9 @@ export default function PendingApproval() {
 
               <div className="grid grid-cols-2 gap-2 pt-2">
                 <button
-                  onClick={() => window.open(meta.previewPath(q.id), "_blank")}
+                  onClick={() =>
+                    window.open(buildPreviewWindowUrl(meta.previewPath(q.id)), "_blank", "noopener,noreferrer")
+                  }
                   className="py-2 rounded-lg bg-slate-900 text-white font-semibold hover:bg-slate-800 transition"
                 >
                   View
