@@ -1,6 +1,6 @@
 import React from "react";
-import SeaExportQuotationBuilder from "./SeaExportQuotationBuilder";
+import SeaQuotationBuilder from "./SeaQuotationBuilder";
 
 export default function SeaExportQuotationForm() {
-  return <SeaExportQuotationBuilder />;
+  return <SeaQuotationBuilder mode="export" />;
 }

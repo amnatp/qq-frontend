@@ -205,7 +205,11 @@ function Table({ columns, rows, rowKey, minWidth = 960 }) {
   );
 }
 
-export default function SeaExportQuotationView({ quotation, onDownload }) {
+export default function SeaExportQuotationView({
+  quotation,
+  onDownload,
+  title = "Sea Export Quotation",
+}) {
   if (!quotation) return null;
 
   const header = quotation.header || {};
@@ -395,7 +399,7 @@ export default function SeaExportQuotationView({ quotation, onDownload }) {
 
   return (
     <div className="quotation-sheet">
-      <Section title="Sea Export Quotation">
+      <Section title={title}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
           <div>
             <div style={{ color: COLORS.muted, fontSize: 12 }}>Quotation No.</div>

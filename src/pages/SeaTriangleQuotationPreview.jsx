@@ -2,7 +2,24 @@ import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { getToken } from "../auth";
 import { downloadWithAuth } from "../utils/download";
-import SeaTriangleQuotationView from "../components/SeaTriangleQuotationView";
+import SeaExportQuotationView from "../components/SeaExportQuotationView";
+
+function normalizeTriangleQuotationForPreview(quotation) {
+  if (!quotation) return quotation;
+  return {
+    ...quotation,
+    header: quotation.triangleHeader || quotation.header || {},
+    oceanFreight:
+      quotation.triangleOceanFreight || quotation.oceanFreight || {},
+    localCharge: quotation.triangleLocalCharge || quotation.localCharge || {},
+    customsClearance:
+      quotation.triangleCustomsClearance || quotation.customsClearance || {},
+    transportCharge:
+      quotation.triangleTransportCharge || quotation.transportCharge || {},
+    othersCharge:
+      quotation.triangleOthersCharge || quotation.othersCharge || {},
+  };
+}
 
 export default function SeaTriangleQuotationPreview() {
   const { id } = useParams();
@@ -52,7 +69,11 @@ export default function SeaTriangleQuotationPreview() {
 
   return (
     <div className="quotation-page">
-      <SeaTriangleQuotationView quotation={quotation} onDownload={handleDownload} />
+      <SeaExportQuotationView
+        quotation={normalizeTriangleQuotationForPreview(quotation)}
+        onDownload={handleDownload}
+        title="Sea Triangle Quotation"
+      />
     </div>
   );
 }

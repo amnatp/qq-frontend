@@ -1,8 +1,21 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { getToken } from "../auth";
-import SeaImportQuotationView from "../components/SeaImportQuotationView";
+import SeaExportQuotationView from "../components/SeaExportQuotationView";
 import { downloadWithAuth } from "../utils/download";
+
+function normalizeImportQuotationForPreview(quotation) {
+  if (!quotation) return quotation;
+  return {
+    ...quotation,
+    header: quotation.importHeader || quotation.header || {},
+    oceanFreight: quotation.oceanFreight || {},
+    localCharge: quotation.localCharge || {},
+    customsClearance: quotation.customsClearance || {},
+    transportCharge: quotation.transportCharge || {},
+    othersCharge: quotation.othersCharge || {},
+  };
+}
 
 export default function SeaImportQuotationPreview() {
   const { id } = useParams();
@@ -52,7 +65,11 @@ export default function SeaImportQuotationPreview() {
 
   return (
     <div className="quotation-page">
-      <SeaImportQuotationView quotation={quotation} onDownload={handleDownload} />
+      <SeaExportQuotationView
+        quotation={normalizeImportQuotationForPreview(quotation)}
+        onDownload={handleDownload}
+        title="Sea Import Quotation"
+      />
     </div>
   );
 }
