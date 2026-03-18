@@ -3176,7 +3176,7 @@ export default function SeaExportQuotationBuilder() {
                   style={baseInputStyle(false)}
                 />
               </FieldShell>
-              <FieldShell label="Temperature Range (*C)">
+              <FieldShell label="Temperature Range (℃)">
                 <input
                   value={cargoInformation.specialConditions.temperatureRange}
                   onChange={(event) =>

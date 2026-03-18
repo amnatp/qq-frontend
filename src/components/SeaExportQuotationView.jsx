@@ -489,7 +489,7 @@ export default function SeaExportQuotationView({
             { label: "Total Containers", value: quantities.total },
             { label: "Total Volume (CBM)", value: formatNumber(totalVolume) },
             { label: "Weight (Kg)", value: formatNumber(cargoInformation.weightKg || 0) },
-            { label: "Temperature Range (*C)", value: cargoInformation.specialConditions?.temperatureRange },
+            { label: "Temperature Range (℃)", value: cargoInformation.specialConditions?.temperatureRange },
             { label: "Hazmat Class", value: cargoInformation.specialConditions?.hazmatClass },
             { label: "UN Number", value: cargoInformation.specialConditions?.unNumber },
             { label: "Stackable", value: cargoInformation.specialConditions?.stackable },

@@ -32,6 +32,7 @@ import {
   CURRENCIES,
   DEFAULT_SURCHARGE_REMARK,
   DEFAULT_TRANSPORT_NOTE,
+  HAZMAT_CLASS_OPTIONS,
   INQUIRY_TYPE_OPTIONS,
   LOAD_TYPE_OPTIONS,
   ORIGIN_DESCRIPTION,
@@ -3506,7 +3507,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                   style={baseInputStyle(false)}
                 />
               </FieldShell>
-              <FieldShell label="Temperature Range (*C)">
+              <FieldShell label="Temperature Range (℃)">
                 <input
                   value={cargoInformation.specialConditions.temperatureRange}
                   onChange={(event) =>
@@ -3519,13 +3520,20 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                 />
               </FieldShell>
               <FieldShell label="Hazmat Class">
-                <input
+                <select
                   value={cargoInformation.specialConditions.hazmatClass}
                   onChange={(event) =>
                     setSpecialConditionField("hazmatClass", event.target.value)
                   }
                   style={baseInputStyle(false)}
-                />
+                >
+                  <option value="">Select</option>
+                  {HAZMAT_CLASS_OPTIONS.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
               </FieldShell>
               <FieldShell label="UN Number" error={errors.unNumber}>
                 <input

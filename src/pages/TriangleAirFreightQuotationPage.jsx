@@ -62,6 +62,18 @@ const INCOTERM_OPTIONS = [
   "DAP",
 ];
 const STACKABLE_OPTIONS = ["", "Yes", "No"];
+const HAZMAT_CLASS_OPTIONS = [
+  "None",
+  "Class 1 – Explosives",
+  "Class 2 – Gases",
+  "Class 3 – Flammable Liquids",
+  "Class 4 – Flammable Solids",
+  "Class 5 – Oxidizers & Organic Peroxides",
+  "Class 6 – Toxic & Infectious Substances",
+  "Class 7 – Radioactive Material",
+  "Class 8 – Corrosives",
+  "Class 9 – Miscellaneous Dangerous Good",
+];
 const UNIT_OPTIONS = [
   "Per AWB",
   "Per HAWB",
@@ -2328,8 +2340,13 @@ export default function TriangleAirFreightQuotationPage() {
                   <FieldShell label="Quantity Pallet" error={errors.cargoQuantity}><FieldControl value={cargoInformation.quantityPallet} onChange={(event) => updateCargo("quantityPallet", normalizePositiveNumberInput(event.target.value))} data-field="cargoQuantity" hasError={Boolean(errors.cargoQuantity)} /></FieldShell>
                   <FieldShell label="Quantity Carton" error={errors.cargoQuantity}><FieldControl value={cargoInformation.quantityCarton} onChange={(event) => updateCargo("quantityCarton", normalizePositiveNumberInput(event.target.value))} hasError={Boolean(errors.cargoQuantity)} /></FieldShell>
                   <FieldShell label="Weight (Kg)"><FieldControl value={cargoInformation.weightKg} onChange={(event) => updateCargo("weightKg", normalizePositiveNumberInput(event.target.value))} /></FieldShell>
-                  <FieldShell label="Temperature Range (*C)"><FieldControl value={cargoInformation.temperatureRange} onChange={(event) => updateCargo("temperatureRange", event.target.value)} /></FieldShell>
-                  <FieldShell label="Hazmat Class"><FieldControl value={cargoInformation.hazmatClass} onChange={(event) => updateCargo("hazmatClass", event.target.value)} /></FieldShell>
+                  <FieldShell label="Temperature Range (℃)"><FieldControl value={cargoInformation.temperatureRange} onChange={(event) => updateCargo("temperatureRange", event.target.value)} /></FieldShell>
+                  <FieldShell label="Hazmat Class">
+                    <FieldControl as="select" value={cargoInformation.hazmatClass} onChange={(event) => updateCargo("hazmatClass", event.target.value)}>
+                      <option value="">Select</option>
+                      {HAZMAT_CLASS_OPTIONS.map((option) => <option key={option} value={option}>{option}</option>)}
+                    </FieldControl>
+                  </FieldShell>
                   <FieldShell label="UN Number"><FieldControl value={cargoInformation.unNumber} onChange={(event) => updateCargo("unNumber", event.target.value)} /></FieldShell>
                   <FieldShell label="Stackable">
                     <FieldControl as="select" value={cargoInformation.stackable} onChange={(event) => updateCargo("stackable", event.target.value)}>

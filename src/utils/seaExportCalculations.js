@@ -2,6 +2,18 @@ export const INQUIRY_TYPE_OPTIONS = ["Bidding", "Regular", "Inquiry", "Spot"];
 export const LOAD_TYPE_OPTIONS = ["FCL", "LCL"];
 export const CONTAINER_TYPE_OPTIONS = ["DC", "DG", "HC", "RF", "OT"];
 export const STACKABLE_OPTIONS = ["Yes", "No"];
+export const HAZMAT_CLASS_OPTIONS = [
+  "None",
+  "Class 1 – Explosives",
+  "Class 2 – Gases",
+  "Class 3 – Flammable Liquids",
+  "Class 4 – Flammable Solids",
+  "Class 5 – Oxidizers & Organic Peroxides",
+  "Class 6 – Toxic & Infectious Substances",
+  "Class 7 – Radioactive Material",
+  "Class 8 – Corrosives",
+  "Class 9 – Miscellaneous Dangerous Good",
+];
 export const UNIT_OPTIONS = [
   "Per Container",
   "Per CBM",

@@ -199,7 +199,7 @@ export default function AirExportQuotationView({
             { label: "Quantity Pallet", value: cargo.quantityPallet },
             { label: "Quantity Carton", value: cargo.quantityCarton },
             { label: "Weight (Kg)", value: cargo.weightKg },
-            { label: "Temperature Range (*C)", value: cargo.temperatureRange },
+            { label: "Temperature Range (℃)", value: cargo.temperatureRange },
             { label: "Hazmat Class", value: cargo.hazmatClass },
             { label: "UN Number", value: cargo.unNumber },
             { label: "Stackable", value: cargo.stackable },
