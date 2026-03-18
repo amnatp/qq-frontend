@@ -18,6 +18,8 @@ import {
   SummaryBox as SharedSummaryBox,
 } from "./quotationFormUi";
 import {
+  getChargeCodes,
+  getLocations,
   getNextQuotationNumber,
   getProfile,
   getRateRunnerContacts,
@@ -66,11 +68,6 @@ const LOCATION_DATALIST_ID = "sea-export-location-options";
 const CHARGE_CODE_DATALIST_ID = "sea-export-charge-code-options";
 const RR_CUSTOMER_DATALIST_ID = "sea-export-customer-options";
 const RR_CONTACT_DATALIST_ID = "sea-export-contact-options";
-const LOCATION_API_URL = "https://masterdata-api.azurewebsites.net/api/locations";
-const LOCATION_API_KEY = "7mK9pL3xR8wQ2vN6fJ4hT1yB5zC0aE8dG7sU9iO6mP3";
-const CHARGE_CODE_API_URL =
-  "https://masterdata-api.azurewebsites.net/api/chargecodes";
-const CHARGE_CODE_API_KEY = "7mK9pL3xR8wQ2vN6fJ4hT1yB5zC0aE8dG7sU9iO6mP3";
 const PROPOSED_COMPANY = "WICE Logistics Public Company Limited";
 
 const WICE_COLORS = {
@@ -1145,14 +1142,7 @@ export default function SeaExportQuotationBuilder() {
     startApiFieldLoading(loadingKey);
     const request = (async () => {
       try {
-        const response = await fetch(
-          `${LOCATION_API_URL}/${encodeURIComponent(query)}`,
-          {
-            headers: { "X-Api-Key": LOCATION_API_KEY },
-          },
-        );
-        if (!response.ok) return [];
-        const data = await response.json();
+        const data = await getLocations(query);
         return Array.isArray(data) ? data : [];
       } catch {
         return [];
@@ -1235,14 +1225,7 @@ export default function SeaExportQuotationBuilder() {
     startApiFieldLoading(loadingKey);
     const request = (async () => {
       try {
-        const response = await fetch(
-          `${CHARGE_CODE_API_URL}/${encodeURIComponent(query)}`,
-          {
-            headers: { "X-Api-Key": CHARGE_CODE_API_KEY },
-          },
-        );
-        if (!response.ok) return [];
-        const data = await response.json();
+        const data = await getChargeCodes(query);
         const list = Array.isArray(data) ? data : [];
         return list.filter((item) =>
           String(item?.itemCode || "")

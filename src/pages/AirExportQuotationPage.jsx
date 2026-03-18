@@ -1,7 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Modal } from "antd";
 import { useNavigate, useParams } from "react-router-dom";
-import { getAirportByCode, getNextQuotationNumber, getProfile } from "../api";
+import {
+  getAirportByCode,
+  getChargeCodes,
+  getLocations,
+  getNextQuotationNumber,
+  getProfile,
+} from "../api";
 import { getToken } from "../auth";
 import airlinesData from "../data/airlines.json";
 import {
@@ -39,9 +45,7 @@ const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
 const AIRPORT_DATALIST_ID = "air-export-airport-options";
 const AIRLINE_DATALIST_ID = "air-export-airline-options";
 const CHARGE_CODE_DATALIST_ID = "air-export-charge-code-options";
-const CHARGE_CODE_API_URL =
-  "https://masterdata-api.azurewebsites.net/api/chargecodes";
-const CHARGE_CODE_API_KEY = "7mK9pL3xR8wQ2vN6fJ4hT1yB5zC0aE8dG7sU9iO6mP3";
+const LOCATION_DATALIST_ID = "air-export-location-options";
 const ATTENTION_TITLE_OPTIONS = ["", "Mr.", "Ms.", "Mrs.", "K."];
 const STATUS_OPTIONS = ["Pending", "Postponed", "Cancelled", "Won", "Lost"];
 const INCOTERM_OPTIONS = [
@@ -616,6 +620,7 @@ export default function AirExportQuotationPage() {
   const [airportOptions, setAirportOptions] = useState([]);
   const [airlineOptions, setAirlineOptions] = useState([]);
   const [chargeCodeOptions, setChargeCodeOptions] = useState([]);
+  const [locationOptions, setLocationOptions] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -628,6 +633,9 @@ export default function AirExportQuotationPage() {
   const chargeCodeQueryRef = useRef("");
   const chargeCodeCacheRef = useRef(new Map());
   const chargeCodeInflightRef = useRef(new Map());
+  const locationQueryRef = useRef("");
+  const locationCacheRef = useRef(new Map());
+  const locationInflightRef = useRef(new Map());
   const proposedTouchedRef = useRef({
     name: false,
     company: false,
@@ -1070,6 +1078,85 @@ export default function AirExportQuotationPage() {
     updateRowField(setAirFreightRows, rowIndex, "finalDestination", formatAirportLabel(airport.code || code, airport.name));
   }
 
+  function normalizeLocationQuery(value) {
+    return String(value || "").trim();
+  }
+
+  function extractLocationQuery(value) {
+    const raw = normalizeLocationQuery(value);
+    if (!raw) return "";
+    return raw.split(",")[0].split("(")[0].trim();
+  }
+
+  function formatLocationLabel(location) {
+    return String(location?.name || location?.nameWoDiacritics || "").trim();
+  }
+
+  function formatLocationOptionLabel(location) {
+    const name = formatLocationLabel(location);
+    const country = String(location?.countryCode || "").trim();
+    if (!name) return "";
+    return country ? `${name}, ${country}` : name;
+  }
+
+  async function loadLocationOptions(value) {
+    const query = extractLocationQuery(value).toLowerCase();
+    locationQueryRef.current = query;
+    if (!query || query.length < 2) {
+      setLocationOptions([]);
+      return [];
+    }
+    if (locationCacheRef.current.has(query)) {
+      const cached = locationCacheRef.current.get(query);
+      setLocationOptions(cached);
+      return cached;
+    }
+    if (locationInflightRef.current.has(query)) {
+      const inflight = locationInflightRef.current.get(query);
+      const list = await inflight;
+      if (locationQueryRef.current === query) setLocationOptions(list);
+      return list;
+    }
+    const request = (async () => {
+      try {
+        const data = await getLocations(query);
+        return Array.isArray(data) ? data : [];
+      } catch {
+        return [];
+      } finally {
+        locationInflightRef.current.delete(query);
+      }
+    })();
+    locationInflightRef.current.set(query, request);
+    const list = await request;
+    locationCacheRef.current.set(query, list);
+    if (locationQueryRef.current === query) setLocationOptions(list);
+    return list;
+  }
+
+  function findLocationByName(value, options = locationOptions) {
+    const normalized = extractLocationQuery(value).toLowerCase();
+    if (!normalized) return null;
+    return (
+      options.find((location) => {
+        const name = String(location?.name || "").toLowerCase();
+        const alt = String(location?.nameWoDiacritics || "").toLowerCase();
+        return name === normalized || alt === normalized;
+      }) || null
+    );
+  }
+
+  function handleLocationInputChange(setter, rowIndex, field, value) {
+    updateRowField(setter, rowIndex, field, value);
+    void loadLocationOptions(value);
+  }
+
+  function handleLocationBlur(setter, rowIndex, field, value) {
+    const match = findLocationByName(value);
+    if (!match) return;
+    updateRowField(setter, rowIndex, field, formatLocationLabel(match));
+  }
+
   async function loadChargeCodeOptions(value) {
     const query = normalizeChargeCodeQuery(value);
     chargeCodeQueryRef.current = query;
@@ -1090,11 +1177,7 @@ export default function AirExportQuotationPage() {
     }
     const request = (async () => {
       try {
-        const response = await fetch(`${CHARGE_CODE_API_URL}/${encodeURIComponent(query)}`, {
-          headers: { "X-Api-Key": CHARGE_CODE_API_KEY },
-        });
-        if (!response.ok) return [];
-        const data = await response.json();
+        const data = await getChargeCodes(query);
         return Array.isArray(data) ? data : [];
       } catch {
         return [];
@@ -1679,13 +1762,13 @@ export default function AirExportQuotationPage() {
                   <FieldControl compact value={row.itemChargeName} onChange={(event) => updateRowField(setter, index, "itemChargeName", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
-                  <FieldControl compact value={row.fromCity} onChange={(event) => updateRowField(setter, index, "fromCity", event.target.value)} />
+                  <FieldControl compact list={LOCATION_DATALIST_ID} value={row.fromCity} onChange={(event) => handleLocationInputChange(setter, index, "fromCity", event.target.value)} onBlur={(event) => handleLocationBlur(setter, index, "fromCity", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
                   <FieldControl compact value={row.fromAddress} onChange={(event) => updateRowField(setter, index, "fromAddress", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
-                  <FieldControl compact value={row.toCity} onChange={(event) => updateRowField(setter, index, "toCity", event.target.value)} />
+                  <FieldControl compact list={LOCATION_DATALIST_ID} value={row.toCity} onChange={(event) => handleLocationInputChange(setter, index, "toCity", event.target.value)} onBlur={(event) => handleLocationBlur(setter, index, "toCity", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
                   <FieldControl compact value={row.toAddress} onChange={(event) => updateRowField(setter, index, "toAddress", event.target.value)} />
@@ -1991,6 +2074,13 @@ export default function AirExportQuotationPage() {
             if (!code) return null;
             const description = String(item?.itemDescription || "").trim();
             return <option key={`${code}-${description}`} value={code} label={description ? `${code} - ${description}` : code} />;
+          })}
+        </datalist>
+        <datalist id={LOCATION_DATALIST_ID}>
+          {locationOptions.map((location) => {
+            const name = formatLocationLabel(location);
+            if (!name) return null;
+            return <option key={`${name}-${location?.countryCode || ""}`} value={name} label={formatLocationOptionLabel(location)} />;
           })}
         </datalist>
 

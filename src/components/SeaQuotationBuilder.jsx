@@ -18,6 +18,8 @@ import {
   SummaryBox as SharedSummaryBox,
 } from "./quotationFormUi";
 import {
+  getChargeCodes,
+  getLocations,
   getNextQuotationNumber,
   getProfile,
   getRateRunnerContacts,
@@ -66,11 +68,6 @@ const LOCATION_DATALIST_ID = "sea-export-location-options";
 const CHARGE_CODE_DATALIST_ID = "sea-export-charge-code-options";
 const RR_CUSTOMER_DATALIST_ID = "sea-export-customer-options";
 const RR_CONTACT_DATALIST_ID = "sea-export-contact-options";
-const LOCATION_API_URL = "https://masterdata-api.azurewebsites.net/api/locations";
-const LOCATION_API_KEY = "7mK9pL3xR8wQ2vN6fJ4hT1yB5zC0aE8dG7sU9iO6mP3";
-const CHARGE_CODE_API_URL =
-  "https://masterdata-api.azurewebsites.net/api/chargecodes";
-const CHARGE_CODE_API_KEY = "7mK9pL3xR8wQ2vN6fJ4hT1yB5zC0aE8dG7sU9iO6mP3";
 const PROPOSED_COMPANY = "WICE Logistics Public Company Limited";
 const DEFAULT_LOCAL_REMARK = "***Subject to VAT 7%***";
 const MODE_INTRO_TEXT = {
@@ -1239,6 +1236,20 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
     return name ? `${code} - (${name})` : code;
   }
 
+  function findSeaportByCode(code, options = seaportOptions) {
+    const normalized = normalizeSeaportQuery(code);
+    if (!normalized) return null;
+    return (
+      options.find((port) => {
+        const portCode = String(port?.portCode || "").trim().toUpperCase();
+        const shortPortCode = String(port?.shortPortCode || "")
+          .trim()
+          .toUpperCase();
+        return portCode === normalized || shortPortCode === normalized;
+      }) || null
+    );
+  }
+
   async function loadSeaportOptions(value, loadingKey) {
     const query = extractSeaportQuery(value);
     seaportQueryRef.current = query;
@@ -1284,15 +1295,26 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
     }
   }
 
-  function findSeaportByCode(code, options = seaportOptions) {
-    const normalized = normalizeSeaportQuery(code);
-    if (!normalized) return null;
-    return (
-      options.find(
-        (port) =>
-          String(port?.portCode || "").trim().toUpperCase() === normalized,
-      ) || null
-    );
+  async function handlePortCodeInputChange(
+    index,
+    codeField,
+    nameField,
+    value,
+    loadingKey,
+  ) {
+    const normalized = extractSeaportQuery(value);
+    updateRow(setOceanFreightRows, index, codeField, normalized);
+    if (!normalized) {
+      setSeaportOptions([]);
+      updateRow(setOceanFreightRows, index, nameField, "");
+      return;
+    }
+    const list = await loadSeaportOptions(normalized, loadingKey);
+    const match = findSeaportByCode(normalized, list);
+    updateRow(setOceanFreightRows, index, nameField, match?.portName || "");
+    if (match?.portCode) {
+      updateRow(setOceanFreightRows, index, codeField, match.portCode);
+    }
   }
 
   async function resolveSeaport(code, loadingKey) {
@@ -1300,10 +1322,10 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
     if (!normalized) return null;
     if (seaportCacheRef.current.has(normalized)) {
       const cached = seaportCacheRef.current.get(normalized);
-      return findSeaportByCode(normalized, cached) || cached[0] || null;
+      return findSeaportByCode(normalized, cached);
     }
     const list = await loadSeaportOptions(normalized, loadingKey);
-    return findSeaportByCode(normalized, list) || list[0] || null;
+    return findSeaportByCode(normalized, list);
   }
 
   async function handlePortCodeBlur(index, codeField, nameField, value, loadingKey) {
@@ -1330,7 +1352,11 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
   }
 
   function formatLocationLabel(location) {
-    const name = String(location?.name || location?.nameWoDiacritics || "").trim();
+    return String(location?.name || location?.nameWoDiacritics || "").trim();
+  }
+
+  function formatLocationOptionLabel(location) {
+    const name = formatLocationLabel(location);
     const country = String(location?.countryCode || "").trim();
     if (!name) return "";
     return country ? `${name}, ${country}` : name;
@@ -1339,7 +1365,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
   async function loadLocationOptions(value, loadingKey) {
     const query = extractLocationQuery(value).toLowerCase();
     locationQueryRef.current = query;
-    if (!query || query.length < 3) {
+    if (!query || query.length < 2) {
       setLocationOptions([]);
       return [];
     }
@@ -1362,14 +1388,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
     startApiFieldLoading(loadingKey);
     const request = (async () => {
       try {
-        const response = await fetch(
-          `${LOCATION_API_URL}/${encodeURIComponent(query)}`,
-          {
-            headers: { "X-Api-Key": LOCATION_API_KEY },
-          },
-        );
-        if (!response.ok) return [];
-        const data = await response.json();
+        const data = await getLocations(query);
         return Array.isArray(data) ? data : [];
       } catch {
         return [];
@@ -1452,14 +1471,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
     startApiFieldLoading(loadingKey);
     const request = (async () => {
       try {
-        const response = await fetch(
-          `${CHARGE_CODE_API_URL}/${encodeURIComponent(query)}`,
-          {
-            headers: { "X-Api-Key": CHARGE_CODE_API_KEY },
-          },
-        );
-        if (!response.ok) return [];
-        const data = await response.json();
+        const data = await getChargeCodes(query);
         const list = Array.isArray(data) ? data : [];
         return list.filter((item) =>
           String(item?.itemCode || "")
@@ -2928,7 +2940,11 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
         </datalist>
         <datalist id={SEAPORT_DATALIST_ID}>
           {seaportOptions.map((port) => (
-            <option key={port.portCode} value={formatSeaportLabel(port)} />
+            <option
+              key={port.portCode}
+              value={port.portCode || ""}
+              label={formatSeaportLabel(port)}
+            />
           ))}
         </datalist>
         <datalist id={LOCATION_DATALIST_ID}>
@@ -2936,6 +2952,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
             <option
               key={`${option.name}-${option.countryCode}`}
               value={formatLocationLabel(option)}
+              label={formatLocationOptionLabel(option)}
             />
           ))}
         </datalist>
@@ -3749,18 +3766,15 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                               )}
                               list={SEAPORT_DATALIST_ID}
                               value={row[codeField]}
-                              onChange={(event) => {
-                                updateRow(
-                                  setOceanFreightRows,
+                              onChange={(event) =>
+                                void handlePortCodeInputChange(
                                   index,
                                   codeField,
-                                  event.target.value,
-                                );
-                                void loadSeaportOptions(
+                                  nameField,
                                   event.target.value,
                                   getSeaportLoadingKey(index, codeField),
-                                );
-                              }}
+                                )
+                              }
                               onBlur={(event) =>
                                 void handlePortCodeBlur(
                                   index,
