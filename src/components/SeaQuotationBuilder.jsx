@@ -67,7 +67,10 @@ const SEAPORT_DATALIST_ID = "sea-export-seaport-options";
 const SHIPPING_LINE_DATALIST_ID = "sea-export-shippingline-options";
 const LOCATION_DATALIST_ID = "sea-export-location-options";
 const CHARGE_CODE_DATALIST_ID = "sea-export-charge-code-options";
-const RR_CUSTOMER_DATALIST_ID = "sea-export-customer-options";
+const RR_HEADER_CUSTOMER_DATALIST_ID = "sea-export-header-customer-options";
+const RR_CONSIGNED_CUSTOMER_DATALIST_ID =
+  "sea-export-consigned-customer-options";
+const RR_ACTUAL_CUSTOMER_DATALIST_ID = "sea-export-actual-customer-options";
 const RR_CONTACT_DATALIST_ID = "sea-export-contact-options";
 const PROPOSED_COMPANY = "WICE Logistics Public Company Limited";
 const DEFAULT_LOCAL_REMARK = "***Subject to VAT 7%***";
@@ -249,6 +252,16 @@ function findCustomerByName(list, name) {
       (customer) => normalizeCustomerName(customer?.cus_name) === target,
     ) || null
   );
+}
+
+function getMatchingCustomers(list, query) {
+  const target = normalizeCustomerName(query);
+  if (target.length < 2) return [];
+  return list
+    .filter(
+      (customer) => normalizeCustomerName(customer?.cus_name).includes(target),
+    )
+    .slice(0, 50);
 }
 
 function normalizeContactName(value) {
@@ -784,6 +797,8 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
   const [loading, setLoading] = useState(false);
   const [rrCustomersLoading, setRrCustomersLoading] = useState(true);
   const [rrContactsLoading, setRrContactsLoading] = useState(false);
+  const [rrCustomersError, setRrCustomersError] = useState("");
+  const [rrContactsError, setRrContactsError] = useState("");
   const [apiLoadingFields, setApiLoadingFields] = useState({});
   const [rrCustomers, setRrCustomers] = useState([]);
   const [rrContacts, setRrContacts] = useState([]);
@@ -920,6 +935,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
     let cancelled = false;
     const loadCustomers = async () => {
       setRrCustomersLoading(true);
+      setRrCustomersError("");
       try {
         const token = getToken();
         const data = await getRateRunnerCustomers(token);
@@ -943,7 +959,10 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
           );
         }
       } catch {
-        if (!cancelled) setRrCustomers([]);
+        if (!cancelled) {
+          setRrCustomers([]);
+          setRrCustomersError("Rate Runner customer lookup is unavailable.");
+        }
       } finally {
         if (!cancelled) setRrCustomersLoading(false);
       }
@@ -964,6 +983,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
     }
     const loadContacts = async () => {
       setRrContactsLoading(true);
+      setRrContactsError("");
       try {
         const token = getToken();
         const data = await getRateRunnerContacts(referId, token);
@@ -987,7 +1007,10 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
           );
         }
       } catch {
-        if (!cancelled) setRrContacts([]);
+        if (!cancelled) {
+          setRrContacts([]);
+          setRrContactsError("Rate Runner contact lookup is unavailable.");
+        }
       } finally {
         if (!cancelled) setRrContactsLoading(false);
       }
@@ -1567,6 +1590,15 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
       customerName: value,
       verticalConsigned: industry,
       verticalCustomer: industry,
+    }));
+  }
+
+  function handleCustomerNameChange(value) {
+    const customer = findCustomerByName(rrCustomers, value);
+    setHeader((prev) => ({
+      ...prev,
+      customerName: value,
+      verticalCustomer: customer ? String(customer.cus_industry || "") : "",
     }));
   }
 
@@ -2935,6 +2967,18 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
     grandFreightTotals,
     grandDestinationTotals,
   );
+  const headerCustomerOptions = getMatchingCustomers(
+    rrCustomers,
+    header.customerName,
+  );
+  const consignedCustomerOptions = getMatchingCustomers(
+    rrCustomers,
+    header.consignedShipmentBy,
+  );
+  const actualCustomerOptions = getMatchingCustomers(
+    rrCustomers,
+    header.actualCustomer,
+  );
 
   return (
     <QuotationPageShell
@@ -2943,11 +2987,42 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
       subtitle="Structured commercial, cargo, and charge sections with inline validation and section-level summaries."
       maxWidth={1500}
     >
-      <datalist id={RR_CUSTOMER_DATALIST_ID}>
-          {rrCustomers.map((customer) => (
+      <datalist id={RR_HEADER_CUSTOMER_DATALIST_ID}>
+          {headerCustomerOptions.map((customer) => (
             <option
               key={customer.cus_id || customer.cus_name}
               value={customer.cus_name}
+              label={
+                customer.cus_industry
+                  ? `${customer.cus_name} - ${customer.cus_industry}`
+                  : customer.cus_name
+              }
+            />
+          ))}
+        </datalist>
+        <datalist id={RR_CONSIGNED_CUSTOMER_DATALIST_ID}>
+          {consignedCustomerOptions.map((customer) => (
+            <option
+              key={customer.cus_id || customer.cus_name}
+              value={customer.cus_name}
+              label={
+                customer.cus_industry
+                  ? `${customer.cus_name} - ${customer.cus_industry}`
+                  : customer.cus_name
+              }
+            />
+          ))}
+        </datalist>
+        <datalist id={RR_ACTUAL_CUSTOMER_DATALIST_ID}>
+          {actualCustomerOptions.map((customer) => (
+            <option
+              key={customer.cus_id || customer.cus_name}
+              value={customer.cus_name}
+              label={
+                customer.cus_industry
+                  ? `${customer.cus_name} - ${customer.cus_industry}`
+                  : customer.cus_name
+              }
             />
           ))}
         </datalist>
@@ -3008,6 +3083,22 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
             }}
           >
             {fail}
+          </div>
+        ) : null}
+
+        {rrCustomersError || rrContactsError ? (
+          <div
+            style={{
+              marginBottom: 20,
+              background: "#FFF7ED",
+              border: "1px solid #FDBA74",
+              color: "#C2410C",
+              padding: "12px 16px",
+              borderRadius: 12,
+              fontWeight: 600,
+            }}
+          >
+            {[rrCustomersError, rrContactsError].filter(Boolean).join(" ")}
           </div>
         ) : null}
 
@@ -3204,8 +3295,6 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
               >
                 <FieldShell
                   label="Customer"
-                  required
-                  error={errors.customerName}
                   loading={
                     rrCustomersLoading &&
                     Boolean(String(header.customerName || "").trim())
@@ -3214,13 +3303,11 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                 >
                   <FieldControl
                     as="input"
-                    list={RR_CUSTOMER_DATALIST_ID}
+                    list={RR_HEADER_CUSTOMER_DATALIST_ID}
                     value={header.customerName}
                     onChange={(event) =>
-                      setHeaderField("customerName", event.target.value)
+                      handleCustomerNameChange(event.target.value)
                     }
-                    data-field="customerName"
-                    hasError={Boolean(errors.customerName)}
                     loading={
                       rrCustomersLoading &&
                       Boolean(String(header.customerName || "").trim())
@@ -3239,7 +3326,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                 >
                   <FieldControl
                     as="input"
-                    list={RR_CUSTOMER_DATALIST_ID}
+                    list={RR_CONSIGNED_CUSTOMER_DATALIST_ID}
                     value={header.consignedShipmentBy}
                     onChange={(event) =>
                       handleConsignedCustomerChange(event.target.value)
@@ -3264,7 +3351,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                 >
                   <FieldControl
                     as="input"
-                    list={RR_CUSTOMER_DATALIST_ID}
+                    list={RR_ACTUAL_CUSTOMER_DATALIST_ID}
                     value={header.actualCustomer}
                     onChange={(event) =>
                       handleActualCustomerChange(event.target.value)
