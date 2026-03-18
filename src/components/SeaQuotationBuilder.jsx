@@ -1867,19 +1867,31 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
   function validateHeader(nextHeader) {
     const nextErrors = {};
     [
-      "dateOfIssue",
-      "timeOfIssue",
       "quotationStatus",
       "quotationEffective",
       "quotationValid",
+      "incoterm",
       "shipmentType",
-      "inquiryType",
-      "customerName",
+      "consignedShipmentBy",
+      "actualCustomer",
+      "attentionTitle",
+      "attentionName",
     ].forEach((field) => {
       if (!String(nextHeader[field] || "").trim()) {
         nextErrors[field] = "Required";
       }
     });
+    const hasCargoQuantity = [
+      cargoInformation.quantities.quantity20,
+      cargoInformation.quantities.quantity40,
+      cargoInformation.quantities.quantity45,
+    ].some((value) => String(value || "").trim());
+    if (!hasCargoQuantity) {
+      nextErrors.cargoQuantity = "At least one quantity is required";
+    }
+    if (!String(creditTermDays ?? "").trim()) {
+      nextErrors.creditTermDays = "Required";
+    }
     if (!isValidUNNumber(cargoInformation.specialConditions.unNumber)) {
       nextErrors.unNumber = "Use UN followed by 4 digits";
     }
@@ -1928,7 +1940,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
     const headerErrors = validateHeader(nextHeader);
     if (Object.keys(headerErrors).length) {
       setErrors(headerErrors);
-      setFail("Please complete the required header and cargo fields.");
+      setFail("Please complete the required fields highlighted in red.");
       requestAnimationFrame(() => scrollToFirstError(headerErrors));
       return;
     }
@@ -1972,6 +1984,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
         "currency",
         "containerType",
         "unit",
+        "inquiryNo",
       ]),
       validateRows("Local Charge at Destination", "destination-local", destinationLocalRows, [
         "itemChargeCode",
@@ -2197,9 +2210,9 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
             <thead>
               <tr style={{ background: WICE_COLORS.surfaceAlt }}>
                 {[
-                  "Item Charge",
+                  "Item Charge *",
                   "Item Charge Name",
-                  "Currency",
+                  "Currency *",
                   "20' Rate",
                   "20' Qty",
                   "40' Rate",
@@ -2207,11 +2220,11 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                   "45' Rate",
                   "45' Qty",
                   "LCL (CBM/RT)",
-                  "Container Type",
-                  "Unit",
+                  "Container Type *",
+                  "Unit *",
                   "Total",
                   "Remark",
-                  ...(includeInquiry ? ["Inquiry"] : []),
+                  ...(includeInquiry ? ["Inquiry *"] : []),
                   "",
                 ].map((label) => (
                   <th
@@ -2251,6 +2264,11 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                   "containerType",
                 );
                 const unitErrorKey = getRowFieldErrorKey(sectionKey, index, "unit");
+                const inquiryErrorKey = getRowFieldErrorKey(
+                  sectionKey,
+                  index,
+                  "inquiryNo",
+                );
                 return (
                   <tr key={row.id}>
                   <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
@@ -2450,6 +2468,8 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                       <FieldControl
                         as="input"
                         compact
+                        data-field={inquiryErrorKey}
+                        hasError={Boolean(errors[inquiryErrorKey])}
                         value={row.inquiryNo}
                         onChange={(event) =>
                           updateRow(
@@ -2543,13 +2563,13 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
             <thead>
               <tr style={{ background: WICE_COLORS.surfaceAlt }}>
                 {[
-                  "Item Charge",
+                  "Item Charge *",
                   "Item Charge Name",
                   "From (City)",
                   "From (Address)",
                   "To (City)",
                   "To (Address)",
-                  "Currency",
+                  "Currency *",
                   "4 Wheels Rate",
                   "4 Wheels Qty",
                   "6 Wheels Rate",
@@ -2560,8 +2580,8 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                   "Trailer 20' Qty",
                   "Trailer 40' Rate",
                   "Trailer 40' Qty",
-                  "Container Type",
-                  "Unit",
+                  "Container Type *",
+                  "Unit *",
                   "Total",
                   "Remark",
                   "",
@@ -3006,6 +3026,20 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
           </div>
         ) : null}
 
+        <div
+          style={{
+            background: "#FFFBEA",
+            border: "1px solid #F5D56B",
+            color: WICE_COLORS.primaryDark,
+            padding: "12px 16px",
+            borderRadius: 12,
+            marginBottom: 16,
+            fontWeight: 600,
+          }}
+        >
+          Required fields are marked with *. In Cargo Information, enter at least one quantity.
+        </div>
+
         <form ref={formRef} onSubmit={handleSubmit}>
           <SectionCard title="Quotation Details">
             <div style={{ display: "grid", gap: 18 }}>
@@ -3093,11 +3127,13 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                     hasError={Boolean(errors.quotationValid)}
                   />
                 </FieldShell>
-                <FieldShell label="Incoterm">
+                <FieldShell label="Incoterm" required error={errors.incoterm}>
                   <FieldControl
                     as="select"
                     value={header.incoterm}
                     onChange={(event) => setHeaderField("incoterm", event.target.value)}
+                    data-field="incoterm"
+                    hasError={Boolean(errors.incoterm)}
                   >
                     <option value="">Select</option>
                     {INCOTERMS.map((option) => (
@@ -3192,6 +3228,8 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                 </FieldShell>
                 <FieldShell
                   label="Consigned Shipment By"
+                  required
+                  error={errors.consignedShipmentBy}
                   loading={
                     rrCustomersLoading &&
                     Boolean(String(header.consignedShipmentBy || "").trim())
@@ -3205,6 +3243,8 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                     onChange={(event) =>
                       handleConsignedCustomerChange(event.target.value)
                     }
+                    data-field="consignedShipmentBy"
+                    hasError={Boolean(errors.consignedShipmentBy)}
                     loading={
                       rrCustomersLoading &&
                       Boolean(String(header.consignedShipmentBy || "").trim())
@@ -3213,6 +3253,8 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                 </FieldShell>
                 <FieldShell
                   label="Actual Customer"
+                  required
+                  error={errors.actualCustomer}
                   loading={
                     rrCustomersLoading &&
                     Boolean(String(header.actualCustomer || "").trim())
@@ -3226,6 +3268,8 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                     onChange={(event) =>
                       handleActualCustomerChange(event.target.value)
                     }
+                    data-field="actualCustomer"
+                    hasError={Boolean(errors.actualCustomer)}
                     loading={
                       rrCustomersLoading &&
                       Boolean(String(header.actualCustomer || "").trim())
@@ -3299,17 +3343,25 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                     {buildAttentionDisplayName(header) || "No attention details yet"}
                   </div>
                 </div>
-                <FieldShell label="Attention Title">
+                <FieldShell
+                  label="Attention Title"
+                  required
+                  error={errors.attentionTitle}
+                >
                   <FieldControl
                     as="input"
                     value={header.attentionTitle}
                     onChange={(event) =>
                       setHeaderField("attentionTitle", event.target.value)
                     }
+                    data-field="attentionTitle"
+                    hasError={Boolean(errors.attentionTitle)}
                   />
                 </FieldShell>
                 <FieldShell
                   label="Attention Name"
+                  required
+                  error={errors.attentionName}
                   loading={rrContactsLoading && Boolean(header.consignedShipmentById)}
                   hint={
                     header.consignedShipmentById
@@ -3324,6 +3376,8 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                     onChange={(event) =>
                       handleAttentionNameChange(event.target.value)
                     }
+                    data-field="attentionName"
+                    hasError={Boolean(errors.attentionName)}
                     loading={rrContactsLoading && Boolean(header.consignedShipmentById)}
                   />
                 </FieldShell>
@@ -3395,31 +3449,42 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                   />
                 </FieldShell>
               </div>
-              <FieldShell label="Quantity 20'">
+              <div
+                style={{
+                  gridColumn: "1 / -1",
+                  color: errors.cargoQuantity ? WICE_COLORS.error : WICE_COLORS.muted,
+                  fontSize: 12,
+                  fontWeight: 600,
+                }}
+              >
+                At least one quantity is required.
+              </div>
+              <FieldShell label="Quantity 20'" error={errors.cargoQuantity}>
                 <input
+                  data-field="cargoQuantity"
                   value={cargoInformation.quantities.quantity20}
                   onChange={(event) =>
                     updateQuantityField("quantity20", event.target.value)
                   }
-                  style={baseInputStyle(false)}
+                  style={baseInputStyle(Boolean(errors.cargoQuantity))}
                 />
               </FieldShell>
-              <FieldShell label="Quantity 40'">
+              <FieldShell label="Quantity 40'" error={errors.cargoQuantity}>
                 <input
                   value={cargoInformation.quantities.quantity40}
                   onChange={(event) =>
                     updateQuantityField("quantity40", event.target.value)
                   }
-                  style={baseInputStyle(false)}
+                  style={baseInputStyle(Boolean(errors.cargoQuantity))}
                 />
               </FieldShell>
-              <FieldShell label="Quantity 45'">
+              <FieldShell label="Quantity 45'" error={errors.cargoQuantity}>
                 <input
                   value={cargoInformation.quantities.quantity45}
                   onChange={(event) =>
                     updateQuantityField("quantity45", event.target.value)
                   }
-                  style={baseInputStyle(false)}
+                  style={baseInputStyle(Boolean(errors.cargoQuantity))}
                 />
               </FieldShell>
               <FieldShell label="Total">
@@ -3698,12 +3763,12 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                       "Place of Delivery Code",
                       "Place of Delivery Name",
                       "Final Destination",
-                      "Currency",
+                      "Currency *",
                       "20'",
                       "40'",
                       "45'",
                       "LCL (CBM/RT)",
-                      "Container Type",
+                      "Container Type *",
                       "Dimension",
                       "Volume (CBM)",
                       "Shipping Line",
@@ -3713,7 +3778,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                       "DEM",
                       "DET",
                       "Total",
-                      "Inquiry No.",
+                      "Inquiry No. *",
                       "",
                     ].map((label) => (
                       <th
@@ -4184,13 +4249,18 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                 marginBottom: 20,
               }}
             >
-              <FieldShell label="Credit Term (Days)">
+              <FieldShell
+                label="Credit Term (Days)"
+                required
+                error={errors.creditTermDays}
+              >
                 <input
+                  data-field="creditTermDays"
                   value={creditTermDays}
                   onChange={(event) =>
                     setCreditTermDays(sanitizeIntegerInput(event.target.value))
                   }
-                  style={baseInputStyle(false)}
+                  style={baseInputStyle(Boolean(errors.creditTermDays))}
                 />
               </FieldShell>
               <div style={{ gridColumn: "1 / -1" }}>

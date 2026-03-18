@@ -528,9 +528,9 @@ const tableCellStyle = {
   background: "#FFFFFF",
 };
 
-function CurrencySelect({ value, onChange }) {
+function CurrencySelect({ value, onChange, ...props }) {
   return (
-    <FieldControl as="select" value={value} onChange={onChange} compact>
+    <FieldControl as="select" value={value} onChange={onChange} compact {...props}>
       {CURRENCIES.map((currency) => (
         <option key={currency} value={currency}>
           {currency}
@@ -540,9 +540,9 @@ function CurrencySelect({ value, onChange }) {
   );
 }
 
-function UnitSelect({ value, onChange }) {
+function UnitSelect({ value, onChange, ...props }) {
   return (
-    <FieldControl as="select" value={value} onChange={onChange} compact>
+    <FieldControl as="select" value={value} onChange={onChange} compact {...props}>
       <option value=""></option>
       {UNIT_OPTIONS.map((option) => (
         <option key={option} value={option}>
@@ -623,8 +623,10 @@ export default function AirExportQuotationPage() {
   const [locationOptions, setLocationOptions] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [errors, setErrors] = useState({});
   const [success, setSuccess] = useState("");
 
+  const formRef = useRef(null);
   const airportCacheRef = useRef(new Map());
   const airportInflightRef = useRef(new Map());
   const airportQueryRef = useRef("");
@@ -678,6 +680,71 @@ export default function AirExportQuotationPage() {
     setter((prev) => (prev.length === 1 ? prev : prev.filter((_, rowIndex) => rowIndex !== index)));
   const updateRowField = (setter, rowIndex, field, value) =>
     setter((prev) => prev.map((row, index) => (index === rowIndex ? { ...row, [field]: value } : row)));
+
+  function getRowFieldErrorKey(sectionKey, index, field) {
+    return `${sectionKey}-${index}-${field}`;
+  }
+
+  function scrollToFirstError(nextErrors) {
+    const [firstField] = Object.keys(nextErrors || {});
+    if (!firstField) return;
+    const target =
+      formRef.current?.querySelector(`[data-field="${firstField}"]`) ||
+      document.querySelector(`[data-field="${firstField}"]`);
+    if (!target) return;
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (typeof target.focus === "function") {
+      try {
+        target.focus({ preventScroll: true });
+      } catch {
+        target.focus();
+      }
+    }
+  }
+
+  function validateHeaderFields(nextHeader) {
+    const nextErrors = {};
+    [
+      "quotationStatus",
+      "quotationEffective",
+      "quotationValid",
+      "incoterm",
+      "shipmentType",
+      "consignedShipmentBy",
+      "actualCustomer",
+      "attentionTitle",
+      "attentionName",
+    ].forEach((field) => {
+      if (!hasText(nextHeader[field])) {
+        nextErrors[field] = "Required";
+      }
+    });
+    return nextErrors;
+  }
+
+  function validateCargoFields(nextCargoInformation) {
+    const nextErrors = {};
+    const hasQuantity =
+      hasText(nextCargoInformation.quantityPallet) ||
+      hasText(nextCargoInformation.quantityCarton);
+    if (!hasQuantity) {
+      nextErrors.cargoQuantity = "At least one quantity is required";
+    }
+    return nextErrors;
+  }
+
+  function validateRows(sectionKey, rows, requiredFields) {
+    const nextErrors = {};
+    rows.forEach((row, index) => {
+      if (!hasAnyRowValue(row)) return;
+      requiredFields.forEach((field) => {
+        if (!hasText(row[field])) {
+          nextErrors[getRowFieldErrorKey(sectionKey, index, field)] = "Required";
+        }
+      });
+    });
+    return nextErrors;
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -1301,7 +1368,6 @@ export default function AirExportQuotationPage() {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    setLoading(true);
     setError("");
     setSuccess("");
     const token = getToken();
@@ -1309,6 +1375,64 @@ export default function AirExportQuotationPage() {
     const headerForSubmit = isEdit
       ? { ...header, quotationStatus: "Pending", rejectionReason: "" }
       : header;
+
+    const nextErrors = {
+      ...validateHeaderFields(headerForSubmit),
+      ...validateCargoFields(cargoInformation),
+      ...(!hasText(creditTermDays) && creditTermDays !== 0
+        ? { creditTermDays: "Required" }
+        : {}),
+      ...validateRows("origin-local", originLocalRows, [
+        "itemChargeCode",
+        "currency",
+        "unit",
+      ]),
+      ...validateRows("origin-customs", originCustomsRows, [
+        "itemChargeCode",
+        "currency",
+        "unit",
+      ]),
+      ...validateRows("origin-transport", originTransportRows, [
+        "itemChargeCode",
+        "currency",
+        "unit",
+      ]),
+      ...validateRows("air-freight", airFreightRows, [
+        "originAirportName",
+        "destinationAirportName",
+        "currency",
+        "inquiryNo",
+      ]),
+      ...validateRows("air-surcharge", airFreightSurchargeRows, [
+        "itemChargeCode",
+        "currency",
+        "unit",
+        "inquiryNo",
+      ]),
+      ...validateRows("destination-local", destinationLocalRows, [
+        "itemChargeCode",
+        "currency",
+        "unit",
+      ]),
+      ...validateRows("destination-customs", destinationCustomsRows, [
+        "itemChargeCode",
+        "currency",
+        "unit",
+      ]),
+      ...validateRows("destination-transport", destinationTransportRows, [
+        "itemChargeCode",
+        "currency",
+        "unit",
+      ]),
+    };
+    if (Object.keys(nextErrors).length) {
+      setErrors(nextErrors);
+      setError("Please complete the required fields highlighted in red.");
+      requestAnimationFrame(() => scrollToFirstError(nextErrors));
+      return;
+    }
+    setErrors({});
+    setLoading(true);
 
     const normalizedCargoInformation = {
       goodsDescription: cargoInformation.goodsDescription,
@@ -1554,7 +1678,7 @@ export default function AirExportQuotationPage() {
     }
   }
 
-  function renderLocalChargeTable({ title, rows, setter, remark, setRemark, summaryLabel }) {
+  function renderLocalChargeTable({ title, sectionKey, rows, setter, remark, setRemark, summaryLabel }) {
     const totals = groupTotalsByCurrency(rows, calculateLocalChargeTotal);
     return (
       <TableCard
@@ -1572,12 +1696,12 @@ export default function AirExportQuotationPage() {
         <TableWrap minWidth={1180}>
           <thead>
             <tr>
-              <th style={tableHeaderCellStyle}>Item Charge</th>
+              <th style={tableHeaderCellStyle}>Item Charge *</th>
               <th style={tableHeaderCellStyle}>Item Charge Name</th>
-              <th style={tableHeaderCellStyle}>Currency</th>
+              <th style={tableHeaderCellStyle}>Currency *</th>
               <th style={tableHeaderCellStyle}>Minimum</th>
               <th style={tableHeaderCellStyle}>Over Minimum</th>
-              <th style={tableHeaderCellStyle}>Unit</th>
+              <th style={tableHeaderCellStyle}>Unit *</th>
               <th style={tableHeaderCellStyle}>Quantity</th>
               <th style={tableHeaderCellStyle}>Total</th>
               <th style={tableHeaderCellStyle}>Remark</th>
@@ -1585,12 +1709,18 @@ export default function AirExportQuotationPage() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, index) => (
+            {rows.map((row, index) => {
+              const itemChargeErrorKey = getRowFieldErrorKey(sectionKey, index, "itemChargeCode");
+              const currencyErrorKey = getRowFieldErrorKey(sectionKey, index, "currency");
+              const unitErrorKey = getRowFieldErrorKey(sectionKey, index, "unit");
+              return (
               <tr key={`${title}-${index}`}>
                 <td style={tableCellStyle}>
                   <FieldControl
                     compact
                     list={CHARGE_CODE_DATALIST_ID}
+                    data-field={itemChargeErrorKey}
+                    hasError={Boolean(errors[itemChargeErrorKey])}
                     value={row.itemChargeCode}
                     onChange={(event) =>
                       handleChargeCodeInputChange(setter, index, "itemChargeCode", "itemChargeName", event.target.value)
@@ -1604,7 +1734,12 @@ export default function AirExportQuotationPage() {
                   <FieldControl compact value={row.itemChargeName} onChange={(event) => updateRowField(setter, index, "itemChargeName", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
-                  <CurrencySelect value={row.currency} onChange={(event) => updateRowField(setter, index, "currency", event.target.value)} />
+                  <CurrencySelect
+                    value={row.currency}
+                    onChange={(event) => updateRowField(setter, index, "currency", event.target.value)}
+                    data-field={currencyErrorKey}
+                    hasError={Boolean(errors[currencyErrorKey])}
+                  />
                 </td>
                 <td style={tableCellStyle}>
                   <FieldControl compact value={row.minimum} onChange={(event) => updateRowField(setter, index, "minimum", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
@@ -1613,7 +1748,12 @@ export default function AirExportQuotationPage() {
                   <OverMinimumSlider value={row.overMinimum} onChange={(event) => updateRowField(setter, index, "overMinimum", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
-                  <UnitSelect value={row.unit} onChange={(event) => updateRowField(setter, index, "unit", event.target.value)} />
+                  <UnitSelect
+                    value={row.unit}
+                    onChange={(event) => updateRowField(setter, index, "unit", event.target.value)}
+                    data-field={unitErrorKey}
+                    hasError={Boolean(errors[unitErrorKey])}
+                  />
                 </td>
                 <td style={tableCellStyle}>
                   <FieldControl compact value={row.quantity} onChange={(event) => updateRowField(setter, index, "quantity", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
@@ -1630,14 +1770,15 @@ export default function AirExportQuotationPage() {
                   </ActionButton>
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </TableWrap>
       </TableCard>
     );
   }
 
-  function renderCustomsTable({ title, rows, setter, summaryLabel }) {
+  function renderCustomsTable({ title, sectionKey, rows, setter, summaryLabel }) {
     const totals = groupTotalsByCurrency(rows, calculateCustomsTotal);
     return (
       <TableCard
@@ -1648,11 +1789,11 @@ export default function AirExportQuotationPage() {
         <TableWrap minWidth={1060}>
           <thead>
             <tr>
-              <th style={tableHeaderCellStyle}>Item Charge</th>
+              <th style={tableHeaderCellStyle}>Item Charge *</th>
               <th style={tableHeaderCellStyle}>Item Charge Name</th>
-              <th style={tableHeaderCellStyle}>Currency</th>
+              <th style={tableHeaderCellStyle}>Currency *</th>
               <th style={tableHeaderCellStyle}>Charge Rate</th>
-              <th style={tableHeaderCellStyle}>Unit</th>
+              <th style={tableHeaderCellStyle}>Unit *</th>
               <th style={tableHeaderCellStyle}>Quantity</th>
               <th style={tableHeaderCellStyle}>Total</th>
               <th style={tableHeaderCellStyle}>Remark</th>
@@ -1660,12 +1801,18 @@ export default function AirExportQuotationPage() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, index) => (
+            {rows.map((row, index) => {
+              const itemChargeErrorKey = getRowFieldErrorKey(sectionKey, index, "itemChargeCode");
+              const currencyErrorKey = getRowFieldErrorKey(sectionKey, index, "currency");
+              const unitErrorKey = getRowFieldErrorKey(sectionKey, index, "unit");
+              return (
               <tr key={`${title}-${index}`}>
                 <td style={tableCellStyle}>
                   <FieldControl
                     compact
                     list={CHARGE_CODE_DATALIST_ID}
+                    data-field={itemChargeErrorKey}
+                    hasError={Boolean(errors[itemChargeErrorKey])}
                     value={row.itemChargeCode}
                     onChange={(event) =>
                       handleChargeCodeInputChange(setter, index, "itemChargeCode", "itemChargeName", event.target.value)
@@ -1679,13 +1826,23 @@ export default function AirExportQuotationPage() {
                   <FieldControl compact value={row.itemChargeName} onChange={(event) => updateRowField(setter, index, "itemChargeName", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
-                  <CurrencySelect value={row.currency} onChange={(event) => updateRowField(setter, index, "currency", event.target.value)} />
+                  <CurrencySelect
+                    value={row.currency}
+                    onChange={(event) => updateRowField(setter, index, "currency", event.target.value)}
+                    data-field={currencyErrorKey}
+                    hasError={Boolean(errors[currencyErrorKey])}
+                  />
                 </td>
                 <td style={tableCellStyle}>
                   <FieldControl compact value={row.chargeRate} onChange={(event) => updateRowField(setter, index, "chargeRate", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
                 </td>
                 <td style={tableCellStyle}>
-                  <UnitSelect value={row.unit} onChange={(event) => updateRowField(setter, index, "unit", event.target.value)} />
+                  <UnitSelect
+                    value={row.unit}
+                    onChange={(event) => updateRowField(setter, index, "unit", event.target.value)}
+                    data-field={unitErrorKey}
+                    hasError={Boolean(errors[unitErrorKey])}
+                  />
                 </td>
                 <td style={tableCellStyle}>
                   <FieldControl compact value={row.quantity} onChange={(event) => updateRowField(setter, index, "quantity", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
@@ -1702,14 +1859,15 @@ export default function AirExportQuotationPage() {
                   </ActionButton>
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </TableWrap>
       </TableCard>
     );
   }
 
-  function renderTransportTable({ title, rows, setter, notes, setNotes, fhlAmount, setFhlAmount, summaryLabel }) {
+  function renderTransportTable({ title, sectionKey, rows, setter, notes, setNotes, fhlAmount, setFhlAmount, summaryLabel }) {
     const totals = groupTotalsByCurrency(rows, calculateTransportTotal);
     return (
       <TableCard
@@ -1736,30 +1894,34 @@ export default function AirExportQuotationPage() {
         <TableWrap minWidth={1650}>
           <thead>
             <tr>
-              <th style={tableHeaderCellStyle}>Item Charge</th>
+              <th style={tableHeaderCellStyle}>Item Charge *</th>
               <th style={tableHeaderCellStyle}>Item Charge Name</th>
               <th style={tableHeaderCellStyle}>From (City)</th>
               <th style={tableHeaderCellStyle}>From (Address)</th>
               <th style={tableHeaderCellStyle}>To (City)</th>
               <th style={tableHeaderCellStyle}>To (Address)</th>
-              <th style={tableHeaderCellStyle}>Currency</th>
+              <th style={tableHeaderCellStyle}>Currency *</th>
               <th style={tableHeaderCellStyle}>4 Wheels Rate</th>
               <th style={tableHeaderCellStyle}>4 Wheels Qty</th>
               <th style={tableHeaderCellStyle}>6 Wheels Rate</th>
               <th style={tableHeaderCellStyle}>6 Wheels Qty</th>
               <th style={tableHeaderCellStyle}>10 Wheels Rate</th>
               <th style={tableHeaderCellStyle}>10 Wheels Qty</th>
-              <th style={tableHeaderCellStyle}>Unit</th>
+              <th style={tableHeaderCellStyle}>Unit *</th>
               <th style={tableHeaderCellStyle}>Total</th>
               <th style={tableHeaderCellStyle}>Remark</th>
               <th style={tableHeaderCellStyle}>Actions</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, index) => (
+            {rows.map((row, index) => {
+              const itemChargeErrorKey = getRowFieldErrorKey(sectionKey, index, "itemChargeCode");
+              const currencyErrorKey = getRowFieldErrorKey(sectionKey, index, "currency");
+              const unitErrorKey = getRowFieldErrorKey(sectionKey, index, "unit");
+              return (
               <tr key={`${title}-${index}`}>
                 <td style={tableCellStyle}>
-                  <FieldControl compact list={CHARGE_CODE_DATALIST_ID} value={row.itemChargeCode} onChange={(event) => handleChargeCodeInputChange(setter, index, "itemChargeCode", "itemChargeName", event.target.value)} onBlur={(event) => handleChargeCodeBlur(setter, index, "itemChargeCode", "itemChargeName", event.target.value)} />
+                  <FieldControl compact list={CHARGE_CODE_DATALIST_ID} data-field={itemChargeErrorKey} hasError={Boolean(errors[itemChargeErrorKey])} value={row.itemChargeCode} onChange={(event) => handleChargeCodeInputChange(setter, index, "itemChargeCode", "itemChargeName", event.target.value)} onBlur={(event) => handleChargeCodeBlur(setter, index, "itemChargeCode", "itemChargeName", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
                   <FieldControl compact value={row.itemChargeName} onChange={(event) => updateRowField(setter, index, "itemChargeName", event.target.value)} />
@@ -1777,7 +1939,7 @@ export default function AirExportQuotationPage() {
                   <FieldControl compact value={row.toAddress} onChange={(event) => updateRowField(setter, index, "toAddress", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
-                  <CurrencySelect value={row.currency} onChange={(event) => updateRowField(setter, index, "currency", event.target.value)} />
+                  <CurrencySelect value={row.currency} onChange={(event) => updateRowField(setter, index, "currency", event.target.value)} data-field={currencyErrorKey} hasError={Boolean(errors[currencyErrorKey])} />
                 </td>
                 {TRANSPORT_RATE_FIELDS.map((field) => (
                   <React.Fragment key={`${field.rateField}-${index}`}>
@@ -1790,7 +1952,7 @@ export default function AirExportQuotationPage() {
                   </React.Fragment>
                 ))}
                 <td style={tableCellStyle}>
-                  <UnitSelect value={row.unit} onChange={(event) => updateRowField(setter, index, "unit", event.target.value)} />
+                  <UnitSelect value={row.unit} onChange={(event) => updateRowField(setter, index, "unit", event.target.value)} data-field={unitErrorKey} hasError={Boolean(errors[unitErrorKey])} />
                 </td>
                 <td style={tableCellStyle}>
                   <ReadonlyTotalCell value={calculateTransportTotal(row)} />
@@ -1804,7 +1966,8 @@ export default function AirExportQuotationPage() {
                   </ActionButton>
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </TableWrap>
       </TableCard>
@@ -1829,35 +1992,40 @@ export default function AirExportQuotationPage() {
         <TableWrap minWidth={1180}>
           <thead>
             <tr>
-              <th style={tableHeaderCellStyle}>Item Charge</th>
+              <th style={tableHeaderCellStyle}>Item Charge *</th>
               <th style={tableHeaderCellStyle}>Item Charge Name</th>
-              <th style={tableHeaderCellStyle}>Currency</th>
+              <th style={tableHeaderCellStyle}>Currency *</th>
               <th style={tableHeaderCellStyle}>Charge Rate</th>
-              <th style={tableHeaderCellStyle}>Unit</th>
+              <th style={tableHeaderCellStyle}>Unit *</th>
               <th style={tableHeaderCellStyle}>Quantity</th>
               <th style={tableHeaderCellStyle}>Total</th>
               <th style={tableHeaderCellStyle}>Remark</th>
-              <th style={tableHeaderCellStyle}>Inquiry No.</th>
+              <th style={tableHeaderCellStyle}>Inquiry No. *</th>
               <th style={tableHeaderCellStyle}>Actions</th>
             </tr>
           </thead>
           <tbody>
-            {airFreightSurchargeRows.map((row, index) => (
+            {airFreightSurchargeRows.map((row, index) => {
+              const itemChargeErrorKey = getRowFieldErrorKey("air-surcharge", index, "itemChargeCode");
+              const currencyErrorKey = getRowFieldErrorKey("air-surcharge", index, "currency");
+              const unitErrorKey = getRowFieldErrorKey("air-surcharge", index, "unit");
+              const inquiryErrorKey = getRowFieldErrorKey("air-surcharge", index, "inquiryNo");
+              return (
               <tr key={`surcharge-${index}`}>
                 <td style={tableCellStyle}>
-                  <FieldControl compact list={CHARGE_CODE_DATALIST_ID} value={row.itemChargeCode} onChange={(event) => handleChargeCodeInputChange(setAirFreightSurchargeRows, index, "itemChargeCode", "itemChargeName", event.target.value)} onBlur={(event) => handleChargeCodeBlur(setAirFreightSurchargeRows, index, "itemChargeCode", "itemChargeName", event.target.value)} />
+                  <FieldControl compact list={CHARGE_CODE_DATALIST_ID} data-field={itemChargeErrorKey} hasError={Boolean(errors[itemChargeErrorKey])} value={row.itemChargeCode} onChange={(event) => handleChargeCodeInputChange(setAirFreightSurchargeRows, index, "itemChargeCode", "itemChargeName", event.target.value)} onBlur={(event) => handleChargeCodeBlur(setAirFreightSurchargeRows, index, "itemChargeCode", "itemChargeName", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
                   <FieldControl compact value={row.itemChargeName} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "itemChargeName", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
-                  <CurrencySelect value={row.currency} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "currency", event.target.value)} />
+                  <CurrencySelect value={row.currency} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "currency", event.target.value)} data-field={currencyErrorKey} hasError={Boolean(errors[currencyErrorKey])} />
                 </td>
                 <td style={tableCellStyle}>
                   <FieldControl compact value={row.chargeRate} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "chargeRate", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
                 </td>
                 <td style={tableCellStyle}>
-                  <UnitSelect value={row.unit} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "unit", event.target.value)} />
+                  <UnitSelect value={row.unit} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "unit", event.target.value)} data-field={unitErrorKey} hasError={Boolean(errors[unitErrorKey])} />
                 </td>
                 <td style={tableCellStyle}>
                   <FieldControl compact value={row.quantity} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "quantity", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
@@ -1869,7 +2037,7 @@ export default function AirExportQuotationPage() {
                   <FieldControl compact value={row.remark} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "remark", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
-                  <FieldControl compact value={row.inquiryNo} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "inquiryNo", event.target.value)} />
+                  <FieldControl compact data-field={inquiryErrorKey} hasError={Boolean(errors[inquiryErrorKey])} value={row.inquiryNo} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "inquiryNo", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
                   <ActionButton variant="danger" disabled={airFreightSurchargeRows.length === 1} onClick={() => removeRow(setAirFreightSurchargeRows, index)}>
@@ -1877,7 +2045,8 @@ export default function AirExportQuotationPage() {
                   </ActionButton>
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </TableWrap>
       </TableCard>
@@ -1913,12 +2082,12 @@ export default function AirExportQuotationPage() {
           <thead>
             <tr>
               <th style={tableHeaderCellStyle}>Origin Code</th>
-              <th style={tableHeaderCellStyle}>Origin Name</th>
+              <th style={tableHeaderCellStyle}>Origin Name *</th>
               <th style={tableHeaderCellStyle}>Destination Code</th>
-              <th style={tableHeaderCellStyle}>Destination Name</th>
+              <th style={tableHeaderCellStyle}>Destination Name *</th>
               <th style={tableHeaderCellStyle}>Transit</th>
               <th style={tableHeaderCellStyle}>Final Destination</th>
-              <th style={tableHeaderCellStyle}>Currency</th>
+              <th style={tableHeaderCellStyle}>Currency *</th>
               <th style={tableHeaderCellStyle}>Min</th>
               <th style={tableHeaderCellStyle}>-45 Kg</th>
               <th style={tableHeaderCellStyle}>+45 Kg</th>
@@ -1928,13 +2097,18 @@ export default function AirExportQuotationPage() {
               <th style={tableHeaderCellStyle}>Airline</th>
               <th style={tableHeaderCellStyle}>Quantity</th>
               <th style={tableHeaderCellStyle}>Total</th>
-              <th style={tableHeaderCellStyle}>Inquiry No.</th>
+              <th style={tableHeaderCellStyle}>Inquiry No. *</th>
               <th style={tableHeaderCellStyle}>Remarks</th>
               <th style={tableHeaderCellStyle}>Actions</th>
             </tr>
           </thead>
           <tbody>
-            {airFreightRows.map((row, index) => (
+            {airFreightRows.map((row, index) => {
+              const originNameErrorKey = getRowFieldErrorKey("air-freight", index, "originAirportName");
+              const destinationNameErrorKey = getRowFieldErrorKey("air-freight", index, "destinationAirportName");
+              const currencyErrorKey = getRowFieldErrorKey("air-freight", index, "currency");
+              const inquiryErrorKey = getRowFieldErrorKey("air-freight", index, "inquiryNo");
+              return (
               <tr key={`air-freight-${index}`}>
                 <td style={tableCellStyle}>
                   <FieldControl
@@ -1950,7 +2124,7 @@ export default function AirExportQuotationPage() {
                   />
                 </td>
                 <td style={tableCellStyle}>
-                  <FieldControl compact value={row.originAirportName} onChange={(event) => updateRowField(setAirFreightRows, index, "originAirportName", event.target.value)} />
+                  <FieldControl compact data-field={originNameErrorKey} hasError={Boolean(errors[originNameErrorKey])} value={row.originAirportName} onChange={(event) => updateRowField(setAirFreightRows, index, "originAirportName", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
                   <FieldControl
@@ -1966,7 +2140,7 @@ export default function AirExportQuotationPage() {
                   />
                 </td>
                 <td style={tableCellStyle}>
-                  <FieldControl compact value={row.destinationAirportName} onChange={(event) => updateRowField(setAirFreightRows, index, "destinationAirportName", event.target.value)} />
+                  <FieldControl compact data-field={destinationNameErrorKey} hasError={Boolean(errors[destinationNameErrorKey])} value={row.destinationAirportName} onChange={(event) => updateRowField(setAirFreightRows, index, "destinationAirportName", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
                   <FieldControl compact value={row.transit} onChange={(event) => updateRowField(setAirFreightRows, index, "transit", event.target.value)} />
@@ -1984,7 +2158,7 @@ export default function AirExportQuotationPage() {
                   />
                 </td>
                 <td style={tableCellStyle}>
-                  <CurrencySelect value={row.currency} onChange={(event) => updateRowField(setAirFreightRows, index, "currency", event.target.value)} />
+                  <CurrencySelect value={row.currency} onChange={(event) => updateRowField(setAirFreightRows, index, "currency", event.target.value)} data-field={currencyErrorKey} hasError={Boolean(errors[currencyErrorKey])} />
                 </td>
                 {["min", "rateMinus45Kg", "ratePlus45Kg", "ratePlus100Kg", "ratePlus500Kg", "ratePlus1000Kg"].map((field) => (
                   <td key={`${field}-${index}`} style={tableCellStyle}>
@@ -2010,7 +2184,7 @@ export default function AirExportQuotationPage() {
                   <ReadonlyTotalCell value={calculateAirFreightTotal(row)} />
                 </td>
                 <td style={tableCellStyle}>
-                  <FieldControl compact value={row.inquiryNo} onChange={(event) => updateRowField(setAirFreightRows, index, "inquiryNo", event.target.value)} />
+                  <FieldControl compact data-field={inquiryErrorKey} hasError={Boolean(errors[inquiryErrorKey])} value={row.inquiryNo} onChange={(event) => updateRowField(setAirFreightRows, index, "inquiryNo", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
                   <FieldControl compact value={row.remark} onChange={(event) => updateRowField(setAirFreightRows, index, "remark", event.target.value)} />
@@ -2021,7 +2195,8 @@ export default function AirExportQuotationPage() {
                   </ActionButton>
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </TableWrap>
       </TableCard>
@@ -2108,7 +2283,11 @@ export default function AirExportQuotationPage() {
         </div>
       ) : null}
 
-      <form onSubmit={handleSubmit}>
+      <div style={{ background: "#FFFBEA", border: "1px solid #F5D56B", color: WICE_COLORS.primaryDark, padding: "12px 16px", borderRadius: 12, marginBottom: 16, fontWeight: 600 }}>
+        Required fields are marked with *. In Cargo Information, enter at least one quantity.
+      </div>
+
+      <form ref={formRef} onSubmit={handleSubmit}>
             <SectionCard id="quotation-details" title="Quotation Details" headerBackground="#163A5F" marginBottom={24}>
               <div style={{ display: "grid", gap: 18 }}>
                 <SubsectionCard title="Document Setup">
@@ -2116,39 +2295,39 @@ export default function AirExportQuotationPage() {
                   <FieldShell label="Time of Issue"><FieldControl value={header.timeOfIssue} readOnly /></FieldShell>
                   <FieldShell label="Quotation No."><FieldControl value={header.quotationNo} readOnly /></FieldShell>
                   <FieldShell label="Revision No."><FieldControl value={header.subQuotationNo} readOnly /></FieldShell>
-                  <FieldShell label="Quotation Status">
-                    <FieldControl as="select" value={header.quotationStatus} onChange={(event) => updateHeader("quotationStatus", event.target.value)} disabled={isSales}>
+                  <FieldShell label="Quotation Status" required error={errors.quotationStatus}>
+                    <FieldControl as="select" value={header.quotationStatus} onChange={(event) => updateHeader("quotationStatus", event.target.value)} data-field="quotationStatus" hasError={Boolean(errors.quotationStatus)} disabled={isSales}>
                       {STATUS_OPTIONS.map((status) => <option key={status} value={status}>{status}</option>)}
                     </FieldControl>
                   </FieldShell>
-                  <FieldShell label="Quotation Effective"><FieldControl type="date" value={header.quotationEffective} onChange={(event) => updateHeader("quotationEffective", event.target.value)} /></FieldShell>
-                  <FieldShell label="Quotation Valid"><FieldControl type="date" value={header.quotationValid} onChange={(event) => updateHeader("quotationValid", event.target.value)} /></FieldShell>
-                  <FieldShell label="Incoterm">
-                    <FieldControl as="select" value={header.incoterm} onChange={(event) => updateHeader("incoterm", event.target.value)}>
+                  <FieldShell label="Quotation Effective" required error={errors.quotationEffective}><FieldControl type="date" value={header.quotationEffective} onChange={(event) => updateHeader("quotationEffective", event.target.value)} data-field="quotationEffective" hasError={Boolean(errors.quotationEffective)} /></FieldShell>
+                  <FieldShell label="Quotation Valid" required error={errors.quotationValid}><FieldControl type="date" value={header.quotationValid} onChange={(event) => updateHeader("quotationValid", event.target.value)} data-field="quotationValid" hasError={Boolean(errors.quotationValid)} /></FieldShell>
+                  <FieldShell label="Incoterm" required error={errors.incoterm}>
+                    <FieldControl as="select" value={header.incoterm} onChange={(event) => updateHeader("incoterm", event.target.value)} data-field="incoterm" hasError={Boolean(errors.incoterm)}>
                       <option value=""></option>
                       {INCOTERM_OPTIONS.map((incoterm) => <option key={incoterm} value={incoterm}>{incoterm}</option>)}
                     </FieldControl>
                   </FieldShell>
-                  <FieldShell label="Shipment Type"><FieldControl value={header.shipmentType} onChange={(event) => updateHeader("shipmentType", event.target.value)} /></FieldShell>
+                  <FieldShell label="Shipment Type" required error={errors.shipmentType}><FieldControl value={header.shipmentType} onChange={(event) => updateHeader("shipmentType", event.target.value)} data-field="shipmentType" hasError={Boolean(errors.shipmentType)} /></FieldShell>
                   <FieldShell label="Inquiry Type"><FieldControl value={header.inquiryType} onChange={(event) => updateHeader("inquiryType", event.target.value)} /></FieldShell>
                 </SubsectionCard>
 
                 <SubsectionCard title="Customer Setup">
                   <FieldShell label="Customer"><FieldControl value={header.customerName} onChange={(event) => updateHeader("customerName", event.target.value)} /></FieldShell>
-                  <FieldShell label="Consigned Shipment By"><FieldControl value={header.consignedShipmentBy} onChange={(event) => updateHeader("consignedShipmentBy", event.target.value)} /></FieldShell>
-                  <FieldShell label="Actual Customer"><FieldControl value={header.actualCustomer} onChange={(event) => updateHeader("actualCustomer", event.target.value)} /></FieldShell>
+                  <FieldShell label="Consigned Shipment By" required error={errors.consignedShipmentBy}><FieldControl value={header.consignedShipmentBy} onChange={(event) => updateHeader("consignedShipmentBy", event.target.value)} data-field="consignedShipmentBy" hasError={Boolean(errors.consignedShipmentBy)} /></FieldShell>
+                  <FieldShell label="Actual Customer" required error={errors.actualCustomer}><FieldControl value={header.actualCustomer} onChange={(event) => updateHeader("actualCustomer", event.target.value)} data-field="actualCustomer" hasError={Boolean(errors.actualCustomer)} /></FieldShell>
                   <FieldShell label="Vertical Customer"><FieldControl value={header.verticalCustomer} onChange={(event) => updateHeader("verticalCustomer", event.target.value)} /></FieldShell>
                   <FieldShell label="Vertical Consigned"><FieldControl value={header.verticalConsigned} onChange={(event) => updateHeader("verticalConsigned", event.target.value)} /></FieldShell>
                   <FieldShell label="Vertical Actual"><FieldControl value={header.verticalActual} onChange={(event) => updateHeader("verticalActual", event.target.value)} /></FieldShell>
                 </SubsectionCard>
 
                 <SubsectionCard title="Attention & Contact">
-                  <FieldShell label="Attention Title">
-                    <FieldControl as="select" value={header.attentionTitle} onChange={(event) => updateHeader("attentionTitle", event.target.value)}>
+                  <FieldShell label="Attention Title" required error={errors.attentionTitle}>
+                    <FieldControl as="select" value={header.attentionTitle} onChange={(event) => updateHeader("attentionTitle", event.target.value)} data-field="attentionTitle" hasError={Boolean(errors.attentionTitle)}>
                       {ATTENTION_TITLE_OPTIONS.map((option) => <option key={option || "blank"} value={option}>{option}</option>)}
                     </FieldControl>
                   </FieldShell>
-                  <FieldShell label="Attention Name"><FieldControl value={header.attentionName} onChange={(event) => updateHeader("attentionName", event.target.value)} /></FieldShell>
+                  <FieldShell label="Attention Name" required error={errors.attentionName}><FieldControl value={header.attentionName} onChange={(event) => updateHeader("attentionName", event.target.value)} data-field="attentionName" hasError={Boolean(errors.attentionName)} /></FieldShell>
                   <FieldShell label="Attention Surname"><FieldControl value={header.attentionSurname} onChange={(event) => updateHeader("attentionSurname", event.target.value)} /></FieldShell>
                   <FieldShell label="Attention Nickname"><FieldControl value={header.attentionNickname} onChange={(event) => updateHeader("attentionNickname", event.target.value)} /></FieldShell>
                   <FieldShell label="Phone Number"><FieldControl value={header.phoneNumber} onChange={(event) => updateHeader("phoneNumber", event.target.value)} /></FieldShell>
@@ -2162,8 +2341,11 @@ export default function AirExportQuotationPage() {
               <div style={{ display: "grid", gap: 18 }}>
                 <SubsectionCard title="Cargo Profile">
                   <FieldShell label="Goods Description"><FieldControl as="textarea" rows={3} value={cargoInformation.goodsDescription} onChange={(event) => updateCargo("goodsDescription", event.target.value)} /></FieldShell>
-                  <FieldShell label="Quantity Pallet"><FieldControl value={cargoInformation.quantityPallet} onChange={(event) => updateCargo("quantityPallet", normalizePositiveNumberInput(event.target.value))} /></FieldShell>
-                  <FieldShell label="Quantity Carton"><FieldControl value={cargoInformation.quantityCarton} onChange={(event) => updateCargo("quantityCarton", normalizePositiveNumberInput(event.target.value))} /></FieldShell>
+                  <div style={{ gridColumn: "1 / -1", color: errors.cargoQuantity ? WICE_COLORS.error : WICE_COLORS.muted, fontSize: 12, fontWeight: 600 }}>
+                    At least one quantity is required.
+                  </div>
+                  <FieldShell label="Quantity Pallet" error={errors.cargoQuantity}><FieldControl value={cargoInformation.quantityPallet} onChange={(event) => updateCargo("quantityPallet", normalizePositiveNumberInput(event.target.value))} data-field="cargoQuantity" hasError={Boolean(errors.cargoQuantity)} /></FieldShell>
+                  <FieldShell label="Quantity Carton" error={errors.cargoQuantity}><FieldControl value={cargoInformation.quantityCarton} onChange={(event) => updateCargo("quantityCarton", normalizePositiveNumberInput(event.target.value))} hasError={Boolean(errors.cargoQuantity)} /></FieldShell>
                   <FieldShell label="Weight (Kg)"><FieldControl value={cargoInformation.weightKg} onChange={(event) => updateCargo("weightKg", normalizePositiveNumberInput(event.target.value))} /></FieldShell>
                   <FieldShell label="Temperature Range (*C)"><FieldControl value={cargoInformation.temperatureRange} onChange={(event) => updateCargo("temperatureRange", event.target.value)} /></FieldShell>
                   <FieldShell label="Hazmat Class"><FieldControl value={cargoInformation.hazmatClass} onChange={(event) => updateCargo("hazmatClass", event.target.value)} /></FieldShell>
@@ -2206,9 +2388,9 @@ export default function AirExportQuotationPage() {
 
             <SectionCard id="origin-charge" title="Origin Charge" headerBackground="#123B5D" marginBottom={24}>
               <div style={{ display: "grid", gap: 18 }}>
-                {renderLocalChargeTable({ title: "Local Charge at Origin", rows: originLocalRows, setter: setOriginLocalRows, remark: originLocalRemark, setRemark: setOriginLocalRemark, summaryLabel: "Total Local Charge at Origin:" })}
-                {renderCustomsTable({ title: "Customs Clearance Charge at Origin", rows: originCustomsRows, setter: setOriginCustomsRows, summaryLabel: "Total Customs Clearance Charge at Origin:" })}
-                {renderTransportTable({ title: "Domestic Transport Charge at Origin", rows: originTransportRows, setter: setOriginTransportRows, notes: originTransportNotes, setNotes: setOriginTransportNotes, fhlAmount: originFhlFwbAmount, setFhlAmount: setOriginFhlFwbAmount, summaryLabel: "Total Domestic Transport Charge at Origin:" })}
+                {renderLocalChargeTable({ title: "Local Charge at Origin", sectionKey: "origin-local", rows: originLocalRows, setter: setOriginLocalRows, remark: originLocalRemark, setRemark: setOriginLocalRemark, summaryLabel: "Total Local Charge at Origin:" })}
+                {renderCustomsTable({ title: "Customs Clearance Charge at Origin", sectionKey: "origin-customs", rows: originCustomsRows, setter: setOriginCustomsRows, summaryLabel: "Total Customs Clearance Charge at Origin:" })}
+                {renderTransportTable({ title: "Domestic Transport Charge at Origin", sectionKey: "origin-transport", rows: originTransportRows, setter: setOriginTransportRows, notes: originTransportNotes, setNotes: setOriginTransportNotes, fhlAmount: originFhlFwbAmount, setFhlAmount: setOriginFhlFwbAmount, summaryLabel: "Total Domestic Transport Charge at Origin:" })}
                 <SummaryBox label="Total Origin Charge:" totals={grandOriginTotals} />
               </div>
             </SectionCard>
@@ -2223,9 +2405,9 @@ export default function AirExportQuotationPage() {
 
             <SectionCard id="destination-charge" title="Destination Charge" headerBackground="#163A5F" marginBottom={24}>
               <div style={{ display: "grid", gap: 18 }}>
-                {renderLocalChargeTable({ title: "Local Charge at Destination", rows: destinationLocalRows, setter: setDestinationLocalRows, remark: destinationLocalRemark, setRemark: setDestinationLocalRemark, summaryLabel: "Total Local Charge at Destination:" })}
-                {renderCustomsTable({ title: "Customs Clearance Charge at Destination", rows: destinationCustomsRows, setter: setDestinationCustomsRows, summaryLabel: "Total Customs Clearance Charge at Destination:" })}
-                {renderTransportTable({ title: "Domestic Transport Charge at Destination", rows: destinationTransportRows, setter: setDestinationTransportRows, notes: destinationTransportNotes, setNotes: setDestinationTransportNotes, fhlAmount: destinationFhlFwbAmount, setFhlAmount: setDestinationFhlFwbAmount, summaryLabel: "Total Domestic Transport Charge at Destination:" })}
+                {renderLocalChargeTable({ title: "Local Charge at Destination", sectionKey: "destination-local", rows: destinationLocalRows, setter: setDestinationLocalRows, remark: destinationLocalRemark, setRemark: setDestinationLocalRemark, summaryLabel: "Total Local Charge at Destination:" })}
+                {renderCustomsTable({ title: "Customs Clearance Charge at Destination", sectionKey: "destination-customs", rows: destinationCustomsRows, setter: setDestinationCustomsRows, summaryLabel: "Total Customs Clearance Charge at Destination:" })}
+                {renderTransportTable({ title: "Domestic Transport Charge at Destination", sectionKey: "destination-transport", rows: destinationTransportRows, setter: setDestinationTransportRows, notes: destinationTransportNotes, setNotes: setDestinationTransportNotes, fhlAmount: destinationFhlFwbAmount, setFhlAmount: setDestinationFhlFwbAmount, summaryLabel: "Total Domestic Transport Charge at Destination:" })}
                 <SummaryBox label="Total Destination Charge:" totals={grandDestinationTotals} />
                 <SummaryBox label="Grand Total:" totals={grandTotals} />
               </div>
@@ -2233,8 +2415,8 @@ export default function AirExportQuotationPage() {
 
             <SectionCard id="footer" title="Footer" headerBackground="#15385F" marginBottom={24}>
               <SubsectionCard title="Footer Details" columns="minmax(240px, 0.4fr) minmax(320px, 1fr)">
-                <FieldShell label="Credit Term (Days)">
-                  <FieldControl as="select" value={creditTermDays} onChange={(event) => setCreditTermDays(event.target.value)}>
+                <FieldShell label="Credit Term (Days)" required error={errors.creditTermDays}>
+                  <FieldControl as="select" value={creditTermDays} onChange={(event) => setCreditTermDays(event.target.value)} data-field="creditTermDays" hasError={Boolean(errors.creditTermDays)}>
                     {CREDIT_TERM_OPTIONS.map((option) => <option key={option} value={option}>{option === 0 ? "Cash" : `${option} Days`}</option>)}
                   </FieldControl>
                 </FieldShell>

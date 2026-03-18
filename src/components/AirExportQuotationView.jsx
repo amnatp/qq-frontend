@@ -1,6 +1,17 @@
 import React from "react";
 import { DataTable, InfoGrid, QuotationHeader, Section } from "./QuotationViewElements";
 
+function DetailBlock({ title, items }) {
+  return (
+    <div style={{ marginTop: 16 }}>
+      <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 10, textTransform: "uppercase", letterSpacing: "0.06em", color: "#475467" }}>
+        {title}
+      </div>
+      <InfoGrid items={items} />
+    </div>
+  );
+}
+
 function hasText(value) {
   if (value === null || value === undefined) return false;
   return String(value).trim() !== "";
@@ -77,10 +88,14 @@ function normalizeDestinationTransport(quotation) {
   return quotation.destinationCharge?.domesticTransportChargeAtDestination?.rows || [];
 }
 
-export default function AirExportQuotationView({ quotation, onDownload }) {
+export default function AirExportQuotationView({
+  quotation,
+  onDownload,
+  title = "Air Export Quotation",
+}) {
   if (!quotation) return null;
 
-  const header = quotation.airHeader || {};
+  const header = quotation.airHeader || quotation.header || {};
   const cargo = quotation.cargoInformation || {};
   const originLocalRows = normalizeOriginLocal(quotation);
   const originCustomsRows = normalizeOriginCustoms(quotation);
@@ -123,7 +138,7 @@ export default function AirExportQuotationView({ quotation, onDownload }) {
   return (
     <div className="quotation-sheet">
       <QuotationHeader
-        title="Air Export Quotation"
+        title={title}
         quotationNo={header.quotationNo}
         status={header.quotationStatus}
         subtitle={header.customerName ? `Customer: ${header.customerName}` : ""}
@@ -137,7 +152,8 @@ export default function AirExportQuotationView({ quotation, onDownload }) {
       />
 
       <Section title="Quotation Details" delay={60}>
-        <InfoGrid
+        <DetailBlock
+          title="Document Setup"
           items={[
             { label: "Date of Issue", value: header.dateOfIssue },
             { label: "Time of Issue", value: header.timeOfIssue },
@@ -149,12 +165,22 @@ export default function AirExportQuotationView({ quotation, onDownload }) {
             { label: "Valid", value: header.quotationValid },
             { label: "Shipment Type", value: header.shipmentType },
             { label: "Inquiry Type", value: header.inquiryType },
+          ]}
+        />
+        <DetailBlock
+          title="Customer Setup"
+          items={[
             { label: "Customer", value: header.customerName },
             { label: "Consigned By", value: header.consignedShipmentBy },
             { label: "Actual Customer", value: header.actualCustomer },
             { label: "Vertical Customer", value: header.verticalCustomer },
             { label: "Vertical Consigned", value: header.verticalConsigned },
             { label: "Vertical Actual", value: header.verticalActual },
+          ]}
+        />
+        <DetailBlock
+          title="Attention & Contact"
+          items={[
             { label: "Attention Title", value: header.attentionTitle },
             { label: "Attention Name", value: header.attentionName },
             { label: "Attention Surname", value: header.attentionSurname },
@@ -369,13 +395,35 @@ export default function AirExportQuotationView({ quotation, onDownload }) {
         ) : null}
       </Section>
 
-      <Section title="Footer & Signatures" delay={360}>
-        <InfoGrid
+      <Section title="Footer" delay={360}>
+        <DetailBlock
+          title="Footer Details"
           items={[
             { label: "Credit Term (Days)", value: quotation.creditTermDays },
             { label: "Footer Remark", value: quotation.footerRemark || quotation.footerRemarksText },
-            { label: "Proposed By", value: quotation.signatureProposed?.name },
-            { label: "Approved By", value: quotation.signatureApproved?.name },
+          ]}
+        />
+      </Section>
+
+      <Section title="Signature" delay={420}>
+        <DetailBlock
+          title="Proposed By"
+          items={[
+            { label: "Name", value: quotation.signatureProposed?.name },
+            { label: "Company", value: quotation.signatureProposed?.company },
+            { label: "Phone", value: quotation.signatureProposed?.phoneNo },
+            { label: "Office", value: quotation.signatureProposed?.officeNo },
+            { label: "Ext", value: quotation.signatureProposed?.ext },
+          ]}
+        />
+        <DetailBlock
+          title="Approved By"
+          items={[
+            { label: "Name", value: quotation.signatureApproved?.name },
+            { label: "Company", value: quotation.signatureApproved?.company },
+            { label: "Phone", value: quotation.signatureApproved?.phoneNo },
+            { label: "Office", value: quotation.signatureApproved?.officeNo },
+            { label: "Ext", value: quotation.signatureApproved?.ext },
           ]}
         />
       </Section>
