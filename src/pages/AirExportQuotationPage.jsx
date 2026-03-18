@@ -1046,7 +1046,10 @@ export default function AirExportQuotationPage() {
       return;
     }
     void loadAirportOptions(code);
-    if (code.length < 3) return;
+    if (code.length < 3) {
+      updateRowField(setAirFreightRows, rowIndex, nameField, "");
+      return;
+    }
     let match = findAirportByCode(code);
     if (!match) {
       const list = await loadAirportOptions(code);
@@ -1969,7 +1972,16 @@ export default function AirExportQuotationPage() {
                   <FieldControl compact value={row.transit} onChange={(event) => updateRowField(setAirFreightRows, index, "transit", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
-                  <FieldControl compact list={AIRPORT_DATALIST_ID} value={row.finalDestination} onChange={(event) => updateRowField(setAirFreightRows, index, "finalDestination", event.target.value)} onBlur={(event) => handleFinalDestinationInput(index, event.target.value)} />
+                  <FieldControl
+                    compact
+                    list={AIRPORT_DATALIST_ID}
+                    value={row.finalDestination}
+                    onChange={(event) => {
+                      updateRowField(setAirFreightRows, index, "finalDestination", event.target.value);
+                      void loadAirportOptions(event.target.value);
+                    }}
+                    onBlur={(event) => handleFinalDestinationInput(index, event.target.value)}
+                  />
                 </td>
                 <td style={tableCellStyle}>
                   <CurrencySelect value={row.currency} onChange={(event) => updateRowField(setAirFreightRows, index, "currency", event.target.value)} />
@@ -2060,7 +2072,8 @@ export default function AirExportQuotationPage() {
           {airportOptions.map((airport) => {
             const code = normalizeAirportCode(airport?.iatacode || "");
             if (!code) return null;
-            return <option key={`${code}-${airport?.name || ""}`} value={code} label={code} />;
+            const label = formatAirportLabel(code, airport?.name || "");
+            return <option key={`${code}-${airport?.name || ""}`} value={label} label={label} />;
           })}
         </datalist>
         <datalist id={AIRLINE_DATALIST_ID}>
