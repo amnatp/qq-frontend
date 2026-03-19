@@ -243,6 +243,16 @@ function buildAttentionDisplayName(header) {
   return main || nicknamePart;
 }
 
+function getFirstInquiryNo(...rowGroups) {
+  for (const rows of rowGroups) {
+    const match = (rows || []).find((row) =>
+      String(row?.inquiryNo || "").trim(),
+    );
+    if (match) return String(match.inquiryNo || "").trim();
+  }
+  return "";
+}
+
 function normalizeCustomerName(value) {
   return String(value || "").trim().toLowerCase();
 }
@@ -295,6 +305,7 @@ function emptyHeaderState() {
     shipmentType: "",
     shipmentType2: "",
     inquiryType: "",
+    inquiryNo: "",
     loadType: "FCL",
     customerName: "",
     consignedShipmentBy: "",
@@ -734,6 +745,17 @@ function tableReadonlyInputStyle(width = 120) {
     ...tableInputStyle(width),
     background: WICE_COLORS.surfaceAlt,
   };
+}
+
+function syncRowsWithInquiryNo(rows, inquiryNo) {
+  const nextInquiryNo = String(inquiryNo || "");
+  let changed = false;
+  const nextRows = rows.map((row) => {
+    if (String(row?.inquiryNo || "") === nextInquiryNo) return row;
+    changed = true;
+    return { ...row, inquiryNo: nextInquiryNo };
+  });
+  return changed ? nextRows : rows;
 }
 
 function ActionButton(props) {
@@ -1231,7 +1253,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
   }
 
   function addOceanRow() {
-    const inquiryNo = oceanFreightRows[0]?.inquiryNo || "";
+    const inquiryNo = header.inquiryNo || "";
     setOceanFreightRows((rows) => [
       ...rows,
       {
@@ -1686,6 +1708,32 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
         const nextShipmentType2 =
           getNormalizedLegacyShipmentType(loadedHeader.shipmentType2) ||
           getNormalizedLegacyShipmentType(loadedHeader.shipmentType);
+        const originLocal =
+          data.originCharge?.localChargeAtOrigin?.rows ||
+          data[config.legacy.local]?.rows ||
+          [];
+        const originCustoms =
+          data.originCharge?.customsClearanceChargeAtOrigin?.rows ||
+          data[config.legacy.customs]?.rows ||
+          [];
+        const originTransport =
+          data.originCharge?.domesticTransportChargeAtOrigin?.rows ||
+          data[config.legacy.transport]?.rows ||
+          [];
+        const oceanRows =
+          data.freightCharge?.oceanFreightCharge?.rows ||
+          data[config.legacy.ocean]?.rows ||
+          [];
+        const surchargeRows =
+          data.freightCharge?.oceanFreightSurcharge?.rows ||
+          data[config.legacy.others]?.rows ||
+          [];
+        const destinationLocal =
+          data.destinationCharge?.localChargeAtDestination?.rows || [];
+        const destinationCustoms =
+          data.destinationCharge?.customsClearanceChargeAtDestination?.rows || [];
+        const destinationTransport =
+          data.destinationCharge?.domesticTransportChargeAtDestination?.rows || [];
         const nextHeader = {
           ...emptyHeaderState(),
           ...loadedHeader,
@@ -1699,6 +1747,9 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
           subQuotationNo: loadedHeader.subQuotationNo || "",
           shipmentType: nextLoadType,
           shipmentType2: nextShipmentType2,
+          inquiryNo:
+            loadedHeader.inquiryNo ||
+            getFirstInquiryNo(oceanRows, surchargeRows),
           loadType: nextLoadType,
         };
         setHeader(nextHeader);
@@ -1740,33 +1791,6 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
           nextCargo.dimensions = [createEmptyDimensionRow()];
         }
         setCargoInformation(nextCargo);
-
-        const originLocal =
-          data.originCharge?.localChargeAtOrigin?.rows ||
-          data[config.legacy.local]?.rows ||
-          [];
-        const originCustoms =
-          data.originCharge?.customsClearanceChargeAtOrigin?.rows ||
-          data[config.legacy.customs]?.rows ||
-          [];
-        const originTransport =
-          data.originCharge?.domesticTransportChargeAtOrigin?.rows ||
-          data[config.legacy.transport]?.rows ||
-          [];
-        const oceanRows =
-          data.freightCharge?.oceanFreightCharge?.rows ||
-          data[config.legacy.ocean]?.rows ||
-          [];
-        const surchargeRows =
-          data.freightCharge?.oceanFreightSurcharge?.rows ||
-          data[config.legacy.others]?.rows ||
-          [];
-        const destinationLocal =
-          data.destinationCharge?.localChargeAtDestination?.rows || [];
-        const destinationCustoms =
-          data.destinationCharge?.customsClearanceChargeAtDestination?.rows || [];
-        const destinationTransport =
-          data.destinationCharge?.domesticTransportChargeAtDestination?.rows || [];
 
         setOriginLocalRows(
           originLocal.length
@@ -1870,20 +1894,17 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
       }));
     }
     if (inquiryNo) {
-      setOceanFreightRows((rows) =>
-        rows.map((row) => ({
-          ...row,
-          inquiryNo: row.inquiryNo || inquiryNo,
-        })),
-      );
-      setOceanSurchargeRows((rows) =>
-        rows.map((row) => ({
-          ...row,
-          inquiryNo: row.inquiryNo || inquiryNo,
-        })),
-      );
+      setHeader((prev) => ({
+        ...prev,
+        inquiryNo: prev.inquiryNo || inquiryNo,
+      }));
     }
   }, [isEdit, location.state]);
+
+  useEffect(() => {
+    setOceanFreightRows((rows) => syncRowsWithInquiryNo(rows, header.inquiryNo));
+    setOceanSurchargeRows((rows) => syncRowsWithInquiryNo(rows, header.inquiryNo));
+  }, [header.inquiryNo]);
 
   useEffect(() => {
     if (!dimensionOptions.length) {
@@ -1991,14 +2012,12 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
       validateRows("Ocean Freight Charge", "ocean-freight", oceanFreightRows, [
         "currency",
         "containerType",
-        "inquiryNo",
       ]),
       validateRows("Ocean Freight Surcharge", "freight-surcharge", oceanSurchargeRows, [
         "itemChargeCode",
         "currency",
         "containerType",
         "unit",
-        "inquiryNo",
       ]),
       validateRows("Local Charge at Destination", "destination-local", destinationLocalRows, [
         "itemChargeCode",
@@ -2475,18 +2494,11 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                       <FieldControl
                         as="input"
                         compact
+                        readOnly
                         data-field={inquiryErrorKey}
                         hasError={Boolean(errors[inquiryErrorKey])}
                         value={row.inquiryNo}
-                        onChange={(event) =>
-                          updateRow(
-                            setter,
-                            index,
-                            "inquiryNo",
-                            event.target.value,
-                          )
-                        }
-                        style={tableInputStyle(140)}
+                        style={tableReadonlyInputStyle(140)}
                       />
                     </td>
                   ) : null}
@@ -2511,7 +2523,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
             onClick={() =>
               addChargeRow(setter, currency, {
                 inquiryNo: includeInquiry
-                  ? rows[0]?.inquiryNo || oceanFreightRows[0]?.inquiryNo || ""
+                  ? header.inquiryNo || ""
                   : "",
               })
             }
@@ -3254,6 +3266,15 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                       </option>
                     ))}
                   </FieldControl>
+                </FieldShell>
+                <FieldShell label="Inquiry No.">
+                  <FieldControl
+                    as="input"
+                    value={header.inquiryNo}
+                    onChange={(event) =>
+                      setHeaderField("inquiryNo", event.target.value)
+                    }
+                  />
                 </FieldShell>
               </SubsectionCard>
 
@@ -4179,18 +4200,11 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                         <FieldControl
                           as="input"
                           compact
+                          readOnly
                           data-field={inquiryErrorKey}
                           hasError={Boolean(errors[inquiryErrorKey])}
                           value={row.inquiryNo}
-                          onChange={(event) =>
-                            updateRow(
-                              setOceanFreightRows,
-                              index,
-                              "inquiryNo",
-                              event.target.value,
-                            )
-                          }
-                          style={tableInputStyle(130)}
+                          style={tableReadonlyInputStyle(130)}
                         />
                       </td>
                       <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>

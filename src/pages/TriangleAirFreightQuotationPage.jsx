@@ -192,6 +192,14 @@ function buildAttentionDisplayName(header) {
   return main || nicknamePart;
 }
 
+function getFirstInquiryNo(...rowGroups) {
+  for (const group of rowGroups) {
+    const match = (group || []).find((row) => String(row?.inquiryNo || "").trim());
+    if (match) return String(match.inquiryNo || "").trim();
+  }
+  return "";
+}
+
 function normalizeChargeCodeQuery(value) {
   return String(value || "").trim().toUpperCase();
 }
@@ -228,6 +236,7 @@ function createEmptyHeader() {
     incoterm: "",
     shipmentType: "",
     inquiryType: "",
+    inquiryNo: "",
     customerName: "",
     consignedShipmentBy: "",
     actualCustomer: "",
@@ -603,6 +612,14 @@ function ReadonlyDerivedField({ style, ...props }) {
   );
 }
 
+function syncRowsWithInquiryNo(rows, inquiryNo) {
+  const nextInquiryNo = String(inquiryNo || "");
+  return (rows || []).map((row) => {
+    if (String(row?.inquiryNo || "") === nextInquiryNo) return row;
+    return { ...row, inquiryNo: nextInquiryNo };
+  });
+}
+
 export default function TriangleAirFreightQuotationPage() {
   const { id } = useParams();
   const isEdit = Boolean(id);
@@ -811,6 +828,14 @@ export default function TriangleAirFreightQuotationPage() {
           quotationStatus: nextHeader.quotationStatus || prev.quotationStatus,
           rejectionReason: nextHeader.rejectionReason || "",
           inquiryType: nextHeader.inquiryType || "",
+          inquiryNo:
+            nextHeader.inquiryNo ||
+            getFirstInquiryNo(
+              data.freightCharge?.airFreightCharge?.rows,
+              data.airFreight?.rows,
+              data.freightCharge?.airFreightSurcharge?.rows,
+              data.othersCharge?.rows,
+            ),
         }));
 
         const cargo = data.cargoInformation || {};
@@ -927,6 +952,11 @@ export default function TriangleAirFreightQuotationPage() {
       cancelled = true;
     };
   }, [id, isEdit]);
+
+  useEffect(() => {
+    setAirFreightRows((rows) => syncRowsWithInquiryNo(rows, header.inquiryNo));
+    setAirFreightSurchargeRows((rows) => syncRowsWithInquiryNo(rows, header.inquiryNo));
+  }, [header.inquiryNo]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1965,7 +1995,12 @@ export default function TriangleAirFreightQuotationPage() {
     return (
       <TableCard
         title="Air Freight Surcharge"
-        onAddRow={() => addRow(setAirFreightSurchargeRows, createEmptySurchargeRow)}
+        onAddRow={() =>
+          setAirFreightSurchargeRows((prev) => [
+            ...prev,
+            { ...createEmptySurchargeRow(), inquiryNo: header.inquiryNo || "" },
+          ])
+        }
         footer={
           <>
             <div style={{ color: WICE_COLORS.primaryDark, fontSize: 13, fontWeight: 600, lineHeight: 1.6 }}>
@@ -2023,7 +2058,7 @@ export default function TriangleAirFreightQuotationPage() {
                   <FieldControl compact value={row.remark} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "remark", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
-                  <FieldControl compact data-field={inquiryErrorKey} hasError={Boolean(errors[inquiryErrorKey])} value={row.inquiryNo} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "inquiryNo", event.target.value)} />
+                  <ReadonlyDerivedField data-field={inquiryErrorKey} hasError={Boolean(errors[inquiryErrorKey])} value={row.inquiryNo} />
                 </td>
                 <td style={tableCellStyle}>
                   <ActionButton variant="danger" disabled={airFreightSurchargeRows.length === 1} onClick={() => removeRow(setAirFreightSurchargeRows, index)}>
@@ -2044,7 +2079,12 @@ export default function TriangleAirFreightQuotationPage() {
     return (
       <TableCard
         title="Air Freight Charge"
-        onAddRow={() => addRow(setAirFreightRows, createEmptyAirFreightRow)}
+        onAddRow={() =>
+          setAirFreightRows((prev) => [
+            ...prev,
+            { ...createEmptyAirFreightRow(), inquiryNo: header.inquiryNo || "" },
+          ])
+        }
         footer={
           <div style={{ display: "grid", gap: 10, color: WICE_COLORS.primaryDark, fontSize: 13, fontWeight: 600, lineHeight: 1.6 }}>
             <div>{DEFAULT_AIR_FREIGHT_REMARK}</div>
@@ -2170,7 +2210,7 @@ export default function TriangleAirFreightQuotationPage() {
                   <ReadonlyTotalCell value={calculateAirFreightTotal(row)} />
                 </td>
                 <td style={tableCellStyle}>
-                  <FieldControl compact data-field={inquiryErrorKey} hasError={Boolean(errors[inquiryErrorKey])} value={row.inquiryNo} onChange={(event) => updateRowField(setAirFreightRows, index, "inquiryNo", event.target.value)} />
+                  <ReadonlyDerivedField data-field={inquiryErrorKey} hasError={Boolean(errors[inquiryErrorKey])} value={row.inquiryNo} />
                 </td>
                 <td style={tableCellStyle}>
                   <FieldControl compact value={row.remark} onChange={(event) => updateRowField(setAirFreightRows, index, "remark", event.target.value)} />
@@ -2300,6 +2340,7 @@ export default function TriangleAirFreightQuotationPage() {
                   </FieldShell>
           <FieldShell label="Shipment Type" error={errors.shipmentType}><FieldControl value={header.shipmentType} onChange={(event) => updateHeader("shipmentType", event.target.value)} data-field="shipmentType" hasError={Boolean(errors.shipmentType)} /></FieldShell>
                   <FieldShell label="Inquiry Type"><FieldControl value={header.inquiryType} onChange={(event) => updateHeader("inquiryType", event.target.value)} /></FieldShell>
+                  <FieldShell label="Inquiry No."><FieldControl value={header.inquiryNo} onChange={(event) => updateHeader("inquiryNo", event.target.value)} /></FieldShell>
                 </SubsectionCard>
 
                 <SubsectionCard title="Customer Setup">

@@ -173,6 +173,16 @@ function buildAttentionDisplayName(header) {
   return main || nicknamePart;
 }
 
+function getFirstInquiryNo(...rowGroups) {
+  for (const rows of rowGroups) {
+    const match = (rows || []).find((row) =>
+      String(row?.inquiryNo || "").trim(),
+    );
+    if (match) return String(match.inquiryNo || "").trim();
+  }
+  return "";
+}
+
 function normalizeCustomerName(value) {
   return String(value || "").trim().toLowerCase();
 }
@@ -215,6 +225,7 @@ function emptyHeaderState() {
     shipmentType: "",
     shipmentType2: "",
     inquiryType: "",
+    inquiryNo: "",
     loadType: "FCL",
     customerName: "",
     consignedShipmentBy: "",
@@ -506,6 +517,17 @@ function tableReadonlyInputStyle(width = 120) {
     ...tableInputStyle(width),
     background: WICE_COLORS.surfaceAlt,
   };
+}
+
+function syncRowsWithInquiryNo(rows, inquiryNo) {
+  const nextInquiryNo = String(inquiryNo || "");
+  let changed = false;
+  const nextRows = rows.map((row) => {
+    if (String(row?.inquiryNo || "") === nextInquiryNo) return row;
+    changed = true;
+    return { ...row, inquiryNo: nextInquiryNo };
+  });
+  return changed ? nextRows : rows;
 }
 
 function ActionButton(props) {
@@ -989,7 +1011,7 @@ export default function SeaExportQuotationBuilder() {
   }
 
   function addOceanRow() {
-    const inquiryNo = oceanFreightRows[0]?.inquiryNo || "";
+    const inquiryNo = header.inquiryNo || "";
     setOceanFreightRows((rows) => [
       ...rows,
       {
@@ -1440,6 +1462,14 @@ export default function SeaExportQuotationBuilder() {
           subQuotationNo: data.header?.subQuotationNo || "",
           shipmentType: nextLoadType,
           shipmentType2: nextShipmentType2,
+          inquiryNo:
+            data.header?.inquiryNo ||
+            getFirstInquiryNo(
+              data.freightCharge?.oceanFreightCharge?.rows,
+              data.oceanFreight?.rows,
+              data.freightCharge?.oceanFreightSurcharge?.rows,
+              data.othersCharge?.rows,
+            ),
           loadType: nextLoadType,
         };
         setHeader(nextHeader);
@@ -1606,20 +1636,17 @@ export default function SeaExportQuotationBuilder() {
       }));
     }
     if (inquiryNo) {
-      setOceanFreightRows((rows) =>
-        rows.map((row) => ({
-          ...row,
-          inquiryNo: row.inquiryNo || inquiryNo,
-        })),
-      );
-      setOceanSurchargeRows((rows) =>
-        rows.map((row) => ({
-          ...row,
-          inquiryNo: row.inquiryNo || inquiryNo,
-        })),
-      );
+      setHeader((prev) => ({
+        ...prev,
+        inquiryNo: prev.inquiryNo || inquiryNo,
+      }));
     }
   }, [isEdit, location.state]);
+
+  useEffect(() => {
+    setOceanFreightRows((rows) => syncRowsWithInquiryNo(rows, header.inquiryNo));
+    setOceanSurchargeRows((rows) => syncRowsWithInquiryNo(rows, header.inquiryNo));
+  }, [header.inquiryNo]);
 
   useEffect(() => {
     if (!dimensionOptions.length) {
@@ -1758,7 +1785,6 @@ export default function SeaExportQuotationBuilder() {
       validateRows("Ocean Freight Charge", "ocean-freight", oceanFreightRows, [
         "currency",
         "containerType",
-        "inquiryNo",
       ]),
       validateRows("Ocean Freight Surcharge", "freight-surcharge", oceanSurchargeRows, [
         "itemChargeCode",
@@ -2229,15 +2255,8 @@ export default function SeaExportQuotationBuilder() {
                         as="input"
                         compact
                         value={row.inquiryNo}
-                        onChange={(event) =>
-                          updateRow(
-                            setter,
-                            index,
-                            "inquiryNo",
-                            event.target.value,
-                          )
-                        }
-                        style={tableInputStyle(140)}
+                        readOnly
+                        style={tableReadonlyInputStyle(140)}
                       />
                     </td>
                   ) : null}
@@ -2261,9 +2280,7 @@ export default function SeaExportQuotationBuilder() {
             variant="ghost"
             onClick={() =>
               addChargeRow(setter, currency, {
-                inquiryNo: includeInquiry
-                  ? rows[0]?.inquiryNo || oceanFreightRows[0]?.inquiryNo || ""
-                  : "",
+                inquiryNo: includeInquiry ? header.inquiryNo || "" : "",
               })
             }
           >
@@ -2924,6 +2941,15 @@ export default function SeaExportQuotationBuilder() {
                       </option>
                     ))}
                   </FieldControl>
+                </FieldShell>
+                <FieldShell label="Inquiry No.">
+                  <FieldControl
+                    as="input"
+                    value={header.inquiryNo}
+                    onChange={(event) =>
+                      setHeaderField("inquiryNo", event.target.value)
+                    }
+                  />
                 </FieldShell>
               </SubsectionCard>
 
@@ -3834,15 +3860,8 @@ export default function SeaExportQuotationBuilder() {
                           data-field={inquiryErrorKey}
                           hasError={Boolean(errors[inquiryErrorKey])}
                           value={row.inquiryNo}
-                          onChange={(event) =>
-                            updateRow(
-                              setOceanFreightRows,
-                              index,
-                              "inquiryNo",
-                              event.target.value,
-                            )
-                          }
-                          style={tableInputStyle(130)}
+                          readOnly
+                          style={tableReadonlyInputStyle(130)}
                         />
                       </td>
                       <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
