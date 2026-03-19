@@ -501,6 +501,13 @@ function tableInputStyle(width = 120) {
   };
 }
 
+function tableReadonlyInputStyle(width = 120) {
+  return {
+    ...tableInputStyle(width),
+    background: WICE_COLORS.surfaceAlt,
+  };
+}
+
 function ActionButton(props) {
   return <SharedActionButton colors={WICE_COLORS} {...props} />;
 }
@@ -1077,6 +1084,28 @@ export default function SeaExportQuotationBuilder() {
     );
   }
 
+  async function handlePortCodeInputChange(
+    index,
+    codeField,
+    nameField,
+    value,
+    loadingKey,
+  ) {
+    const normalized = extractSeaportQuery(value);
+    updateRow(setOceanFreightRows, index, codeField, normalized);
+    if (!normalized) {
+      setSeaportOptions([]);
+      updateRow(setOceanFreightRows, index, nameField, "");
+      return;
+    }
+    const list = await loadSeaportOptions(normalized, loadingKey);
+    const match = findSeaportByCode(normalized, list);
+    updateRow(setOceanFreightRows, index, nameField, match?.portName || "");
+    if (match?.portCode) {
+      updateRow(setOceanFreightRows, index, codeField, match.portCode);
+    }
+  }
+
   async function resolveSeaport(code, loadingKey) {
     const normalized = normalizeSeaportQuery(code);
     if (!normalized) return null;
@@ -1096,7 +1125,10 @@ export default function SeaExportQuotationBuilder() {
       return;
     }
     const port = await resolveSeaport(normalized, loadingKey);
-    if (!port) return;
+    if (!port) {
+      updateRow(setOceanFreightRows, index, nameField, "");
+      return;
+    }
     updateRow(setOceanFreightRows, index, codeField, port.portCode || normalized);
     updateRow(setOceanFreightRows, index, nameField, port.portName || "");
   }
@@ -1254,23 +1286,34 @@ export default function SeaExportQuotationBuilder() {
 
   function handleChargeCodeInputChange(setter, index, value, loadingKey) {
     const normalized = normalizeChargeCodeQuery(value);
+    if (!normalized) {
+      updateRow(setter, index, "itemChargeCode", "");
+      updateRow(setter, index, "itemChargeName", "");
+      setChargeCodeOptions([]);
+      return;
+    }
     updateRow(setter, index, "itemChargeCode", normalized);
     void loadChargeCodeOptions(normalized, loadingKey);
     const match = findChargeCodeByCode(normalized);
-    if (match?.itemDescription) {
-      updateRow(setter, index, "itemChargeName", match.itemDescription);
-    }
+    updateRow(setter, index, "itemChargeName", match?.itemDescription || "");
   }
 
   async function handleChargeCodeBlur(setter, index, value, loadingKey) {
     const normalized = normalizeChargeCodeQuery(value);
-    if (!normalized) return;
+    if (!normalized) {
+      updateRow(setter, index, "itemChargeCode", "");
+      updateRow(setter, index, "itemChargeName", "");
+      return;
+    }
     let match = findChargeCodeByCode(normalized);
     if (!match) {
       const list = await loadChargeCodeOptions(normalized, loadingKey);
       match = findChargeCodeByCode(normalized, list);
     }
-    if (!match) return;
+    if (!match) {
+      updateRow(setter, index, "itemChargeName", "");
+      return;
+    }
     updateRow(setter, index, "itemChargeCode", match.itemCode || normalized);
     updateRow(setter, index, "itemChargeName", match.itemDescription || "");
   }
@@ -2027,16 +2070,9 @@ export default function SeaExportQuotationBuilder() {
                     <FieldControl
                       as="input"
                       compact
+                      readOnly
                       value={row.itemChargeName}
-                      onChange={(event) =>
-                        updateRow(
-                          setter,
-                          index,
-                          "itemChargeName",
-                          event.target.value,
-                        )
-                      }
-                      style={tableInputStyle(180)}
+                      style={tableReadonlyInputStyle(180)}
                     />
                   </td>
                   <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
@@ -2379,16 +2415,9 @@ export default function SeaExportQuotationBuilder() {
                     <FieldControl
                       as="input"
                       compact
+                      readOnly
                       value={row.itemChargeName}
-                      onChange={(event) =>
-                        updateRow(
-                          setter,
-                          index,
-                          "itemChargeName",
-                          event.target.value,
-                        )
-                      }
-                      style={tableInputStyle(170)}
+                      style={tableReadonlyInputStyle(170)}
                     />
                   </td>
                   {[
@@ -3503,18 +3532,15 @@ export default function SeaExportQuotationBuilder() {
                               )}
                               list={SEAPORT_DATALIST_ID}
                               value={row[codeField]}
-                              onChange={(event) => {
-                                updateRow(
-                                  setOceanFreightRows,
+                              onChange={(event) =>
+                                void handlePortCodeInputChange(
                                   index,
                                   codeField,
-                                  event.target.value,
-                                );
-                                void loadSeaportOptions(
+                                  nameField,
                                   event.target.value,
                                   getSeaportLoadingKey(index, codeField),
-                                );
-                              }}
+                                )
+                              }
                               onBlur={(event) =>
                                 void handlePortCodeBlur(
                                   index,
@@ -3531,16 +3557,9 @@ export default function SeaExportQuotationBuilder() {
                             <FieldControl
                               as="input"
                               compact
+                              readOnly
                               value={row[nameField]}
-                              onChange={(event) =>
-                                updateRow(
-                                  setOceanFreightRows,
-                                  index,
-                                  nameField,
-                                  event.target.value,
-                                )
-                              }
-                              style={tableInputStyle(180)}
+                              style={tableReadonlyInputStyle(180)}
                             />
                           </td>
                         </React.Fragment>

@@ -592,6 +592,17 @@ function ReadonlyTotalCell({ value }) {
   );
 }
 
+function ReadonlyDerivedField({ style, ...props }) {
+  return (
+    <FieldControl
+      {...props}
+      readOnly
+      compact
+      style={{ background: "rgb(238, 245, 251)", ...style }}
+    />
+  );
+}
+
 export default function AirExportQuotationPage() {
   const { id } = useParams();
   const isEdit = Boolean(id);
@@ -1106,7 +1117,10 @@ export default function AirExportQuotationPage() {
     const airport = match
       ? { code: normalizeAirportCode(match?.iatacode || code), name: String(match?.name || "").trim() }
       : await resolveAirport(code);
-    if (!airport) return;
+    if (!airport) {
+      updateRowField(setAirFreightRows, rowIndex, nameField, "");
+      return;
+    }
     setAirFreightRows((prev) =>
       prev.map((row, index) =>
         index === rowIndex ? { ...row, [field]: airport.code || code, [nameField]: airport.name || "" } : row,
@@ -1251,23 +1265,36 @@ export default function AirExportQuotationPage() {
 
   function handleChargeCodeInputChange(setter, rowIndex, codeField, nameField, value) {
     const normalized = normalizeChargeCodeQuery(value);
+    if (!normalized) {
+      updateRowField(setter, rowIndex, codeField, "");
+      updateRowField(setter, rowIndex, nameField, "");
+      setChargeCodeOptions([]);
+      return;
+    }
     updateRowField(setter, rowIndex, codeField, normalized);
     void loadChargeCodeOptions(normalized);
     const match = findChargeCodeByCode(normalized);
-    if (match?.itemDescription) updateRowField(setter, rowIndex, nameField, match.itemDescription);
+    updateRowField(setter, rowIndex, nameField, match?.itemDescription || "");
   }
 
   async function handleChargeCodeBlur(setter, rowIndex, codeField, nameField, value) {
     const normalized = normalizeChargeCodeQuery(value);
-    if (!normalized) return;
+    if (!normalized) {
+      updateRowField(setter, rowIndex, codeField, "");
+      updateRowField(setter, rowIndex, nameField, "");
+      return;
+    }
     let match = findChargeCodeByCode(normalized);
     if (!match) {
       const list = await loadChargeCodeOptions(normalized);
       match = findChargeCodeByCode(normalized, list);
     }
-    if (!match) return;
+    if (!match) {
+      updateRowField(setter, rowIndex, nameField, "");
+      return;
+    }
     updateRowField(setter, rowIndex, codeField, match.itemCode || normalized);
-    if (match.itemDescription) updateRowField(setter, rowIndex, nameField, match.itemDescription);
+    updateRowField(setter, rowIndex, nameField, match.itemDescription || "");
   }
 
   function handleAirlineInput(value) {
@@ -1709,7 +1736,7 @@ export default function AirExportQuotationPage() {
                   />
                 </td>
                 <td style={tableCellStyle}>
-                  <FieldControl compact value={row.itemChargeName} onChange={(event) => updateRowField(setter, index, "itemChargeName", event.target.value)} />
+                  <ReadonlyDerivedField value={row.itemChargeName} />
                 </td>
                 <td style={tableCellStyle}>
                   <CurrencySelect
@@ -1801,7 +1828,7 @@ export default function AirExportQuotationPage() {
                   />
                 </td>
                 <td style={tableCellStyle}>
-                  <FieldControl compact value={row.itemChargeName} onChange={(event) => updateRowField(setter, index, "itemChargeName", event.target.value)} />
+                  <ReadonlyDerivedField value={row.itemChargeName} />
                 </td>
                 <td style={tableCellStyle}>
                   <CurrencySelect
@@ -1902,7 +1929,7 @@ export default function AirExportQuotationPage() {
                   <FieldControl compact list={CHARGE_CODE_DATALIST_ID} data-field={itemChargeErrorKey} hasError={Boolean(errors[itemChargeErrorKey])} value={row.itemChargeCode} onChange={(event) => handleChargeCodeInputChange(setter, index, "itemChargeCode", "itemChargeName", event.target.value)} onBlur={(event) => handleChargeCodeBlur(setter, index, "itemChargeCode", "itemChargeName", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
-                  <FieldControl compact value={row.itemChargeName} onChange={(event) => updateRowField(setter, index, "itemChargeName", event.target.value)} />
+                  <ReadonlyDerivedField value={row.itemChargeName} />
                 </td>
                 <td style={tableCellStyle}>
                   <FieldControl compact list={LOCATION_DATALIST_ID} value={row.fromCity} onChange={(event) => handleLocationInputChange(setter, index, "fromCity", event.target.value)} onBlur={(event) => handleLocationBlur(setter, index, "fromCity", event.target.value)} />
@@ -1994,7 +2021,7 @@ export default function AirExportQuotationPage() {
                   <FieldControl compact list={CHARGE_CODE_DATALIST_ID} data-field={itemChargeErrorKey} hasError={Boolean(errors[itemChargeErrorKey])} value={row.itemChargeCode} onChange={(event) => handleChargeCodeInputChange(setAirFreightSurchargeRows, index, "itemChargeCode", "itemChargeName", event.target.value)} onBlur={(event) => handleChargeCodeBlur(setAirFreightSurchargeRows, index, "itemChargeCode", "itemChargeName", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
-                  <FieldControl compact value={row.itemChargeName} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "itemChargeName", event.target.value)} />
+                  <ReadonlyDerivedField value={row.itemChargeName} />
                 </td>
                 <td style={tableCellStyle}>
                   <CurrencySelect value={row.currency} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "currency", event.target.value)} data-field={currencyErrorKey} hasError={Boolean(errors[currencyErrorKey])} />
@@ -2102,7 +2129,7 @@ export default function AirExportQuotationPage() {
                   />
                 </td>
                 <td style={tableCellStyle}>
-                  <FieldControl compact data-field={originNameErrorKey} hasError={Boolean(errors[originNameErrorKey])} value={row.originAirportName} onChange={(event) => updateRowField(setAirFreightRows, index, "originAirportName", event.target.value)} />
+                  <ReadonlyDerivedField data-field={originNameErrorKey} hasError={Boolean(errors[originNameErrorKey])} value={row.originAirportName} />
                 </td>
                 <td style={tableCellStyle}>
                   <FieldControl
@@ -2118,7 +2145,7 @@ export default function AirExportQuotationPage() {
                   />
                 </td>
                 <td style={tableCellStyle}>
-                  <FieldControl compact data-field={destinationNameErrorKey} hasError={Boolean(errors[destinationNameErrorKey])} value={row.destinationAirportName} onChange={(event) => updateRowField(setAirFreightRows, index, "destinationAirportName", event.target.value)} />
+                  <ReadonlyDerivedField data-field={destinationNameErrorKey} hasError={Boolean(errors[destinationNameErrorKey])} value={row.destinationAirportName} />
                 </td>
                 <td style={tableCellStyle}>
                   <FieldControl compact value={row.transit} onChange={(event) => updateRowField(setAirFreightRows, index, "transit", event.target.value)} />

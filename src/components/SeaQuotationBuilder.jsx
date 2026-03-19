@@ -729,6 +729,13 @@ function tableInputStyle(width = 120) {
   };
 }
 
+function tableReadonlyInputStyle(width = 120) {
+  return {
+    ...tableInputStyle(width),
+    background: WICE_COLORS.surfaceAlt,
+  };
+}
+
 function ActionButton(props) {
   return <SharedActionButton colors={WICE_COLORS} {...props} />;
 }
@@ -1363,7 +1370,10 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
       return;
     }
     const port = await resolveSeaport(normalized, loadingKey);
-    if (!port) return;
+    if (!port) {
+      updateRow(setOceanFreightRows, index, nameField, "");
+      return;
+    }
     updateRow(setOceanFreightRows, index, codeField, port.portCode || normalized);
     updateRow(setOceanFreightRows, index, nameField, port.portName || "");
   }
@@ -1525,23 +1535,34 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
 
   function handleChargeCodeInputChange(setter, index, value, loadingKey) {
     const normalized = normalizeChargeCodeQuery(value);
+    if (!normalized) {
+      updateRow(setter, index, "itemChargeCode", "");
+      updateRow(setter, index, "itemChargeName", "");
+      setChargeCodeOptions([]);
+      return;
+    }
     updateRow(setter, index, "itemChargeCode", normalized);
     void loadChargeCodeOptions(normalized, loadingKey);
     const match = findChargeCodeByCode(normalized);
-    if (match?.itemDescription) {
-      updateRow(setter, index, "itemChargeName", match.itemDescription);
-    }
+    updateRow(setter, index, "itemChargeName", match?.itemDescription || "");
   }
 
   async function handleChargeCodeBlur(setter, index, value, loadingKey) {
     const normalized = normalizeChargeCodeQuery(value);
-    if (!normalized) return;
+    if (!normalized) {
+      updateRow(setter, index, "itemChargeCode", "");
+      updateRow(setter, index, "itemChargeName", "");
+      return;
+    }
     let match = findChargeCodeByCode(normalized);
     if (!match) {
       const list = await loadChargeCodeOptions(normalized, loadingKey);
       match = findChargeCodeByCode(normalized, list);
     }
-    if (!match) return;
+    if (!match) {
+      updateRow(setter, index, "itemChargeName", "");
+      return;
+    }
     updateRow(setter, index, "itemChargeCode", match.itemCode || normalized);
     updateRow(setter, index, "itemChargeName", match.itemDescription || "");
   }
@@ -2296,16 +2317,9 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                     <FieldControl
                       as="input"
                       compact
+                      readOnly
                       value={row.itemChargeName}
-                      onChange={(event) =>
-                        updateRow(
-                          setter,
-                          index,
-                          "itemChargeName",
-                          event.target.value,
-                        )
-                      }
-                      style={tableInputStyle(180)}
+                      style={tableReadonlyInputStyle(180)}
                     />
                   </td>
                   <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
@@ -2650,16 +2664,9 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                     <FieldControl
                       as="input"
                       compact
+                      readOnly
                       value={row.itemChargeName}
-                      onChange={(event) =>
-                        updateRow(
-                          setter,
-                          index,
-                          "itemChargeName",
-                          event.target.value,
-                        )
-                      }
-                      style={tableInputStyle(170)}
+                      style={tableReadonlyInputStyle(170)}
                     />
                   </td>
                   {[
@@ -3898,16 +3905,9 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                             <FieldControl
                               as="input"
                               compact
+                              readOnly
                               value={row[nameField]}
-                              onChange={(event) =>
-                                updateRow(
-                                  setOceanFreightRows,
-                                  index,
-                                  nameField,
-                                  event.target.value,
-                                )
-                              }
-                              style={tableInputStyle(180)}
+                              style={tableReadonlyInputStyle(180)}
                             />
                           </td>
                         </React.Fragment>
