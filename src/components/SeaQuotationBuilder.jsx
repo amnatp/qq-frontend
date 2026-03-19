@@ -61,6 +61,7 @@ import {
   sanitizeUNNumber,
   toNumber,
 } from "../utils/seaExportCalculations";
+import { preventSubmitOnEnter } from "../utils/formSubmitGuards";
 
 const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
 const SEAPORT_DATALIST_ID = "sea-export-seaport-options";
@@ -1899,32 +1900,6 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
 
   function validateHeader(nextHeader) {
     const nextErrors = {};
-    [
-      "quotationStatus",
-      "quotationEffective",
-      "quotationValid",
-      "incoterm",
-      "shipmentType",
-      "consignedShipmentBy",
-      "actualCustomer",
-      "attentionTitle",
-      "attentionName",
-    ].forEach((field) => {
-      if (!String(nextHeader[field] || "").trim()) {
-        nextErrors[field] = "Required";
-      }
-    });
-    const hasCargoQuantity = [
-      cargoInformation.quantities.quantity20,
-      cargoInformation.quantities.quantity40,
-      cargoInformation.quantities.quantity45,
-    ].some((value) => String(value || "").trim());
-    if (!hasCargoQuantity) {
-      nextErrors.cargoQuantity = "At least one quantity is required";
-    }
-    if (!String(creditTermDays ?? "").trim()) {
-      nextErrors.creditTermDays = "Required";
-    }
     if (!isValidUNNumber(cargoInformation.specialConditions.unNumber)) {
       nextErrors.unNumber = "Use UN followed by 4 digits";
     }
@@ -1932,24 +1907,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
   }
 
   function validateRows(label, sectionKey, rows, requiredFields) {
-    const issues = [];
-    const fieldErrors = {};
-    rows.forEach((row, index) => {
-      const isFilled = filterFilledRows([row]).length > 0;
-      if (!isFilled) return;
-      const missing = requiredFields.filter(
-        (field) => !String(row[field] || "").trim(),
-      );
-      if (missing.length) {
-        missing.forEach((field) => {
-          fieldErrors[getRowFieldErrorKey(sectionKey, index, field)] = "Required";
-        });
-        issues.push(
-          `${label} row ${index + 1}: ${missing.map(getFieldLabel).join(", ")}`,
-        );
-      }
-    });
-    return { issues, fieldErrors };
+    return { issues: [], fieldErrors: {} };
   }
 
   async function handleSubmit(event) {
@@ -1973,7 +1931,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
     const headerErrors = validateHeader(nextHeader);
     if (Object.keys(headerErrors).length) {
       setErrors(headerErrors);
-      setFail("Please complete the required fields highlighted in red.");
+      setFail("Please correct the highlighted fields.");
       requestAnimationFrame(() => scrollToFirstError(headerErrors));
       return;
     }
@@ -2243,9 +2201,9 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
             <thead>
               <tr style={{ background: WICE_COLORS.surfaceAlt }}>
                 {[
-                  "Item Charge *",
+                  "Item Charge",
                   "Item Charge Name",
-                  "Currency *",
+                  "Currency",
                   "20' Rate",
                   "20' Qty",
                   "40' Rate",
@@ -2253,11 +2211,11 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                   "45' Rate",
                   "45' Qty",
                   "LCL (CBM/RT)",
-                  "Container Type *",
-                  "Unit *",
+                  "Container Type",
+                  "Unit",
                   "Total",
                   "Remark",
-                  ...(includeInquiry ? ["Inquiry *"] : []),
+                  ...(includeInquiry ? ["Inquiry"] : []),
                   "",
                 ].map((label) => (
                   <th
@@ -2596,13 +2554,13 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
             <thead>
               <tr style={{ background: WICE_COLORS.surfaceAlt }}>
                 {[
-                  "Item Charge *",
+                  "Item Charge",
                   "Item Charge Name",
                   "From (City)",
                   "From (Address)",
                   "To (City)",
                   "To (Address)",
-                  "Currency *",
+                  "Currency",
                   "4 Wheels Rate",
                   "4 Wheels Qty",
                   "6 Wheels Rate",
@@ -2613,8 +2571,8 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                   "Trailer 20' Qty",
                   "Trailer 40' Rate",
                   "Trailer 40' Qty",
-                  "Container Type *",
-                  "Unit *",
+                  "Container Type",
+                  "Unit",
                   "Total",
                   "Remark",
                   "",
@@ -3129,17 +3087,21 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
             fontWeight: 600,
           }}
         >
-          Required fields are marked with *. In Cargo Information, enter at least one quantity.
+          All fields are optional.
         </div>
 
-        <form ref={formRef} onSubmit={handleSubmit}>
+          <form
+            ref={formRef}
+            onSubmit={handleSubmit}
+            onKeyDown={preventSubmitOnEnter}
+          >
           <SectionCard title="Quotation Details">
             <div style={{ display: "grid", gap: 18 }}>
               <SubsectionCard
                 title="Document Setup"
                 description="Core quotation metadata and commercial flags."
               >
-                <FieldShell label="Date of Issue" required error={errors.dateOfIssue}>
+                <FieldShell label="Date of Issue" error={errors.dateOfIssue}>
                   <FieldControl
                     as="input"
                     type="date"
@@ -3150,7 +3112,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                     preview={header.dateOfIssue}
                   />
                 </FieldShell>
-                <FieldShell label="Time of Issue" required error={errors.timeOfIssue}>
+                <FieldShell label="Time of Issue" error={errors.timeOfIssue}>
                   <FieldControl
                     as="input"
                     value={header.timeOfIssue}
@@ -3168,7 +3130,6 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                 </FieldShell>
                 <FieldShell
                   label="Quotation Status"
-                  required
                   error={errors.quotationStatus}
                 >
                   <FieldControl
@@ -3189,7 +3150,6 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                 </FieldShell>
                 <FieldShell
                   label="Quotation Effective"
-                  required
                   error={errors.quotationEffective}
                 >
                   <FieldControl
@@ -3205,7 +3165,6 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                 </FieldShell>
                 <FieldShell
                   label="Quotation Valid"
-                  required
                   error={errors.quotationValid}
                 >
                   <FieldControl
@@ -3219,7 +3178,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                     hasError={Boolean(errors.quotationValid)}
                   />
                 </FieldShell>
-                <FieldShell label="Incoterm" required error={errors.incoterm}>
+                <FieldShell label="Incoterm" error={errors.incoterm}>
                   <FieldControl
                     as="select"
                     value={header.incoterm}
@@ -3235,7 +3194,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                     ))}
                   </FieldControl>
                 </FieldShell>
-                <FieldShell label="Load Type" required error={errors.shipmentType}>
+                <FieldShell label="Load Type" error={errors.shipmentType}>
                   <FieldControl
                     as="select"
                     value={header.shipmentType}
@@ -3269,7 +3228,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                     ))}
                   </FieldControl>
                 </FieldShell>
-                <FieldShell label="Inquiry Type" required error={errors.inquiryType}>
+                <FieldShell label="Inquiry Type" error={errors.inquiryType}>
                   <FieldControl
                     as="select"
                     value={header.inquiryType}
@@ -3316,7 +3275,6 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                 </FieldShell>
                 <FieldShell
                   label="Consigned Shipment By"
-                  required
                   error={errors.consignedShipmentBy}
                   loading={
                     rrCustomersLoading &&
@@ -3341,7 +3299,6 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                 </FieldShell>
                 <FieldShell
                   label="Actual Customer"
-                  required
                   error={errors.actualCustomer}
                   loading={
                     rrCustomersLoading &&
@@ -3433,7 +3390,6 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                 </div>
                 <FieldShell
                   label="Attention Title"
-                  required
                   error={errors.attentionTitle}
                 >
                   <FieldControl
@@ -3448,7 +3404,6 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                 </FieldShell>
                 <FieldShell
                   label="Attention Name"
-                  required
                   error={errors.attentionName}
                   loading={rrContactsLoading && Boolean(header.consignedShipmentById)}
                   hint={
@@ -3536,16 +3491,6 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                     style={{ ...baseInputStyle(false), resize: "vertical" }}
                   />
                 </FieldShell>
-              </div>
-              <div
-                style={{
-                  gridColumn: "1 / -1",
-                  color: errors.cargoQuantity ? WICE_COLORS.error : WICE_COLORS.muted,
-                  fontSize: 12,
-                  fontWeight: 600,
-                }}
-              >
-                At least one quantity is required.
               </div>
               <FieldShell label="Quantity 20'" error={errors.cargoQuantity}>
                 <input
@@ -3858,12 +3803,12 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                       "Place of Delivery Code",
                       "Place of Delivery Name",
                       "Final Destination",
-                      "Currency *",
+                      "Currency",
                       "20'",
                       "40'",
                       "45'",
                       "LCL (CBM/RT)",
-                      "Container Type *",
+                      "Container Type",
                       "Dimension",
                       "Volume (CBM)",
                       "Shipping Line",
@@ -3873,7 +3818,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                       "DEM",
                       "DET",
                       "Total",
-                      "Inquiry No. *",
+                      "Inquiry No.",
                       "",
                     ].map((label) => (
                       <th
@@ -4344,11 +4289,10 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                 marginBottom: 20,
               }}
             >
-              <FieldShell
-                label="Credit Term (Days)"
-                required
-                error={errors.creditTermDays}
-              >
+                <FieldShell
+                  label="Credit Term (Days)"
+                  error={errors.creditTermDays}
+                >
                 <input
                   data-field="creditTermDays"
                   value={creditTermDays}

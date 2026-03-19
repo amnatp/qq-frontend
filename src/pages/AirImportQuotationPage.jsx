@@ -24,6 +24,7 @@ import {
   TableCard as SharedTableCard,
   TableWrap as SharedTableWrap,
 } from "../components/quotationFormUi";
+import { preventSubmitOnEnter } from "../utils/formSubmitGuards";
 
 const WICE_COLORS = {
   primary: "#005BAC",
@@ -715,47 +716,15 @@ export default function AirImportQuotationPage() {
   }
 
   function validateHeaderFields(nextHeader) {
-    const nextErrors = {};
-    [
-      "quotationStatus",
-      "quotationEffective",
-      "quotationValid",
-      "incoterm",
-      "shipmentType",
-      "consignedShipmentBy",
-      "actualCustomer",
-      "attentionTitle",
-      "attentionName",
-    ].forEach((field) => {
-      if (!hasText(nextHeader[field])) {
-        nextErrors[field] = "Required";
-      }
-    });
-    return nextErrors;
+    return {};
   }
 
   function validateCargoFields(nextCargoInformation) {
-    const nextErrors = {};
-    const hasQuantity =
-      hasText(nextCargoInformation.quantityPallet) ||
-      hasText(nextCargoInformation.quantityCarton);
-    if (!hasQuantity) {
-      nextErrors.cargoQuantity = "At least one quantity is required";
-    }
-    return nextErrors;
+    return {};
   }
 
   function validateRows(sectionKey, rows, requiredFields) {
-    const nextErrors = {};
-    rows.forEach((row, index) => {
-      if (!hasAnyRowValue(row)) return;
-      requiredFields.forEach((field) => {
-        if (!hasText(row[field])) {
-          nextErrors[getRowFieldErrorKey(sectionKey, index, field)] = "Required";
-        }
-      });
-    });
-    return nextErrors;
+    return {};
   }
 
   useEffect(() => {
@@ -1391,9 +1360,6 @@ export default function AirImportQuotationPage() {
     const nextErrors = {
       ...validateHeaderFields(headerForSubmit),
       ...validateCargoFields(cargoInformation),
-      ...(!hasText(creditTermDays) && creditTermDays !== 0
-        ? { creditTermDays: "Required" }
-        : {}),
       ...validateRows("origin-local", originLocalRows, [
         "itemChargeCode",
         "currency",
@@ -1439,7 +1405,7 @@ export default function AirImportQuotationPage() {
     };
     if (Object.keys(nextErrors).length) {
       setErrors(nextErrors);
-      setError("Please complete the required fields highlighted in red.");
+        setError("Please correct the highlighted fields.");
       requestAnimationFrame(() => scrollToFirstError(nextErrors));
       return;
     }
@@ -1710,12 +1676,12 @@ export default function AirImportQuotationPage() {
         <TableWrap minWidth={1180}>
           <thead>
             <tr>
-              <th style={tableHeaderCellStyle}>Item Charge *</th>
+          <th style={tableHeaderCellStyle}>Item Charge</th>
               <th style={tableHeaderCellStyle}>Item Charge Name</th>
-              <th style={tableHeaderCellStyle}>Currency *</th>
+          <th style={tableHeaderCellStyle}>Currency</th>
               <th style={tableHeaderCellStyle}>Minimum</th>
               <th style={tableHeaderCellStyle}>Over Minimum</th>
-              <th style={tableHeaderCellStyle}>Unit *</th>
+          <th style={tableHeaderCellStyle}>Unit</th>
               <th style={tableHeaderCellStyle}>Quantity</th>
               <th style={tableHeaderCellStyle}>Total</th>
               <th style={tableHeaderCellStyle}>Remark</th>
@@ -1793,11 +1759,11 @@ export default function AirImportQuotationPage() {
         <TableWrap minWidth={1060}>
           <thead>
             <tr>
-              <th style={tableHeaderCellStyle}>Item Charge *</th>
+          <th style={tableHeaderCellStyle}>Item Charge</th>
               <th style={tableHeaderCellStyle}>Item Charge Name</th>
-              <th style={tableHeaderCellStyle}>Currency *</th>
+          <th style={tableHeaderCellStyle}>Currency</th>
               <th style={tableHeaderCellStyle}>Charge Rate</th>
-              <th style={tableHeaderCellStyle}>Unit *</th>
+          <th style={tableHeaderCellStyle}>Unit</th>
               <th style={tableHeaderCellStyle}>Quantity</th>
               <th style={tableHeaderCellStyle}>Total</th>
               <th style={tableHeaderCellStyle}>Remark</th>
@@ -1888,20 +1854,20 @@ export default function AirImportQuotationPage() {
         <TableWrap minWidth={1650}>
           <thead>
             <tr>
-              <th style={tableHeaderCellStyle}>Item Charge *</th>
+          <th style={tableHeaderCellStyle}>Item Charge</th>
               <th style={tableHeaderCellStyle}>Item Charge Name</th>
               <th style={tableHeaderCellStyle}>From (City)</th>
               <th style={tableHeaderCellStyle}>From (Address)</th>
               <th style={tableHeaderCellStyle}>To (City)</th>
               <th style={tableHeaderCellStyle}>To (Address)</th>
-              <th style={tableHeaderCellStyle}>Currency *</th>
+          <th style={tableHeaderCellStyle}>Currency</th>
               <th style={tableHeaderCellStyle}>4 Wheels Rate</th>
               <th style={tableHeaderCellStyle}>4 Wheels Qty</th>
               <th style={tableHeaderCellStyle}>6 Wheels Rate</th>
               <th style={tableHeaderCellStyle}>6 Wheels Qty</th>
               <th style={tableHeaderCellStyle}>10 Wheels Rate</th>
               <th style={tableHeaderCellStyle}>10 Wheels Qty</th>
-              <th style={tableHeaderCellStyle}>Unit *</th>
+          <th style={tableHeaderCellStyle}>Unit</th>
               <th style={tableHeaderCellStyle}>Total</th>
               <th style={tableHeaderCellStyle}>Remark</th>
               <th style={tableHeaderCellStyle}>Actions</th>
@@ -1986,15 +1952,15 @@ export default function AirImportQuotationPage() {
         <TableWrap minWidth={1180}>
           <thead>
             <tr>
-              <th style={tableHeaderCellStyle}>Item Charge *</th>
+          <th style={tableHeaderCellStyle}>Item Charge</th>
               <th style={tableHeaderCellStyle}>Item Charge Name</th>
-              <th style={tableHeaderCellStyle}>Currency *</th>
+          <th style={tableHeaderCellStyle}>Currency</th>
               <th style={tableHeaderCellStyle}>Charge Rate</th>
-              <th style={tableHeaderCellStyle}>Unit *</th>
+          <th style={tableHeaderCellStyle}>Unit</th>
               <th style={tableHeaderCellStyle}>Quantity</th>
               <th style={tableHeaderCellStyle}>Total</th>
               <th style={tableHeaderCellStyle}>Remark</th>
-              <th style={tableHeaderCellStyle}>Inquiry No. *</th>
+          <th style={tableHeaderCellStyle}>Inquiry No.</th>
               <th style={tableHeaderCellStyle}>Actions</th>
             </tr>
           </thead>
@@ -2076,12 +2042,12 @@ export default function AirImportQuotationPage() {
           <thead>
             <tr>
               <th style={tableHeaderCellStyle}>Origin Code</th>
-              <th style={tableHeaderCellStyle}>Origin Name *</th>
+          <th style={tableHeaderCellStyle}>Origin Name</th>
               <th style={tableHeaderCellStyle}>Destination Code</th>
-              <th style={tableHeaderCellStyle}>Destination Name *</th>
+          <th style={tableHeaderCellStyle}>Destination Name</th>
               <th style={tableHeaderCellStyle}>Transit</th>
               <th style={tableHeaderCellStyle}>Final Destination</th>
-              <th style={tableHeaderCellStyle}>Currency *</th>
+          <th style={tableHeaderCellStyle}>Currency</th>
               <th style={tableHeaderCellStyle}>Min</th>
               <th style={tableHeaderCellStyle}>-45 Kg</th>
               <th style={tableHeaderCellStyle}>+45 Kg</th>
@@ -2091,7 +2057,7 @@ export default function AirImportQuotationPage() {
               <th style={tableHeaderCellStyle}>Airline</th>
               <th style={tableHeaderCellStyle}>Quantity</th>
               <th style={tableHeaderCellStyle}>Total</th>
-              <th style={tableHeaderCellStyle}>Inquiry No. *</th>
+          <th style={tableHeaderCellStyle}>Inquiry No.</th>
               <th style={tableHeaderCellStyle}>Remarks</th>
               <th style={tableHeaderCellStyle}>Actions</th>
             </tr>
@@ -2278,10 +2244,14 @@ export default function AirImportQuotationPage() {
       ) : null}
 
       <div style={{ background: "#FFFBEA", border: "1px solid #F5D56B", color: WICE_COLORS.primaryDark, padding: "12px 16px", borderRadius: 12, marginBottom: 16, fontWeight: 600 }}>
-        Required fields are marked with *. In Cargo Information, enter at least one quantity.
+          All fields are optional.
       </div>
 
-      <form ref={formRef} onSubmit={handleSubmit}>
+          <form
+            ref={formRef}
+            onSubmit={handleSubmit}
+            onKeyDown={preventSubmitOnEnter}
+          >
             <SectionCard id="quotation-details" title="Quotation Details" headerBackground="#163A5F" marginBottom={24}>
               <div style={{ display: "grid", gap: 18 }}>
                 <SubsectionCard title="Document Setup">
@@ -2289,39 +2259,39 @@ export default function AirImportQuotationPage() {
                   <FieldShell label="Time of Issue"><FieldControl value={header.timeOfIssue} readOnly /></FieldShell>
                   <FieldShell label="Quotation No."><FieldControl value={header.quotationNo} readOnly /></FieldShell>
                   <FieldShell label="Revision No."><FieldControl value={header.subQuotationNo} readOnly /></FieldShell>
-                  <FieldShell label="Quotation Status" required error={errors.quotationStatus}>
+          <FieldShell label="Quotation Status" error={errors.quotationStatus}>
                     <FieldControl as="select" value={header.quotationStatus} onChange={(event) => updateHeader("quotationStatus", event.target.value)} data-field="quotationStatus" hasError={Boolean(errors.quotationStatus)} disabled={isSales}>
                       {STATUS_OPTIONS.map((status) => <option key={status} value={status}>{status}</option>)}
                     </FieldControl>
                   </FieldShell>
-                  <FieldShell label="Quotation Effective" required error={errors.quotationEffective}><FieldControl type="date" value={header.quotationEffective} onChange={(event) => updateHeader("quotationEffective", event.target.value)} data-field="quotationEffective" hasError={Boolean(errors.quotationEffective)} /></FieldShell>
-                  <FieldShell label="Quotation Valid" required error={errors.quotationValid}><FieldControl type="date" value={header.quotationValid} onChange={(event) => updateHeader("quotationValid", event.target.value)} data-field="quotationValid" hasError={Boolean(errors.quotationValid)} /></FieldShell>
-                  <FieldShell label="Incoterm" required error={errors.incoterm}>
+          <FieldShell label="Quotation Effective" error={errors.quotationEffective}><FieldControl type="date" value={header.quotationEffective} onChange={(event) => updateHeader("quotationEffective", event.target.value)} data-field="quotationEffective" hasError={Boolean(errors.quotationEffective)} /></FieldShell>
+          <FieldShell label="Quotation Valid" error={errors.quotationValid}><FieldControl type="date" value={header.quotationValid} onChange={(event) => updateHeader("quotationValid", event.target.value)} data-field="quotationValid" hasError={Boolean(errors.quotationValid)} /></FieldShell>
+          <FieldShell label="Incoterm" error={errors.incoterm}>
                     <FieldControl as="select" value={header.incoterm} onChange={(event) => updateHeader("incoterm", event.target.value)} data-field="incoterm" hasError={Boolean(errors.incoterm)}>
                       <option value=""></option>
                       {INCOTERM_OPTIONS.map((incoterm) => <option key={incoterm} value={incoterm}>{incoterm}</option>)}
                     </FieldControl>
                   </FieldShell>
-                  <FieldShell label="Shipment Type" required error={errors.shipmentType}><FieldControl value={header.shipmentType} onChange={(event) => updateHeader("shipmentType", event.target.value)} data-field="shipmentType" hasError={Boolean(errors.shipmentType)} /></FieldShell>
+          <FieldShell label="Shipment Type" error={errors.shipmentType}><FieldControl value={header.shipmentType} onChange={(event) => updateHeader("shipmentType", event.target.value)} data-field="shipmentType" hasError={Boolean(errors.shipmentType)} /></FieldShell>
                   <FieldShell label="Inquiry Type"><FieldControl value={header.inquiryType} onChange={(event) => updateHeader("inquiryType", event.target.value)} /></FieldShell>
                 </SubsectionCard>
 
                 <SubsectionCard title="Customer Setup">
                   <FieldShell label="Customer"><FieldControl value={header.customerName} onChange={(event) => updateHeader("customerName", event.target.value)} /></FieldShell>
-                  <FieldShell label="Consigned Shipment By" required error={errors.consignedShipmentBy}><FieldControl value={header.consignedShipmentBy} onChange={(event) => updateHeader("consignedShipmentBy", event.target.value)} data-field="consignedShipmentBy" hasError={Boolean(errors.consignedShipmentBy)} /></FieldShell>
-                  <FieldShell label="Actual Customer" required error={errors.actualCustomer}><FieldControl value={header.actualCustomer} onChange={(event) => updateHeader("actualCustomer", event.target.value)} data-field="actualCustomer" hasError={Boolean(errors.actualCustomer)} /></FieldShell>
+          <FieldShell label="Consigned Shipment By" error={errors.consignedShipmentBy}><FieldControl value={header.consignedShipmentBy} onChange={(event) => updateHeader("consignedShipmentBy", event.target.value)} data-field="consignedShipmentBy" hasError={Boolean(errors.consignedShipmentBy)} /></FieldShell>
+          <FieldShell label="Actual Customer" error={errors.actualCustomer}><FieldControl value={header.actualCustomer} onChange={(event) => updateHeader("actualCustomer", event.target.value)} data-field="actualCustomer" hasError={Boolean(errors.actualCustomer)} /></FieldShell>
                   <FieldShell label="Vertical Customer"><FieldControl value={header.verticalCustomer} onChange={(event) => updateHeader("verticalCustomer", event.target.value)} /></FieldShell>
                   <FieldShell label="Vertical Consigned"><FieldControl value={header.verticalConsigned} onChange={(event) => updateHeader("verticalConsigned", event.target.value)} /></FieldShell>
                   <FieldShell label="Vertical Actual"><FieldControl value={header.verticalActual} onChange={(event) => updateHeader("verticalActual", event.target.value)} /></FieldShell>
                 </SubsectionCard>
 
                 <SubsectionCard title="Attention & Contact">
-                  <FieldShell label="Attention Title" required error={errors.attentionTitle}>
+          <FieldShell label="Attention Title" error={errors.attentionTitle}>
                     <FieldControl as="select" value={header.attentionTitle} onChange={(event) => updateHeader("attentionTitle", event.target.value)} data-field="attentionTitle" hasError={Boolean(errors.attentionTitle)}>
                       {ATTENTION_TITLE_OPTIONS.map((option) => <option key={option || "blank"} value={option}>{option}</option>)}
                     </FieldControl>
                   </FieldShell>
-                  <FieldShell label="Attention Name" required error={errors.attentionName}><FieldControl value={header.attentionName} onChange={(event) => updateHeader("attentionName", event.target.value)} data-field="attentionName" hasError={Boolean(errors.attentionName)} /></FieldShell>
+          <FieldShell label="Attention Name" error={errors.attentionName}><FieldControl value={header.attentionName} onChange={(event) => updateHeader("attentionName", event.target.value)} data-field="attentionName" hasError={Boolean(errors.attentionName)} /></FieldShell>
                   <FieldShell label="Attention Surname"><FieldControl value={header.attentionSurname} onChange={(event) => updateHeader("attentionSurname", event.target.value)} /></FieldShell>
                   <FieldShell label="Attention Nickname"><FieldControl value={header.attentionNickname} onChange={(event) => updateHeader("attentionNickname", event.target.value)} /></FieldShell>
                   <FieldShell label="Phone Number"><FieldControl value={header.phoneNumber} onChange={(event) => updateHeader("phoneNumber", event.target.value)} /></FieldShell>
@@ -2335,10 +2305,7 @@ export default function AirImportQuotationPage() {
               <div style={{ display: "grid", gap: 18 }}>
                 <SubsectionCard title="Cargo Profile">
                   <FieldShell label="Goods Description"><FieldControl as="textarea" rows={3} value={cargoInformation.goodsDescription} onChange={(event) => updateCargo("goodsDescription", event.target.value)} /></FieldShell>
-                  <div style={{ gridColumn: "1 / -1", color: errors.cargoQuantity ? WICE_COLORS.error : WICE_COLORS.muted, fontSize: 12, fontWeight: 600 }}>
-                    At least one quantity is required.
-                  </div>
-                  <FieldShell label="Quantity Pallet" error={errors.cargoQuantity}><FieldControl value={cargoInformation.quantityPallet} onChange={(event) => updateCargo("quantityPallet", normalizePositiveNumberInput(event.target.value))} data-field="cargoQuantity" hasError={Boolean(errors.cargoQuantity)} /></FieldShell>
+          <FieldShell label="Quantity Pallet" error={errors.cargoQuantity}><FieldControl value={cargoInformation.quantityPallet} onChange={(event) => updateCargo("quantityPallet", normalizePositiveNumberInput(event.target.value))} data-field="cargoQuantity" hasError={Boolean(errors.cargoQuantity)} /></FieldShell>
                   <FieldShell label="Quantity Carton" error={errors.cargoQuantity}><FieldControl value={cargoInformation.quantityCarton} onChange={(event) => updateCargo("quantityCarton", normalizePositiveNumberInput(event.target.value))} hasError={Boolean(errors.cargoQuantity)} /></FieldShell>
                   <FieldShell label="Weight (Kg)"><FieldControl value={cargoInformation.weightKg} onChange={(event) => updateCargo("weightKg", normalizePositiveNumberInput(event.target.value))} /></FieldShell>
                   <FieldShell label="Temperature Range (℃)"><FieldControl value={cargoInformation.temperatureRange} onChange={(event) => updateCargo("temperatureRange", event.target.value)} /></FieldShell>
@@ -2414,7 +2381,7 @@ export default function AirImportQuotationPage() {
 
             <SectionCard id="footer" title="Footer" headerBackground="#15385F" marginBottom={24}>
               <SubsectionCard title="Footer Details" columns="minmax(240px, 0.4fr) minmax(320px, 1fr)">
-                <FieldShell label="Credit Term (Days)" required error={errors.creditTermDays}>
+          <FieldShell label="Credit Term (Days)" error={errors.creditTermDays}>
                   <FieldControl as="select" value={creditTermDays} onChange={(event) => setCreditTermDays(event.target.value)} data-field="creditTermDays" hasError={Boolean(errors.creditTermDays)}>
                     {CREDIT_TERM_OPTIONS.map((option) => <option key={option} value={option}>{option === 0 ? "Cash" : `${option} Days`}</option>)}
                   </FieldControl>
