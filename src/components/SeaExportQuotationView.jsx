@@ -1,15 +1,9 @@
 import React from "react";
 import {
-  calculateChargeRowTotal,
-  calculateOceanRowTotal,
-  calculateTransportRowTotal,
-  formatCurrencyTotals,
   formatNumber,
   getContainerQuantities,
   getDimensionString,
   getTotalVolume,
-  groupTotalsByCurrency,
-  mergeCurrencyTotals,
 } from "../utils/seaExportCalculations";
 import { normalizeScheduleFrequencyValue } from "../utils/scheduleFrequency";
 
@@ -101,6 +95,45 @@ function DetailBlock({ title, items }) {
   );
 }
 
+function TableSection({
+  title,
+  rows,
+  columns,
+  rowKey,
+  minWidth,
+  remark,
+  emptyMessage = "No rows",
+}) {
+  return (
+    <div style={{ marginTop: 16 }}>
+      <div
+        style={{
+          fontSize: 12,
+          fontWeight: 700,
+          marginBottom: 10,
+          textTransform: "uppercase",
+          letterSpacing: "0.06em",
+          color: COLORS.muted,
+        }}
+      >
+        {title}
+      </div>
+      <Table
+        rowKey={rowKey}
+        rows={rows}
+        columns={columns}
+        minWidth={minWidth}
+        emptyMessage={emptyMessage}
+      />
+      {remark ? (
+        <div style={{ marginTop: 12, color: COLORS.muted, whiteSpace: "pre-wrap" }}>
+          {remark}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function InfoGrid({ items }) {
   return (
     <div
@@ -132,54 +165,7 @@ function InfoGrid({ items }) {
   );
 }
 
-function Summary({ label, totals }) {
-  return (
-    <div
-      style={{
-        marginTop: 14,
-        border: `1px solid ${COLORS.border}`,
-        borderRadius: 12,
-        overflow: "hidden",
-      }}
-    >
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1.8fr 1fr 1fr",
-          background: COLORS.surfaceAlt,
-          fontSize: 12,
-          fontWeight: 700,
-          color: COLORS.primary,
-        }}
-      >
-        <div style={{ padding: "10px 14px" }} />
-        <div style={{ padding: "10px 14px", borderLeft: `1px solid ${COLORS.border}` }}>
-          Local Price
-        </div>
-        <div style={{ padding: "10px 14px", borderLeft: `1px solid ${COLORS.border}` }}>
-          Total Price
-        </div>
-      </div>
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1.8fr 1fr 1fr",
-          fontSize: 14,
-        }}
-      >
-        <div style={{ padding: "12px 14px", fontWeight: 700 }}>{label}</div>
-        <div style={{ padding: "12px 14px", borderLeft: `1px solid ${COLORS.border}` }}>
-          {formatCurrencyTotals(totals)}
-        </div>
-        <div style={{ padding: "12px 14px", borderLeft: `1px solid ${COLORS.border}` }}>
-          {formatCurrencyTotals(totals)}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Table({ columns, rows, rowKey, minWidth = 960 }) {
+function Table({ columns, rows, rowKey, minWidth = 960, emptyMessage = "No rows" }) {
   return (
     <div style={{ overflowX: "auto" }}>
       <table style={{ width: "100%", borderCollapse: "collapse", minWidth }}>
@@ -202,24 +188,41 @@ function Table({ columns, rows, rowKey, minWidth = 960 }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, index) => (
-            <tr key={row[rowKey] || `${rowKey}-${index}`}>
-              {columns.map((column) => (
-                <td
-                  key={column.key}
-                  style={{
-                    border: `1px solid ${COLORS.border}`,
-                    padding: "10px 8px",
-                    fontSize: 13,
-                    color: COLORS.text,
-                    verticalAlign: "top",
-                  }}
-                >
-                  {column.render ? column.render(row) : row[column.key] || "-"}
-                </td>
-              ))}
+          {rows.length === 0 ? (
+            <tr>
+              <td
+                colSpan={columns.length}
+                style={{
+                  border: `1px solid ${COLORS.border}`,
+                  padding: "16px 8px",
+                  fontSize: 13,
+                  color: COLORS.muted,
+                  textAlign: "center",
+                }}
+              >
+                {emptyMessage}
+              </td>
             </tr>
-          ))}
+          ) : (
+            rows.map((row, index) => (
+              <tr key={`${rowKey}-${String(row?.[rowKey] || "row")}-${index}`}>
+                {columns.map((column) => (
+                  <td
+                    key={column.key}
+                    style={{
+                      border: `1px solid ${COLORS.border}`,
+                      padding: "10px 8px",
+                      fontSize: 13,
+                      color: COLORS.text,
+                      verticalAlign: "top",
+                    }}
+                  >
+                    {column.render ? column.render(row) : row[column.key] || "-"}
+                  </td>
+                ))}
+              </tr>
+            ))
+          )}
         </tbody>
       </table>
     </div>
@@ -262,61 +265,16 @@ export default function SeaExportQuotationView({
   const destinationTransportRows =
     destinationCharge.domesticTransportChargeAtDestination?.rows || [];
 
-  const originTotals = mergeCurrencyTotals(
-    groupTotalsByCurrency(originLocalRows, (row) =>
-      calculateChargeRowTotal(row, cargoInformation, loadType),
-    ),
-    groupTotalsByCurrency(originCustomsRows, (row) =>
-      calculateChargeRowTotal(row, cargoInformation, loadType),
-    ),
-    groupTotalsByCurrency(originTransportRows, (row) =>
-      calculateTransportRowTotal(row, cargoInformation),
-    ),
-  );
-  const freightTotals = mergeCurrencyTotals(
-    groupTotalsByCurrency(oceanRows, (row) =>
-      calculateOceanRowTotal(row, cargoInformation, loadType),
-    ),
-    groupTotalsByCurrency(surchargeRows, (row) =>
-      calculateChargeRowTotal(row, cargoInformation, loadType),
-    ),
-  );
-  const destinationTotals = mergeCurrencyTotals(
-    groupTotalsByCurrency(destinationLocalRows, (row) =>
-      calculateChargeRowTotal(row, cargoInformation, loadType),
-    ),
-    groupTotalsByCurrency(destinationCustomsRows, (row) =>
-      calculateChargeRowTotal(row, cargoInformation, loadType),
-    ),
-    groupTotalsByCurrency(destinationTransportRows, (row) =>
-      calculateTransportRowTotal(row, cargoInformation),
-    ),
-  );
-  const grandTotals = mergeCurrencyTotals(
-    originTotals,
-    freightTotals,
-    destinationTotals,
-  );
-
   const buildChargeColumns = (includeInquiry = false) => [
     { key: "itemChargeCode", label: "Item Charge", render: (row) => row.itemChargeCode || row.code || "-" },
     { key: "itemChargeName", label: "Item Charge Name", render: (row) => row.itemChargeName || row.name || "-" },
     { key: "currency", label: "Currency" },
     { key: "rate20", label: "20' Rate", render: (row) => formatNumber(row.rate20 ?? row.rates?.["20"] ?? 0) },
-    { key: "quantity20", label: "20' Qty", render: (row) => formatNumber(row.quantity20 ?? row.quantities?.["20"] ?? quantities.quantity20, 0) || "-" },
     { key: "rate40", label: "40' Rate", render: (row) => formatNumber(row.rate40 ?? row.rates?.["40"] ?? 0) },
-    { key: "quantity40", label: "40' Qty", render: (row) => formatNumber(row.quantity40 ?? row.quantities?.["40"] ?? quantities.quantity40, 0) || "-" },
     { key: "rate45", label: "45' Rate", render: (row) => formatNumber(row.rate45 ?? row.rates?.["45"] ?? 0) },
-    { key: "quantity45", label: "45' Qty", render: (row) => formatNumber(row.quantity45 ?? row.quantities?.["45"] ?? quantities.quantity45, 0) || "-" },
     { key: "rateLCL", label: "LCL", render: (row) => formatNumber(row.rateLCL ?? row.rates?.LCL ?? 0) },
     { key: "containerType", label: "Container Type" },
     { key: "unit", label: "Unit" },
-    {
-      key: "total",
-      label: "Total",
-      render: (row) =>
-        formatNumber(calculateChargeRowTotal(row, cargoInformation, loadType)),
-    },
     { key: "remark", label: "Remark", render: (row) => row.remark || row.remarks || "-" },
     ...(includeInquiry
       ? [{ key: "inquiryNo", label: "Inquiry", render: (row) => row.inquiryNo || "-" }]
@@ -376,11 +334,6 @@ export default function SeaExportQuotationView({
     },
     { key: "containerType", label: "Container Type" },
     { key: "unit", label: "Unit" },
-    {
-      key: "total",
-      label: "Total",
-      render: (row) => formatNumber(calculateTransportRowTotal(row, cargoInformation)),
-    },
     { key: "remark", label: "Remark", render: (row) => row.remark || row.remarks || "-" },
   ];
 
@@ -419,11 +372,6 @@ export default function SeaExportQuotationView({
     },
     { key: "transitTime", label: "Transit Time" },
     { key: "freetime", label: "Freetime", render: (row) => `${row.freetimeDEM || "-"} / ${row.freetimeDET || "-"}` },
-    {
-      key: "total",
-      label: "Total",
-      render: (row) => formatNumber(calculateOceanRowTotal(row, cargoInformation, loadType)),
-    },
     { key: "inquiryNo", label: "Inquiry No." },
   ];
 
@@ -462,6 +410,7 @@ export default function SeaExportQuotationView({
             { label: "Load Type", value: loadType },
             { label: "Shipment Type", value: shipmentType },
             { label: "Inquiry Type", value: header.inquiryType },
+            { label: "Inquiry No.", value: header.inquiryNo },
           ]}
         />
         <DetailBlock
@@ -513,24 +462,23 @@ export default function SeaExportQuotationView({
           ]}
         />
         {(cargoInformation.dimensions || []).length ? (
-          <div style={{ marginTop: 16 }}>
-            <Table
-              rowKey="key"
-              rows={(cargoInformation.dimensions || []).map((row, index) => ({
-                ...row,
-                dimension: row.dimension || getDimensionString(row),
-                volumeCBM: formatNumber(row.volumeCBM),
-                key: `${row.dimension || "dimension"}-${index}`,
-              }))}
-              columns={[
-                { key: "width", label: "Width" },
-                { key: "length", label: "Length" },
-                { key: "height", label: "Height" },
-                { key: "dimension", label: "Dimension" },
-                { key: "volumeCBM", label: "Volume (CBM)" },
-              ]}
-            />
-          </div>
+          <TableSection
+            title="Dimensions"
+            rowKey="key"
+            rows={(cargoInformation.dimensions || []).map((row, index) => ({
+              ...row,
+              dimension: row.dimension || getDimensionString(row),
+              volumeCBM: formatNumber(row.volumeCBM),
+              key: `${row.dimension || "dimension"}-${index}`,
+            }))}
+            columns={[
+              { key: "width", label: "Width" },
+              { key: "length", label: "Length" },
+              { key: "height", label: "Height" },
+              { key: "dimension", label: "Dimension" },
+              { key: "volumeCBM", label: "Volume (CBM)" },
+            ]}
+          />
         ) : null}
       </Section>
 
@@ -538,71 +486,70 @@ export default function SeaExportQuotationView({
         title="Origin Charge"
         subtitle={originCharge.localChargeAtOrigin?.description}
       >
-        {originLocalRows.length ? <Table rowKey="itemChargeCode" rows={originLocalRows} columns={chargeColumns} /> : null}
-        <Summary label="Total Origin Charge:" totals={groupTotalsByCurrency(originLocalRows, (row) => calculateChargeRowTotal(row, cargoInformation, loadType))} />
-        {originCustomsRows.length ? (
-          <>
-            <div style={{ height: 16 }} />
-            <Table rowKey="itemChargeCode" rows={originCustomsRows} columns={chargeColumns} />
-            <Summary label="Total Customs Clearance Charge (At Origin):" totals={groupTotalsByCurrency(originCustomsRows, (row) => calculateChargeRowTotal(row, cargoInformation, loadType))} />
-          </>
-        ) : null}
-        {originTransportRows.length ? (
-          <>
-            <div style={{ height: 16 }} />
-            <Table rowKey="itemChargeCode" rows={originTransportRows} columns={transportColumns} minWidth={1820} />
-            {originCharge.domesticTransportChargeAtOrigin?.notes ? (
-              <div style={{ marginTop: 12, color: COLORS.muted, whiteSpace: "pre-wrap" }}>
-                {originCharge.domesticTransportChargeAtOrigin.notes}
-              </div>
-            ) : null}
-            <Summary label="Grand Total at Origin" totals={originTotals} />
-          </>
-        ) : null}
+        <TableSection
+          title="Local Charge at Origin"
+          rowKey="itemChargeCode"
+          rows={originLocalRows}
+          columns={chargeColumns}
+          remark={
+            originCharge.localChargeAtOrigin?.remarks ||
+            quotation.localCharge?.remarks
+          }
+        />
+        <TableSection
+          title="Customs Clearance Charge at Origin"
+          rowKey="itemChargeCode"
+          rows={originCustomsRows}
+          columns={chargeColumns}
+        />
+        <TableSection
+          title="Domestic Transport Charge at Origin"
+          rowKey="itemChargeCode"
+          rows={originTransportRows}
+          columns={transportColumns}
+          minWidth={1820}
+          remark={originCharge.domesticTransportChargeAtOrigin?.notes}
+        />
       </Section>
 
       <Section title="Freight Charge">
-        {oceanRows.length ? <Table rowKey="inquiryNo" rows={oceanRows} columns={oceanColumns} /> : null}
-        <Summary label="Total Ocean Freight Charge:" totals={groupTotalsByCurrency(oceanRows, (row) => calculateOceanRowTotal(row, cargoInformation, loadType))} />
-        {surchargeRows.length ? (
-          <>
-            <div style={{ height: 16 }} />
-            <Table rowKey="itemChargeCode" rows={surchargeRows} columns={surchargeChargeColumns} />
-            {freightCharge.oceanFreightSurcharge?.remarks ? (
-              <div style={{ marginTop: 12, color: COLORS.muted }}>
-                {freightCharge.oceanFreightSurcharge.remarks}
-              </div>
-            ) : null}
-            <Summary label="Grand Total Freight Charge" totals={freightTotals} />
-          </>
-        ) : null}
+        <TableSection
+          title="Ocean Freight Charge"
+          rowKey="inquiryNo"
+          rows={oceanRows}
+          columns={oceanColumns}
+        />
+        <TableSection
+          title="Ocean Freight Surcharge"
+          rowKey="itemChargeCode"
+          rows={surchargeRows}
+          columns={surchargeChargeColumns}
+          remark={freightCharge.oceanFreightSurcharge?.remarks}
+        />
       </Section>
 
       <Section title="Destination Charge">
-        {destinationLocalRows.length ? <Table rowKey="itemChargeCode" rows={destinationLocalRows} columns={chargeColumns} /> : null}
-        {destinationLocalRows.length ? (
-          <Summary label="Total Local Charge (At Destination):" totals={groupTotalsByCurrency(destinationLocalRows, (row) => calculateChargeRowTotal(row, cargoInformation, loadType))} />
-        ) : null}
-        {destinationCustomsRows.length ? (
-          <>
-            <div style={{ height: 16 }} />
-            <Table rowKey="itemChargeCode" rows={destinationCustomsRows} columns={chargeColumns} />
-            <Summary label="Total Customs Clearance Charge (At Destination):" totals={groupTotalsByCurrency(destinationCustomsRows, (row) => calculateChargeRowTotal(row, cargoInformation, loadType))} />
-          </>
-        ) : null}
-        {destinationTransportRows.length ? (
-          <>
-            <div style={{ height: 16 }} />
-            <Table rowKey="itemChargeCode" rows={destinationTransportRows} columns={transportColumns} minWidth={1820} />
-            {destinationCharge.domesticTransportChargeAtDestination?.notes ? (
-              <div style={{ marginTop: 12, color: COLORS.muted, whiteSpace: "pre-wrap" }}>
-                {destinationCharge.domesticTransportChargeAtDestination.notes}
-              </div>
-            ) : null}
-            <Summary label="Grand Total at Destination" totals={destinationTotals} />
-          </>
-        ) : null}
-        <Summary label="Grand Total" totals={grandTotals} />
+        <TableSection
+          title="Local Charge at Destination"
+          rowKey="itemChargeCode"
+          rows={destinationLocalRows}
+          columns={chargeColumns}
+          remark={destinationCharge.localChargeAtDestination?.remarks}
+        />
+        <TableSection
+          title="Customs Clearance Charge at Destination"
+          rowKey="itemChargeCode"
+          rows={destinationCustomsRows}
+          columns={chargeColumns}
+        />
+        <TableSection
+          title="Domestic Transport Charge at Destination"
+          rowKey="itemChargeCode"
+          rows={destinationTransportRows}
+          columns={transportColumns}
+          minWidth={1820}
+          remark={destinationCharge.domesticTransportChargeAtDestination?.notes}
+        />
       </Section>
 
       <Section title="Footer">

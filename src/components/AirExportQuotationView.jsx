@@ -12,48 +12,30 @@ function DetailBlock({ title, items }) {
   );
 }
 
-function hasText(value) {
-  if (value === null || value === undefined) return false;
-  return String(value).trim() !== "";
-}
-
-function toNumber(value) {
-  const number = Number(value);
-  return Number.isFinite(number) ? number : 0;
-}
-
-function calculateLocalTotal(row) {
-  return Math.max(toNumber(row.minimum), toNumber(row.overMinimum) * toNumber(row.quantity));
-}
-
-function calculateCustomsTotal(row) {
-  return toNumber(row.chargeRate) * toNumber(row.quantity);
-}
-
-function calculateTransportTotal(row) {
+function TableSection({ title, columns, rows, emptyMessage, remark }) {
   return (
-    toNumber(row.wheels4) * toNumber(row.wheels4Quantity ?? row.quantities?.wheels4) +
-    toNumber(row.wheels6) * toNumber(row.wheels6Quantity ?? row.quantities?.wheels6) +
-    toNumber(row.wheels10) * toNumber(row.wheels10Quantity ?? row.quantities?.wheels10)
+    <div style={{ marginTop: 16 }}>
+      <div
+        style={{
+          fontSize: 12,
+          fontWeight: 700,
+          marginBottom: 10,
+          textTransform: "uppercase",
+          letterSpacing: "0.06em",
+          color: "#475467",
+        }}
+      >
+        {title}
+      </div>
+      <DataTable columns={columns} rows={rows} emptyMessage={emptyMessage} />
+      {hasText(remark) ? <div className="quotation-remarks">{remark}</div> : null}
+    </div>
   );
 }
 
-function resolveAirRate(row) {
-  const quantity = toNumber(row.quantity);
-  if (quantity >= 1000) return toNumber(row.ratePlus1000Kg);
-  if (quantity >= 500) return toNumber(row.ratePlus500Kg);
-  if (quantity >= 100) return toNumber(row.ratePlus100Kg);
-  if (quantity >= 45) return toNumber(row.ratePlus45Kg);
-  if (quantity > 0) return toNumber(row.rateMinus45Kg);
-  return 0;
-}
-
-function calculateAirTotal(row) {
-  return Math.max(toNumber(row.min), resolveAirRate(row) * toNumber(row.quantity));
-}
-
-function calculateSurchargeTotal(row) {
-  return toNumber(row.chargeRate) * toNumber(row.quantity);
+function hasText(value) {
+  if (value === null || value === undefined) return false;
+  return String(value).trim() !== "";
 }
 
 function normalizeOriginLocal(quotation) {
@@ -165,6 +147,7 @@ export default function AirExportQuotationView({
             { label: "Valid", value: header.quotationValid },
             { label: "Shipment Type", value: header.shipmentType },
             { label: "Inquiry Type", value: header.inquiryType },
+            { label: "Inquiry No.", value: header.inquiryNo },
           ]}
         />
         <DetailBlock
@@ -205,7 +188,8 @@ export default function AirExportQuotationView({
             { label: "Stackable", value: cargo.stackable },
           ]}
         />
-        <DataTable
+        <TableSection
+          title="Dimensions"
           columns={[
             { key: "width", label: "Width", numeric: true },
             { key: "length", label: "Length", numeric: true },
@@ -217,7 +201,8 @@ export default function AirExportQuotationView({
       </Section>
 
       <Section title="Origin Charge" delay={180}>
-        <DataTable
+        <TableSection
+          title="Local Charge at Origin"
           columns={[
             { key: "itemChargeCode", label: "Item Charge" },
             { key: "itemChargeName", label: "Item Charge Name" },
@@ -225,29 +210,27 @@ export default function AirExportQuotationView({
             { key: "minimum", label: "Minimum", numeric: true },
             { key: "overMinimum", label: "Over Minimum", numeric: true },
             { key: "unit", label: "Unit" },
-            { key: "quantity", label: "Quantity", numeric: true },
-            { key: "total", label: "Total", numeric: true, render: (row) => row.total ?? calculateLocalTotal(row) },
             { key: "remark", label: "Remark", render: (row) => row.remark ?? row.remarks },
           ]}
           rows={originLocalRows}
           emptyMessage="No local charge rows"
+          remark={originLocalRemark}
         />
-        {hasText(originLocalRemark) ? <div className="quotation-remarks">{originLocalRemark}</div> : null}
-        <DataTable
+        <TableSection
+          title="Customs Clearance Charge at Origin"
           columns={[
             { key: "itemChargeCode", label: "Item Charge" },
             { key: "itemChargeName", label: "Item Charge Name" },
             { key: "currency", label: "Currency" },
             { key: "chargeRate", label: "Charge Rate", numeric: true },
             { key: "unit", label: "Unit" },
-            { key: "quantity", label: "Quantity", numeric: true },
-            { key: "total", label: "Total", numeric: true, render: (row) => row.total ?? calculateCustomsTotal(row) },
             { key: "remark", label: "Remark", render: (row) => row.remark ?? row.remarks },
           ]}
           rows={originCustomsRows}
           emptyMessage="No customs rows"
         />
-        <DataTable
+        <TableSection
+          title="Domestic Transport Charge at Origin"
           columns={[
             { key: "itemChargeCode", label: "Item Charge" },
             { key: "itemChargeName", label: "Item Charge Name" },
@@ -263,7 +246,6 @@ export default function AirExportQuotationView({
             { key: "wheels10", label: "10 Wheels Rate", numeric: true },
             { key: "wheels10Quantity", label: "10 Wheels Qty", numeric: true, render: (row) => row.wheels10Quantity ?? row.quantities?.wheels10 },
             { key: "unit", label: "Unit" },
-            { key: "total", label: "Total", numeric: true, render: (row) => row.total ?? calculateTransportTotal(row) },
             { key: "remark", label: "Remark", render: (row) => row.remark ?? row.remarks },
           ]}
           rows={originTransportRows}
@@ -282,7 +264,8 @@ export default function AirExportQuotationView({
       </Section>
 
       <Section title="Freight Charge" delay={240}>
-        <DataTable
+        <TableSection
+          title="Air Freight Charge"
           columns={[
             { key: "originAirportCode", label: "Origin Code" },
             { key: "originAirportName", label: "Origin Name" },
@@ -298,8 +281,6 @@ export default function AirExportQuotationView({
             { key: "ratePlus500Kg", label: "+500 Kg", numeric: true },
             { key: "ratePlus1000Kg", label: "+1,000 Kg", numeric: true },
             { key: "airline", label: "Airline" },
-            { key: "quantity", label: "Quantity", numeric: true },
-            { key: "total", label: "Total", numeric: true, render: (row) => row.total ?? calculateAirTotal(row) },
             { key: "inquiryNo", label: "Inquiry No." },
             { key: "remark", label: "Remarks", render: (row) => row.remark ?? row.remarks },
           ]}
@@ -312,26 +293,26 @@ export default function AirExportQuotationView({
             {hasText(airRemarks.sscFscRemarkText) ? <div>{airRemarks.sscFscRemarkText}</div> : null}
           </div>
         ) : null}
-        <DataTable
+        <TableSection
+          title="Air Freight Surcharge"
           columns={[
             { key: "itemChargeCode", label: "Item Charge" },
             { key: "itemChargeName", label: "Item Charge Name" },
             { key: "currency", label: "Currency" },
             { key: "chargeRate", label: "Charge Rate", numeric: true },
             { key: "unit", label: "Unit" },
-            { key: "quantity", label: "Quantity", numeric: true },
-            { key: "total", label: "Total", numeric: true, render: (row) => row.total ?? calculateSurchargeTotal(row) },
             { key: "remark", label: "Remark", render: (row) => row.remark ?? row.remarks },
             { key: "inquiryNo", label: "Inquiry No." },
           ]}
           rows={surchargeRows}
           emptyMessage="No surcharge rows"
+          remark={surchargeRemark}
         />
-        {hasText(surchargeRemark) ? <div className="quotation-remarks">{surchargeRemark}</div> : null}
       </Section>
 
       <Section title="Destination Charge" delay={300}>
-        <DataTable
+        <TableSection
+          title="Local Charge at Destination"
           columns={[
             { key: "itemChargeCode", label: "Item Charge" },
             { key: "itemChargeName", label: "Item Charge Name" },
@@ -339,29 +320,27 @@ export default function AirExportQuotationView({
             { key: "minimum", label: "Minimum", numeric: true },
             { key: "overMinimum", label: "Over Minimum", numeric: true },
             { key: "unit", label: "Unit" },
-            { key: "quantity", label: "Quantity", numeric: true },
-            { key: "total", label: "Total", numeric: true, render: (row) => row.total ?? calculateLocalTotal(row) },
             { key: "remark", label: "Remark", render: (row) => row.remark ?? row.remarks },
           ]}
           rows={destinationLocalRows}
           emptyMessage="No local charge rows"
+          remark={destinationLocalRemark}
         />
-        {hasText(destinationLocalRemark) ? <div className="quotation-remarks">{destinationLocalRemark}</div> : null}
-        <DataTable
+        <TableSection
+          title="Customs Clearance Charge at Destination"
           columns={[
             { key: "itemChargeCode", label: "Item Charge" },
             { key: "itemChargeName", label: "Item Charge Name" },
             { key: "currency", label: "Currency" },
             { key: "chargeRate", label: "Charge Rate", numeric: true },
             { key: "unit", label: "Unit" },
-            { key: "quantity", label: "Quantity", numeric: true },
-            { key: "total", label: "Total", numeric: true, render: (row) => row.total ?? calculateCustomsTotal(row) },
             { key: "remark", label: "Remark", render: (row) => row.remark ?? row.remarks },
           ]}
           rows={destinationCustomsRows}
           emptyMessage="No customs rows"
         />
-        <DataTable
+        <TableSection
+          title="Domestic Transport Charge at Destination"
           columns={[
             { key: "itemChargeCode", label: "Item Charge" },
             { key: "itemChargeName", label: "Item Charge Name" },
@@ -377,7 +356,6 @@ export default function AirExportQuotationView({
             { key: "wheels10", label: "10 Wheels Rate", numeric: true },
             { key: "wheels10Quantity", label: "10 Wheels Qty", numeric: true, render: (row) => row.wheels10Quantity ?? row.quantities?.wheels10 },
             { key: "unit", label: "Unit" },
-            { key: "total", label: "Total", numeric: true, render: (row) => row.total ?? calculateTransportTotal(row) },
             { key: "remark", label: "Remark", render: (row) => row.remark ?? row.remarks },
           ]}
           rows={destinationTransportRows}

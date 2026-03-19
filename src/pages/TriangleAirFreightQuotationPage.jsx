@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Modal } from "antd";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -32,6 +32,10 @@ import {
   extractQuotationMeta,
   getProfileDisplayName,
 } from "../utils/quotationFeedback";
+import {
+  buildFormDraftKey,
+  useLocalFormDraft,
+} from "../hooks/useLocalFormDraft";
 
 const WICE_COLORS = {
   primary: "#005BAC",
@@ -705,6 +709,7 @@ export default function TriangleAirFreightQuotationPage() {
   const [destinationFhlFwbAmount, setDestinationFhlFwbAmount] = useState("400");
   const [creditTermDays, setCreditTermDays] = useState(30);
   const [footerRemark, setFooterRemark] = useState(DEFAULT_FOOTER_REMARK);
+  const [draftReady, setDraftReady] = useState(!isEdit);
   const [signatureProposed, setSignatureProposed] = useState({
     name: "",
     company: "",
@@ -755,6 +760,176 @@ export default function TriangleAirFreightQuotationPage() {
     phoneNo: false,
     officeNo: false,
     ext: false,
+  });
+
+  const draftStorageKey = useMemo(
+    () => buildFormDraftKey("air-triangle", isEdit ? id : ""),
+    [id, isEdit],
+  );
+
+  const draftSnapshot = useMemo(
+    () => ({
+      header,
+      cargoInformation,
+      originLocalRows,
+      originLocalRemark,
+      originCustomsRows,
+      originTransportRows,
+      originTransportNotes,
+      originFhlFwbAmount,
+      airFreightRows,
+      airFreightSurchargeRows,
+      destinationLocalRows,
+      destinationLocalRemark,
+      destinationCustomsRows,
+      destinationTransportRows,
+      destinationTransportNotes,
+      destinationFhlFwbAmount,
+      creditTermDays,
+      footerRemark,
+      signatureProposed,
+      signatureApproved,
+    }),
+    [
+      airFreightRows,
+      airFreightSurchargeRows,
+      cargoInformation,
+      creditTermDays,
+      destinationCustomsRows,
+      destinationFhlFwbAmount,
+      destinationLocalRemark,
+      destinationLocalRows,
+      destinationTransportNotes,
+      destinationTransportRows,
+      footerRemark,
+      header,
+      originCustomsRows,
+      originFhlFwbAmount,
+      originLocalRemark,
+      originLocalRows,
+      originTransportNotes,
+      originTransportRows,
+      signatureApproved,
+      signatureProposed,
+    ],
+  );
+
+  const { clearDraft } = useLocalFormDraft({
+    storageKey: draftStorageKey,
+    data: draftSnapshot,
+    ready: draftReady,
+    onRestore: (draft) => {
+      if (!draft || typeof draft !== "object") return;
+      if (draft.header) {
+        setHeader((prev) => ({
+          ...prev,
+          ...draft.header,
+        }));
+      }
+      if (draft.cargoInformation) {
+        setCargoInformation((prev) => ({
+          ...prev,
+          ...draft.cargoInformation,
+          dimensions:
+            Array.isArray(draft.cargoInformation.dimensions) &&
+            draft.cargoInformation.dimensions.length
+              ? draft.cargoInformation.dimensions.map(normalizeDimensionRow)
+              : prev.dimensions,
+        }));
+      }
+      if (Array.isArray(draft.originLocalRows)) {
+        setOriginLocalRows(
+          draft.originLocalRows.length
+            ? draft.originLocalRows.map(normalizeLocalChargeRow)
+            : [createEmptyLocalChargeRow()],
+        );
+      }
+      if (draft.originLocalRemark !== undefined) {
+        setOriginLocalRemark(draft.originLocalRemark || "");
+      }
+      if (Array.isArray(draft.originCustomsRows)) {
+        setOriginCustomsRows(
+          draft.originCustomsRows.length
+            ? draft.originCustomsRows.map(normalizeCustomsRow)
+            : [createEmptyCustomsRow()],
+        );
+      }
+      if (Array.isArray(draft.originTransportRows)) {
+        setOriginTransportRows(
+          draft.originTransportRows.length
+            ? draft.originTransportRows.map(normalizeTransportRow)
+            : [createEmptyTransportRow()],
+        );
+      }
+      if (draft.originTransportNotes !== undefined) {
+        setOriginTransportNotes(draft.originTransportNotes || "");
+      }
+      if (draft.originFhlFwbAmount !== undefined) {
+        setOriginFhlFwbAmount(String(draft.originFhlFwbAmount ?? ""));
+      }
+      if (Array.isArray(draft.airFreightRows)) {
+        setAirFreightRows(
+          draft.airFreightRows.length
+            ? draft.airFreightRows.map(normalizeAirFreightRow)
+            : [createEmptyAirFreightRow()],
+        );
+      }
+      if (Array.isArray(draft.airFreightSurchargeRows)) {
+        setAirFreightSurchargeRows(
+          draft.airFreightSurchargeRows.length
+            ? draft.airFreightSurchargeRows.map(normalizeSurchargeRow)
+            : [createEmptySurchargeRow()],
+        );
+      }
+      if (Array.isArray(draft.destinationLocalRows)) {
+        setDestinationLocalRows(
+          draft.destinationLocalRows.length
+            ? draft.destinationLocalRows.map(normalizeLocalChargeRow)
+            : [createEmptyLocalChargeRow()],
+        );
+      }
+      if (draft.destinationLocalRemark !== undefined) {
+        setDestinationLocalRemark(draft.destinationLocalRemark || "");
+      }
+      if (Array.isArray(draft.destinationCustomsRows)) {
+        setDestinationCustomsRows(
+          draft.destinationCustomsRows.length
+            ? draft.destinationCustomsRows.map(normalizeCustomsRow)
+            : [createEmptyCustomsRow()],
+        );
+      }
+      if (Array.isArray(draft.destinationTransportRows)) {
+        setDestinationTransportRows(
+          draft.destinationTransportRows.length
+            ? draft.destinationTransportRows.map(normalizeTransportRow)
+            : [createEmptyTransportRow()],
+        );
+      }
+      if (draft.destinationTransportNotes !== undefined) {
+        setDestinationTransportNotes(draft.destinationTransportNotes || "");
+      }
+      if (draft.destinationFhlFwbAmount !== undefined) {
+        setDestinationFhlFwbAmount(String(draft.destinationFhlFwbAmount ?? ""));
+      }
+      if (draft.creditTermDays !== undefined) {
+        setCreditTermDays(draft.creditTermDays);
+      }
+      if (draft.footerRemark !== undefined) {
+        setFooterRemark(draft.footerRemark || "");
+      }
+      if (draft.signatureProposed) {
+        setSignatureProposed((prev) => ({
+          ...prev,
+          ...draft.signatureProposed,
+        }));
+      }
+      if (draft.signatureApproved) {
+        setSignatureApproved((prev) => ({
+          ...prev,
+          ...draft.signatureApproved,
+        }));
+      }
+    },
   });
 
   const updateHeader = (field, value) => setHeader((prev) => ({ ...prev, [field]: value }));
@@ -856,6 +1031,7 @@ export default function TriangleAirFreightQuotationPage() {
     if (!isEdit) return;
     let cancelled = false;
     const fetchExisting = async () => {
+      setDraftReady(false);
       setLoading(true);
       setError("");
       try {
@@ -996,7 +1172,10 @@ export default function TriangleAirFreightQuotationPage() {
       } catch (err) {
         setError(err.message || "Failed to load quotation");
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+          setDraftReady(true);
+        }
       }
     };
     fetchExisting();
@@ -1782,6 +1961,8 @@ export default function TriangleAirFreightQuotationPage() {
           subQuotationNo: savedRevisionNo || prev.subQuotationNo,
         }));
       }
+      setDraftReady(false);
+      clearDraft();
       setSuccess(isEdit ? "Air Triangle Quotation updated successfully!" : "Air Triangle Quotation saved successfully!");
       Modal.success({
         title: isEdit

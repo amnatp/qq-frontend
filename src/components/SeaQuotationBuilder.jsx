@@ -70,6 +70,10 @@ import {
   extractQuotationMeta,
   getProfileDisplayName,
 } from "../utils/quotationFeedback";
+import {
+  buildFormDraftKey,
+  useLocalFormDraft,
+} from "../hooks/useLocalFormDraft";
 import { normalizeScheduleFrequencyValue } from "../utils/scheduleFrequency";
 import { preventSubmitOnEnter } from "../utils/formSubmitGuards";
 
@@ -823,6 +827,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
   );
   const [creditTermDays, setCreditTermDays] = useState("30");
   const [footerRemark, setFooterRemark] = useState(DEFAULT_FOOTER_REMARK);
+  const [draftReady, setDraftReady] = useState(!isEdit);
   const [signatureProposed, setSignatureProposed] = useState({
     name: "",
     company: "",
@@ -909,6 +914,182 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
       }
     }
   }
+
+  const draftStorageKey = useMemo(
+    () =>
+      buildFormDraftKey(
+        `sea-${String(config.quotationType || "export").toLowerCase()}`,
+        isEdit ? id : "",
+      ),
+    [config.quotationType, id, isEdit],
+  );
+
+  const draftSnapshot = useMemo(
+    () => ({
+      header,
+      cargoInformation,
+      originLocalRows,
+      originCustomsRows,
+      originTransportRows,
+      oceanFreightRows,
+      oceanSurchargeRows,
+      destinationLocalRows,
+      destinationCustomsRows,
+      destinationTransportRows,
+      oceanSurchargeRemark,
+      originTransportNotes,
+      destinationTransportNotes,
+      creditTermDays,
+      footerRemark,
+      signatureProposed,
+      signatureApproved,
+    }),
+    [
+      creditTermDays,
+      cargoInformation,
+      destinationCustomsRows,
+      destinationLocalRows,
+      destinationTransportNotes,
+      destinationTransportRows,
+      footerRemark,
+      header,
+      oceanFreightRows,
+      oceanSurchargeRemark,
+      oceanSurchargeRows,
+      originCustomsRows,
+      originLocalRows,
+      originTransportNotes,
+      originTransportRows,
+      signatureApproved,
+      signatureProposed,
+    ],
+  );
+
+  const { clearDraft } = useLocalFormDraft({
+    storageKey: draftStorageKey,
+    data: draftSnapshot,
+    enabled: true,
+    ready: draftReady,
+    onRestore: (draft) => {
+      if (!draft || typeof draft !== "object") return;
+      if (draft.header) {
+        setHeader((prev) => ({
+          ...prev,
+          ...draft.header,
+        }));
+      }
+      if (draft.cargoInformation) {
+        setCargoInformation((prev) => ({
+          ...prev,
+          ...draft.cargoInformation,
+          quantities: {
+            ...prev.quantities,
+            ...(draft.cargoInformation.quantities || {}),
+          },
+          specialConditions: {
+            ...prev.specialConditions,
+            ...(draft.cargoInformation.specialConditions || {}),
+          },
+          dimensions:
+            Array.isArray(draft.cargoInformation.dimensions) &&
+            draft.cargoInformation.dimensions.length
+              ? draft.cargoInformation.dimensions.map(normalizeDimensionRow)
+              : prev.dimensions,
+        }));
+      }
+      if (Array.isArray(draft.originLocalRows)) {
+        setOriginLocalRows(
+          draft.originLocalRows.length
+            ? draft.originLocalRows.map((row) => normalizeChargeRow(row, "THB"))
+            : [createEmptyChargeRow("THB")],
+        );
+      }
+      if (Array.isArray(draft.originCustomsRows)) {
+        setOriginCustomsRows(
+          draft.originCustomsRows.length
+            ? draft.originCustomsRows.map((row) => normalizeChargeRow(row, "THB"))
+            : [createEmptyChargeRow("THB")],
+        );
+      }
+      if (Array.isArray(draft.originTransportRows)) {
+        setOriginTransportRows(
+          draft.originTransportRows.length
+            ? draft.originTransportRows.map((row) =>
+                normalizeTransportRow(row, "THB"),
+              )
+            : [createEmptyTransportRow("THB")],
+        );
+      }
+      if (Array.isArray(draft.oceanFreightRows)) {
+        setOceanFreightRows(
+          draft.oceanFreightRows.length
+            ? draft.oceanFreightRows.map((row) => normalizeOceanRow(row, "USD"))
+            : [createEmptyOceanRow("USD")],
+        );
+      }
+      if (Array.isArray(draft.oceanSurchargeRows)) {
+        setOceanSurchargeRows(
+          draft.oceanSurchargeRows.length
+            ? draft.oceanSurchargeRows.map((row) => normalizeChargeRow(row, "USD"))
+            : [createEmptyChargeRow("USD")],
+        );
+      }
+      if (Array.isArray(draft.destinationLocalRows)) {
+        setDestinationLocalRows(
+          draft.destinationLocalRows.length
+            ? draft.destinationLocalRows.map((row) =>
+                normalizeChargeRow(row, "USD"),
+              )
+            : [createEmptyChargeRow("USD")],
+        );
+      }
+      if (Array.isArray(draft.destinationCustomsRows)) {
+        setDestinationCustomsRows(
+          draft.destinationCustomsRows.length
+            ? draft.destinationCustomsRows.map((row) =>
+                normalizeChargeRow(row, "USD"),
+              )
+            : [createEmptyChargeRow("USD")],
+        );
+      }
+      if (Array.isArray(draft.destinationTransportRows)) {
+        setDestinationTransportRows(
+          draft.destinationTransportRows.length
+            ? draft.destinationTransportRows.map((row) =>
+                normalizeTransportRow(row, "USD"),
+              )
+            : [createEmptyTransportRow("USD")],
+        );
+      }
+      if (draft.oceanSurchargeRemark !== undefined) {
+        setOceanSurchargeRemark(draft.oceanSurchargeRemark || "");
+      }
+      if (draft.originTransportNotes !== undefined) {
+        setOriginTransportNotes(draft.originTransportNotes || "");
+      }
+      if (draft.destinationTransportNotes !== undefined) {
+        setDestinationTransportNotes(draft.destinationTransportNotes || "");
+      }
+      if (draft.creditTermDays !== undefined) {
+        setCreditTermDays(draft.creditTermDays);
+      }
+      if (draft.footerRemark !== undefined) {
+        setFooterRemark(draft.footerRemark || "");
+      }
+      if (draft.signatureProposed) {
+        setSignatureProposed((prev) => ({
+          ...prev,
+          ...draft.signatureProposed,
+        }));
+      }
+      if (draft.signatureApproved) {
+        setSignatureApproved((prev) => ({
+          ...prev,
+          ...draft.signatureApproved,
+        }));
+      }
+    },
+  });
 
   function startApiFieldLoading(fieldKey) {
     if (!fieldKey) return;
@@ -1694,6 +1875,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
     if (!isEdit) return;
     let cancelled = false;
     const loadQuotation = async () => {
+      setDraftReady(false);
       setLoading(true);
       setFail("");
       try {
@@ -1879,7 +2061,10 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
       } catch (error) {
         setFail(error.message || "Failed to load quotation");
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+          setDraftReady(true);
+        }
       }
     };
     void loadQuotation();
@@ -2210,6 +2395,8 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
           subQuotationNo: savedRevisionNo || prev.subQuotationNo,
         }));
       }
+      setDraftReady(false);
+      clearDraft();
       Modal.success({
         title: isEdit
           ? "Quotation Updated"
