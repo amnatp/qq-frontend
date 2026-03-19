@@ -17,6 +17,7 @@ import {
   SubsectionCard as SharedSubsectionCard,
   SummaryBox as SharedSummaryBox,
 } from "./quotationFormUi";
+import ScheduleFrequencyField from "./ScheduleFrequencyField";
 import {
   getChargeCodes,
   getLocations,
@@ -61,6 +62,7 @@ import {
   sanitizeUNNumber,
   toNumber,
 } from "../utils/seaExportCalculations";
+import { normalizeScheduleFrequencyValue } from "../utils/scheduleFrequency";
 import { preventSubmitOnEnter } from "../utils/formSubmitGuards";
 
 const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
@@ -413,8 +415,8 @@ function normalizeOceanRow(row = {}, currency = "USD") {
     dimensionId: row.dimensionId ?? "",
     dimension: row.dimension ?? "",
     volumeCBM: row.volumeCBM ?? "",
-    etd: normalizeDateInput(row.etd),
-    cls: normalizeDateInput(row.cls),
+    etd: normalizeScheduleFrequencyValue(row.etd),
+    cls: normalizeScheduleFrequencyValue(row.cls, { includeTime: true }),
     inquiryNo: row.inquiryNo ?? "",
     total: "",
   };
@@ -3788,7 +3790,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                 style={{
                   width: "100%",
                   borderCollapse: "collapse",
-                  minWidth: 2200,
+                  minWidth: 2450,
                 }}
               >
                 <thead>
@@ -4071,38 +4073,54 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                           style={tableInputStyle(180)}
                         />
                       </td>
-                      <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
-                        <FieldControl
-                          as="input"
-                          compact
-                          type="date"
+                      <td
+                        style={{
+                          border: `1px solid ${WICE_COLORS.border}`,
+                          padding: 8,
+                          verticalAlign: "top",
+                        }}
+                      >
+                        <ScheduleFrequencyField
                           value={row.etd}
-                          onChange={(event) =>
+                          colors={WICE_COLORS}
+                          minWidth={200}
+                          maxHeight={72}
+                          onChange={(nextValue) =>
                             updateRow(
                               setOceanFreightRows,
                               index,
                               "etd",
-                              event.target.value,
+                              nextValue,
                             )
                           }
-                          style={tableInputStyle(130)}
                         />
                       </td>
-                      <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
-                        <FieldControl
-                          as="input"
-                          compact
-                          type="date"
+                      <td
+                        style={{
+                          border: `1px solid ${WICE_COLORS.border}`,
+                          padding: 8,
+                          verticalAlign: "top",
+                        }}
+                      >
+                        <ScheduleFrequencyField
                           value={row.cls}
-                          onChange={(event) =>
+                          colors={WICE_COLORS}
+                          includeTime
+                          minWidth={200}
+                          maxHeight={72}
+                          timeInputStyle={{
+                            ...tableInputStyle(110),
+                            minWidth: 0,
+                            width: "100%",
+                          }}
+                          onChange={(nextValue) =>
                             updateRow(
                               setOceanFreightRows,
                               index,
                               "cls",
-                              event.target.value,
+                              nextValue,
                             )
                           }
-                          style={tableInputStyle(130)}
                         />
                       </td>
                       <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>

@@ -11,6 +11,7 @@ import {
   groupTotalsByCurrency,
   mergeCurrencyTotals,
 } from "../utils/seaExportCalculations";
+import { normalizeScheduleFrequencyValue } from "../utils/scheduleFrequency";
 
 const COLORS = {
   primary: "#005BAC",
@@ -405,8 +406,17 @@ export default function SeaExportQuotationView({
     { key: "dimension", label: "Dimension", render: (row) => row.dimension || getDimensionString(row) || "-" },
     { key: "volumeCBM", label: "Volume (CBM)", render: (row) => formatNumber(row.volumeCBM || totalVolume) },
     { key: "shippingLine", label: "Shipping Line" },
-    { key: "etd", label: "ETD" },
-    { key: "cls", label: "CLS" },
+    {
+      key: "etd",
+      label: "ETD",
+      render: (row) => normalizeScheduleFrequencyValue(row.etd) || "-",
+    },
+    {
+      key: "cls",
+      label: "CLS",
+      render: (row) =>
+        normalizeScheduleFrequencyValue(row.cls, { includeTime: true }) || "-",
+    },
     { key: "transitTime", label: "Transit Time" },
     { key: "freetime", label: "Freetime", render: (row) => `${row.freetimeDEM || "-"} / ${row.freetimeDET || "-"}` },
     {
