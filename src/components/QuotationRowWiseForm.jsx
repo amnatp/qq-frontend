@@ -3,6 +3,14 @@ import React, { useEffect, useRef, useState } from "react";
 import { Modal } from "antd";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import carrierData from "../data/carrier.json";
+import {
+  AUTO_GENERATED_FIELD_PLACEHOLDER,
+  buildCreateSuccessContent,
+  buildCreateSuccessTitle,
+  buildQuotationDetailSummary,
+  extractQuotationMeta,
+  getProfileDisplayName,
+} from "../utils/quotationFeedback";
 
 // Wice Logistics color palette and font
 const WICE_COLORS = {
@@ -391,26 +399,6 @@ export default function SeaExportQuotationForm() {
     }));
 
     if (isEdit) return;
-
-    const fetchQuotationNo = async () => {
-      if (importHeader.quotationNo) return;
-      try {
-        const { getToken } = await import("../auth");
-        const { getNextQuotationNumber } = await import("../api");
-        const token = getToken();
-        const result = await getNextQuotationNumber(token, "SeaExport");
-        if (result?.quotationNo) {
-          setImportHeader((h) => ({
-            ...h,
-            quotationNo: h.quotationNo || result.quotationNo,
-            subQuotationNo: h.subQuotationNo || result.quotationNo,
-          }));
-        }
-      } catch {
-        // fallback: keep empty if API fails; backend will generate on submit
-      }
-    };
-    fetchQuotationNo();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEdit]);
 
@@ -1446,6 +1434,7 @@ export default function SeaExportQuotationForm() {
       // Decode JWT to get user id
       let owner = undefined;
       let userTeam = undefined;
+      let modalUserName = getProfileDisplayName();
       if (token) {
         try {
           const base64Url = token.split(".")[1];
@@ -1470,6 +1459,7 @@ export default function SeaExportQuotationForm() {
         try {
           const profile = await getProfile(token);
           userTeam = profile?.userTeam;
+          modalUserName = getProfileDisplayName(profile);
         } catch (e) {
           // fallback: userTeam remains undefined
         }
@@ -1499,14 +1489,46 @@ export default function SeaExportQuotationForm() {
         } catch {}
         throw new Error(msg);
       }
-      await res.json();
+      const responseData = await res.json().catch(() => ({}));
+      const savedMeta = extractQuotationMeta(responseData, [
+        "importHeader",
+        "header",
+      ]);
+      const savedHeader = savedMeta.header || {};
+      const savedQuotationNo =
+        savedMeta.quotationNo || headerForSubmit.quotationNo;
+      const savedRevisionNo =
+        savedMeta.revisionNo || headerForSubmit.subQuotationNo;
+      if (!isEdit && (savedQuotationNo || savedRevisionNo)) {
+        setImportHeader((prev) => ({
+          ...prev,
+          quotationNo: savedQuotationNo || prev.quotationNo,
+          subQuotationNo: savedRevisionNo || prev.subQuotationNo,
+        }));
+      }
       setSuccess(isEdit ? "Quotation updated successfully!" : "Quotation created successfully!");
       Modal.success({
-        title: isEdit ? "Quotation Updated" : "Quotation Created",
+        title: isEdit
+          ? "Quotation Updated"
+          : buildCreateSuccessTitle("SEA Export Quotation", modalUserName),
         content: isEdit
           ? "Quotation updated and submitted for approval."
-          : "Quotation created successfully!",
+          : buildCreateSuccessContent({
+              details: buildQuotationDetailSummary(
+                { ...headerForSubmit, ...savedHeader },
+                "SEA Export Quotation",
+              ),
+              quotationNo: savedQuotationNo,
+              revisionNo: savedRevisionNo,
+            }),
         okText: "Ok",
+        okButtonProps: {
+          style: {
+            background: "#005BAC",
+            borderColor: "#005BAC",
+            color: "#FFFFFF",
+          },
+        },
         cancelText: "Close",
         className: "custom-success-modal",
         onOk: () => {
@@ -1796,6 +1818,7 @@ export default function SeaExportQuotationForm() {
                   </label>
                   <input
                     value={importHeader.quotationNo}
+                    placeholder={AUTO_GENERATED_FIELD_PLACEHOLDER}
                     readOnly
                     style={{
                       width: "100%",
@@ -1835,6 +1858,7 @@ export default function SeaExportQuotationForm() {
                   </label>
                   <input
                     value={importHeader.subQuotationNo}
+                    placeholder={AUTO_GENERATED_FIELD_PLACEHOLDER}
                     readOnly
                     style={{
                       width: "100%",

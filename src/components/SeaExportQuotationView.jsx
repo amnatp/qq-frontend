@@ -493,10 +493,17 @@ export default function SeaExportQuotationView({
         <InfoGrid
           items={[
             { label: "Goods Description", value: cargoInformation.goodsDescription },
-            { label: "Quantity 20'", value: quantities.quantity20 },
-            { label: "Quantity 40'", value: quantities.quantity40 },
-            { label: "Quantity 45'", value: quantities.quantity45 },
-            { label: "Total Containers", value: quantities.total },
+            ...(loadType === "LCL"
+              ? [
+                  { label: "Quantity", value: cargoInformation.lclQuantity },
+                  { label: "Unit", value: cargoInformation.lclUnit },
+                ]
+              : [
+                  { label: "Quantity 20'", value: quantities.quantity20 },
+                  { label: "Quantity 40'", value: quantities.quantity40 },
+                  { label: "Quantity 45'", value: quantities.quantity45 },
+                  { label: "Total Containers", value: quantities.total },
+                ]),
             { label: "Total Volume (CBM)", value: formatNumber(totalVolume) },
             { label: "Weight (Kg)", value: formatNumber(cargoInformation.weightKg || 0) },
             { label: "Temperature Range (℃)", value: cargoInformation.specialConditions?.temperatureRange },

@@ -21,7 +21,6 @@ import ScheduleFrequencyField from "./ScheduleFrequencyField";
 import {
   getChargeCodes,
   getLocations,
-  getNextQuotationNumber,
   getProfile,
   getRateRunnerContacts,
   getRateRunnerCustomers,
@@ -34,6 +33,7 @@ import {
   DEFAULT_SURCHARGE_REMARK,
   DEFAULT_TRANSPORT_NOTE,
   INQUIRY_TYPE_OPTIONS,
+  LCL_UNIT_OPTIONS,
   LOAD_TYPE_OPTIONS,
   ORIGIN_DESCRIPTION,
   STACKABLE_OPTIONS,
@@ -61,6 +61,14 @@ import {
   sanitizeUNNumber,
   toNumber,
 } from "../utils/seaExportCalculations";
+import {
+  AUTO_GENERATED_FIELD_PLACEHOLDER,
+  buildCreateSuccessContent,
+  buildCreateSuccessTitle,
+  buildQuotationDetailSummary,
+  extractQuotationMeta,
+  getProfileDisplayName,
+} from "../utils/quotationFeedback";
 import { normalizeScheduleFrequencyValue } from "../utils/scheduleFrequency";
 
 const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
@@ -71,6 +79,7 @@ const CHARGE_CODE_DATALIST_ID = "sea-export-charge-code-options";
 const RR_CUSTOMER_DATALIST_ID = "sea-export-customer-options";
 const RR_CONTACT_DATALIST_ID = "sea-export-contact-options";
 const PROPOSED_COMPANY = "WICE Logistics Public Company Limited";
+const MODAL_TITLE = "SEA Export Quotation";
 
 const WICE_COLORS = {
   primary: "#005BAC",
@@ -253,6 +262,8 @@ function emptyCargoInformation() {
       quantity40: "",
       quantity45: "",
     },
+    lclQuantity: "",
+    lclUnit: "",
     dimensions: [createEmptyDimensionRow()],
     weightKg: "",
     specialConditions: {
@@ -607,6 +618,7 @@ export default function SeaExportQuotationBuilder() {
   const [chargeCodeOptions, setChargeCodeOptions] = useState([]);
   const [locationOptions, setLocationOptions] = useState([]);
   const [seaportOptions, setSeaportOptions] = useState([]);
+  const [currentUserName, setCurrentUserName] = useState("");
 
   const formRef = useRef(null);
   const inquiryPrefillRef = useRef(false);
@@ -705,29 +717,7 @@ export default function SeaExportQuotationBuilder() {
     () => getTotalVolume(cargoInformation),
     [cargoInformation],
   );
-
-  useEffect(() => {
-    if (isEdit || header.quotationNo) return;
-    let cancelled = false;
-    const run = async () => {
-      try {
-        const token = getToken();
-        const result = await getNextQuotationNumber(token, "SeaExport");
-        if (cancelled || !result?.quotationNo) return;
-        setHeader((prev) => ({
-          ...prev,
-          quotationNo: prev.quotationNo || result.quotationNo,
-          subQuotationNo: prev.subQuotationNo || result.quotationNo,
-        }));
-      } catch {
-        // Backend still generates the quotation number on save.
-      }
-    };
-    void run();
-    return () => {
-      cancelled = true;
-    };
-  }, [header.quotationNo, isEdit]);
+  const isLclLoadType = String(header.loadType || "").toUpperCase() === "LCL";
 
   useEffect(() => {
     let cancelled = false;
@@ -861,6 +851,7 @@ export default function SeaExportQuotationBuilder() {
         if (!token) return;
         const profile = await getProfile(token);
         if (cancelled) return;
+        setCurrentUserName(getProfileDisplayName(profile));
         setSignatureProposed((prev) => {
           const next = { ...prev };
           let changed = false;
@@ -1406,6 +1397,23 @@ export default function SeaExportQuotationBuilder() {
       shipmentType: value,
       loadType: value,
     }));
+    setCargoInformation((prev) => {
+      if (String(value || "").toUpperCase() === "LCL") {
+        return {
+          ...prev,
+          quantities: {
+            quantity20: "",
+            quantity40: "",
+            quantity45: "",
+          },
+        };
+      }
+      return {
+        ...prev,
+        lclQuantity: "",
+        lclUnit: "",
+      };
+    });
   }
 
   function handleAttentionNameChange(value) {
@@ -1491,6 +1499,8 @@ export default function SeaExportQuotationBuilder() {
                   data.cargoInformation.quantities?.["45"] ??
                   "",
               },
+              lclQuantity: data.cargoInformation.lclQuantity ?? "",
+              lclUnit: data.cargoInformation.lclUnit ?? "",
               dimensions: (data.cargoInformation.dimensions || []).map(
                 normalizeDimensionRow,
               ),
@@ -1832,6 +1842,12 @@ export default function SeaExportQuotationBuilder() {
         quantity45: toNumber(cargoInformation.quantities.quantity45) || 0,
         total: containerQuantities.total,
       },
+      lclQuantity:
+        nextHeader.loadType === "LCL"
+          ? toNumber(cargoInformation.lclQuantity) || 0
+          : 0,
+      lclUnit:
+        nextHeader.loadType === "LCL" ? cargoInformation.lclUnit || "" : "",
       dimensions: cargoInformation.dimensions.map((row) => ({
         width: toNumber(row.width) || 0,
         length: toNumber(row.length) || 0,
@@ -1944,12 +1960,43 @@ export default function SeaExportQuotationBuilder() {
         const data = await response.json().catch(() => ({}));
         throw new Error(data.message || data.error || "Failed to save quotation");
       }
-      await response.json();
+      const responseData = await response.json().catch(() => ({}));
+      const savedMeta = extractQuotationMeta(responseData, ["header"]);
+      const savedHeader = savedMeta.header || {};
+      const savedQuotationNo = savedMeta.quotationNo || nextHeader.quotationNo;
+      const savedRevisionNo = savedMeta.revisionNo || nextHeader.subQuotationNo;
+      const createdByName =
+        currentUserName ||
+        signatureProposed.name ||
+        getProfileDisplayName();
+      if (!isEdit && (savedQuotationNo || savedRevisionNo)) {
+        setHeader((prev) => ({
+          ...prev,
+          quotationNo: savedQuotationNo || prev.quotationNo,
+          subQuotationNo: savedRevisionNo || prev.subQuotationNo,
+        }));
+      }
       Modal.success({
-        title: isEdit ? "Quotation Updated" : "Quotation Created",
+        title: isEdit
+          ? "Quotation Updated"
+          : buildCreateSuccessTitle(MODAL_TITLE, createdByName),
         content: isEdit
           ? "Quotation updated and submitted for approval."
-          : "Quotation created successfully.",
+          : buildCreateSuccessContent({
+              details: buildQuotationDetailSummary(
+                { ...nextHeader, ...savedHeader },
+                MODAL_TITLE,
+              ),
+              quotationNo: savedQuotationNo,
+              revisionNo: savedRevisionNo,
+            }),
+        okButtonProps: {
+          style: {
+            background: "#005BAC",
+            borderColor: "#005BAC",
+            color: "#FFFFFF",
+          },
+        },
         onOk: () => {
           if (isEdit) {
             navigate("/quotations");
@@ -2014,7 +2061,7 @@ export default function SeaExportQuotationBuilder() {
                   "20' Rate",
                   "40' Rate",
                   "45' Rate",
-                  "LCL (CBM/RT)",
+                  "LCL",
                   "Container Type",
                   "Unit",
                   "Remark",
@@ -2627,7 +2674,6 @@ export default function SeaExportQuotationBuilder() {
     <QuotationPageShell
       colors={WICE_COLORS}
       title="SEA Export Form"
-      subtitle="Structured commercial, cargo, and charge sections with inline validation and section-level summaries."
       maxWidth={1500}
     >
       <datalist id={RR_CUSTOMER_DATALIST_ID}>
@@ -2738,10 +2784,22 @@ export default function SeaExportQuotationBuilder() {
                   />
                 </FieldShell>
                 <FieldShell label="Quotation No">
-                  <FieldControl as="input" value={header.quotationNo} readOnly preview={header.quotationNo} />
+                  <FieldControl
+                    as="input"
+                    value={header.quotationNo}
+                    readOnly
+                    preview={header.quotationNo}
+                    placeholder={AUTO_GENERATED_FIELD_PLACEHOLDER}
+                  />
                 </FieldShell>
                 <FieldShell label="Revision No.">
-                  <FieldControl as="input" value={header.subQuotationNo} readOnly preview={header.subQuotationNo} />
+                  <FieldControl
+                    as="input"
+                    value={header.subQuotationNo}
+                    readOnly
+                    preview={header.subQuotationNo}
+                    placeholder={AUTO_GENERATED_FIELD_PLACEHOLDER}
+                  />
                 </FieldShell>
                 <FieldShell
                   label="Quotation Status"
@@ -3107,40 +3165,78 @@ export default function SeaExportQuotationBuilder() {
                   />
                 </FieldShell>
               </div>
-              <FieldShell label="Quantity 20'">
-                <input
-                  value={cargoInformation.quantities.quantity20}
-                  onChange={(event) =>
-                    updateQuantityField("quantity20", event.target.value)
-                  }
-                  style={baseInputStyle(false)}
-                />
-              </FieldShell>
-              <FieldShell label="Quantity 40'">
-                <input
-                  value={cargoInformation.quantities.quantity40}
-                  onChange={(event) =>
-                    updateQuantityField("quantity40", event.target.value)
-                  }
-                  style={baseInputStyle(false)}
-                />
-              </FieldShell>
-              <FieldShell label="Quantity 45'">
-                <input
-                  value={cargoInformation.quantities.quantity45}
-                  onChange={(event) =>
-                    updateQuantityField("quantity45", event.target.value)
-                  }
-                  style={baseInputStyle(false)}
-                />
-              </FieldShell>
-              <FieldShell label="Total">
-                <input
-                  readOnly
-                  value={String(containerQuantities.total)}
-                  style={{ ...baseInputStyle(false), background: "#F9FAFB" }}
-                />
-              </FieldShell>
+              {isLclLoadType ? (
+                <>
+                  <FieldShell label="Quantity">
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={cargoInformation.lclQuantity}
+                      onChange={(event) =>
+                        setCargoField(
+                          "lclQuantity",
+                          sanitizeIntegerInput(event.target.value),
+                        )
+                      }
+                      style={baseInputStyle(false)}
+                    />
+                  </FieldShell>
+                  <FieldShell label="Unit">
+                    <select
+                      value={cargoInformation.lclUnit}
+                      onChange={(event) =>
+                        setCargoField("lclUnit", event.target.value)
+                      }
+                      style={baseInputStyle(false)}
+                    >
+                      <option value="">Select</option>
+                      {LCL_UNIT_OPTIONS.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </select>
+                  </FieldShell>
+                </>
+              ) : (
+                <>
+                  <FieldShell label="Quantity 20'">
+                    <input
+                      value={cargoInformation.quantities.quantity20}
+                      onChange={(event) =>
+                        updateQuantityField("quantity20", event.target.value)
+                      }
+                      style={baseInputStyle(false)}
+                    />
+                  </FieldShell>
+                  <FieldShell label="Quantity 40'">
+                    <input
+                      value={cargoInformation.quantities.quantity40}
+                      onChange={(event) =>
+                        updateQuantityField("quantity40", event.target.value)
+                      }
+                      style={baseInputStyle(false)}
+                    />
+                  </FieldShell>
+                  <FieldShell label="Quantity 45'">
+                    <input
+                      value={cargoInformation.quantities.quantity45}
+                      onChange={(event) =>
+                        updateQuantityField("quantity45", event.target.value)
+                      }
+                      style={baseInputStyle(false)}
+                    />
+                  </FieldShell>
+                  <FieldShell label="Total">
+                    <input
+                      readOnly
+                      value={String(containerQuantities.total)}
+                      style={{ ...baseInputStyle(false), background: "#F9FAFB" }}
+                    />
+                  </FieldShell>
+                </>
+              )}
               <FieldShell label="Weight (Kg)">
                 <input
                   value={cargoInformation.weightKg}
@@ -3402,7 +3498,7 @@ export default function SeaExportQuotationBuilder() {
                       "20'",
                       "40'",
                       "45'",
-                      "LCL (CBM/RT)",
+                      "LCL",
                       "Container Type",
                       "Dimension",
                       "Volume (CBM)",

@@ -2,6 +2,7 @@ export const INQUIRY_TYPE_OPTIONS = ["Bidding", "Regular", "Inquiry", "Spot"];
 export const LOAD_TYPE_OPTIONS = ["FCL", "LCL"];
 export const CONTAINER_TYPE_OPTIONS = ["DC", "DG", "HC", "RF", "OT"];
 export const STACKABLE_OPTIONS = ["Yes", "No"];
+export const LCL_UNIT_OPTIONS = ["Pallet", "Crate", "Case"];
 export const HAZMAT_CLASS_OPTIONS = [
   "None",
   "Class 1 – Explosives",

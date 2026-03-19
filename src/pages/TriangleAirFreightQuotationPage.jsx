@@ -5,7 +5,6 @@ import {
   getAirportByCode,
   getChargeCodes,
   getLocations,
-  getNextQuotationNumber,
   getProfile,
 } from "../api";
 import { getToken } from "../auth";
@@ -25,6 +24,14 @@ import {
   TableWrap as SharedTableWrap,
 } from "../components/quotationFormUi";
 import { preventSubmitOnEnter } from "../utils/formSubmitGuards";
+import {
+  AUTO_GENERATED_FIELD_PLACEHOLDER,
+  buildCreateSuccessContent,
+  buildCreateSuccessTitle,
+  buildQuotationDetailSummary,
+  extractQuotationMeta,
+  getProfileDisplayName,
+} from "../utils/quotationFeedback";
 
 const WICE_COLORS = {
   primary: "#005BAC",
@@ -100,6 +107,7 @@ const DEFAULT_ORIGIN_TRANSPORT_NOTE =
   "If Any:\n- Chassis Detention\n*** Exclude any customs unspection, inspection for lift on/ off and any additional charges if incurred which will be advised case by case or as per official receipt***";
 const DEFAULT_FOOTER_REMARK =
   "Remarks:\n- Rate are subject to Customs Fee/ OT, WICE Overtime, Storage Charge and excluding to any irregularity charge which will advise case by case, also subject to other charge as per receipt.\n- Hope the above offer is of interest to you and should you have any inquiry, please feel free to contact us. Look forward to serving you soon.";
+const FORM_MODAL_TITLE = "AIR Triangle Quotation";
 
 const TRANSPORT_RATE_FIELDS = [
   { rateField: "wheels4", quantityField: "wheels4Quantity" },
@@ -716,6 +724,7 @@ export default function TriangleAirFreightQuotationPage() {
   const [airlineOptions, setAirlineOptions] = useState([]);
   const [chargeCodeOptions, setChargeCodeOptions] = useState([]);
   const [locationOptions, setLocationOptions] = useState([]);
+  const [currentUserName, setCurrentUserName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [errors, setErrors] = useState({});
@@ -824,23 +833,12 @@ export default function TriangleAirFreightQuotationPage() {
         }
         if (cancelled) return;
         setIsSales(["Sales", "Marketing"].includes(profile?.userRole));
+        setCurrentUserName(getProfileDisplayName(profile));
         if (!isEdit) {
-          let quotationNo = "";
-          if (token) {
-            try {
-              const result = await getNextQuotationNumber(token, "AirTriangle");
-              quotationNo = result?.quotationNo || "";
-            } catch {
-              quotationNo = "";
-            }
-          }
-          if (cancelled) return;
           setHeader((prev) => ({
             ...prev,
             dateOfIssue: prev.dateOfIssue || getCurrentDateString(),
             timeOfIssue: prev.timeOfIssue || getCurrentTimeString(),
-            quotationNo: prev.quotationNo || quotationNo,
-            subQuotationNo: prev.subQuotationNo || quotationNo,
             quotationStatus: prev.quotationStatus || "Pending",
           }));
         }
@@ -1734,6 +1732,7 @@ export default function TriangleAirFreightQuotationPage() {
     try {
       let owner;
       let userTeam;
+      let modalUserName = currentUserName || getProfileDisplayName();
       if (token) {
         try {
           const base64Url = token.split(".")[1];
@@ -1749,6 +1748,7 @@ export default function TriangleAirFreightQuotationPage() {
         try {
           const profile = await getProfile(token);
           userTeam = profile?.userTeam;
+          modalUserName = getProfileDisplayName(profile);
         } catch {
           userTeam = undefined;
         }
@@ -1770,13 +1770,41 @@ export default function TriangleAirFreightQuotationPage() {
         },
       );
       if (!response.ok) throw new Error("Failed to save quotation");
+      const responseData = await response.json().catch(() => ({}));
+      const savedMeta = extractQuotationMeta(responseData, ["header"]);
+      const savedHeader = savedMeta.header || {};
+      const savedQuotationNo = savedMeta.quotationNo || headerForSubmit.quotationNo;
+      const savedRevisionNo = savedMeta.revisionNo || headerForSubmit.subQuotationNo;
+      if (!isEdit && (savedQuotationNo || savedRevisionNo)) {
+        setHeader((prev) => ({
+          ...prev,
+          quotationNo: savedQuotationNo || prev.quotationNo,
+          subQuotationNo: savedRevisionNo || prev.subQuotationNo,
+        }));
+      }
       setSuccess(isEdit ? "Air Triangle Quotation updated successfully!" : "Air Triangle Quotation saved successfully!");
       Modal.success({
-        title: isEdit ? "Quotation Updated" : "Quotation Created",
+        title: isEdit
+          ? "Quotation Updated"
+          : buildCreateSuccessTitle(FORM_MODAL_TITLE, modalUserName),
         content: isEdit
           ? "Air Triangle Quotation updated and submitted for approval."
-          : "Air Triangle Quotation saved successfully!",
+          : buildCreateSuccessContent({
+              details: buildQuotationDetailSummary(
+                { ...headerForSubmit, ...savedHeader },
+                FORM_MODAL_TITLE,
+              ),
+              quotationNo: savedQuotationNo,
+              revisionNo: savedRevisionNo,
+            }),
         okText: "Ok",
+        okButtonProps: {
+          style: {
+            background: "#005BAC",
+            borderColor: "#005BAC",
+            color: "#FFFFFF",
+          },
+        },
         className: "custom-success-modal",
         onOk: () => {
           setSuccess("");
@@ -2277,7 +2305,6 @@ export default function TriangleAirFreightQuotationPage() {
     <QuotationPageShell
       colors={WICE_COLORS}
       title={isEdit ? "Edit Air Triangle Quotation" : "Air Triangle Quotation"}
-      subtitle="Grouped quotation sections with consistent field shells, responsive tables, and section summaries."
       maxWidth={1500}
       fontFamily={FONT_FAMILY}
       sections={[
@@ -2330,10 +2357,6 @@ export default function TriangleAirFreightQuotationPage() {
         </div>
       ) : null}
 
-      <div style={{ background: "#FFFBEA", border: "1px solid #F5D56B", color: WICE_COLORS.primaryDark, padding: "12px 16px", borderRadius: 12, marginBottom: 16, fontWeight: 600 }}>
-          All fields are optional.
-      </div>
-
           <form
             ref={formRef}
             onSubmit={handleSubmit}
@@ -2344,8 +2367,8 @@ export default function TriangleAirFreightQuotationPage() {
                 <SubsectionCard title="Document Setup">
                   <FieldShell label="Date of Issue"><FieldControl value={header.dateOfIssue} readOnly /></FieldShell>
                   <FieldShell label="Time of Issue"><FieldControl value={header.timeOfIssue} readOnly /></FieldShell>
-                  <FieldShell label="Quotation No."><FieldControl value={header.quotationNo} readOnly /></FieldShell>
-                  <FieldShell label="Revision No."><FieldControl value={header.subQuotationNo} readOnly /></FieldShell>
+                  <FieldShell label="Quotation No."><FieldControl value={header.quotationNo} readOnly placeholder={AUTO_GENERATED_FIELD_PLACEHOLDER} /></FieldShell>
+                  <FieldShell label="Revision No."><FieldControl value={header.subQuotationNo} readOnly placeholder={AUTO_GENERATED_FIELD_PLACEHOLDER} /></FieldShell>
           <FieldShell label="Quotation Status" error={errors.quotationStatus}>
                     <FieldControl as="select" value={header.quotationStatus} onChange={(event) => updateHeader("quotationStatus", event.target.value)} data-field="quotationStatus" hasError={Boolean(errors.quotationStatus)} disabled={isSales}>
                       {STATUS_OPTIONS.map((status) => <option key={status} value={status}>{status}</option>)}
