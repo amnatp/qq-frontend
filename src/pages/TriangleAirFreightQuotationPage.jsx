@@ -420,20 +420,67 @@ function normalizeSurchargeRow(row = {}) {
   };
 }
 
-function calculateLocalChargeTotal(row) {
-  if (!hasAnyRowValue(row)) return "";
-  return Math.max(toNumber(row.minimum), toNumber(row.overMinimum) * toNumber(row.quantity));
+function hasExplicitNumberValue(value) {
+  return value !== undefined && value !== null && value !== "";
 }
 
-function calculateCustomsTotal(row) {
+function getCargoPieceQuantity(cargoInformation = {}) {
+  if (hasExplicitNumberValue(cargoInformation.quantityCarton)) {
+    return toNumber(cargoInformation.quantityCarton);
+  }
+  if (hasExplicitNumberValue(cargoInformation.quantityPallet)) {
+    return toNumber(cargoInformation.quantityPallet);
+  }
+  return 0;
+}
+
+function resolveChargeQuantity(unit, cargoInformation = {}) {
+  const normalizedUnit = String(unit || "").toLowerCase();
+  if (normalizedUnit.includes("kg")) return toNumber(cargoInformation.weightKg);
+  if (
+    normalizedUnit.includes("awb") ||
+    normalizedUnit.includes("hawb") ||
+    normalizedUnit.includes("shipment")
+  ) {
+    return 1;
+  }
+  return getCargoPieceQuantity(cargoInformation);
+}
+
+function resolveTransportQuantity(rateValue, quantityValue) {
+  if (hasExplicitNumberValue(quantityValue)) return toNumber(quantityValue);
+  return toNumber(rateValue) ? 1 : 0;
+}
+
+function resolveAirFreightQuantity(row, cargoInformation = {}) {
+  if (hasExplicitNumberValue(row.quantity)) return toNumber(row.quantity);
+  return toNumber(cargoInformation.weightKg);
+}
+
+function calculateLocalChargeTotal(row, cargoInformation = {}) {
   if (!hasAnyRowValue(row)) return "";
-  return toNumber(row.chargeRate) * toNumber(row.quantity);
+  const quantity = hasExplicitNumberValue(row.quantity)
+    ? toNumber(row.quantity)
+    : resolveChargeQuantity(row.unit, cargoInformation);
+  return Math.max(toNumber(row.minimum), toNumber(row.overMinimum) * quantity);
+}
+
+function calculateCustomsTotal(row, cargoInformation = {}) {
+  if (!hasAnyRowValue(row)) return "";
+  const quantity = hasExplicitNumberValue(row.quantity)
+    ? toNumber(row.quantity)
+    : resolveChargeQuantity(row.unit, cargoInformation);
+  return toNumber(row.chargeRate) * quantity;
 }
 
 function calculateTransportTotal(row) {
   if (!hasAnyRowValue(row)) return "";
   return TRANSPORT_RATE_FIELDS.reduce((sum, field) => {
-    return sum + toNumber(row[field.rateField]) * toNumber(row[field.quantityField]);
+    return (
+      sum +
+      toNumber(row[field.rateField]) *
+        resolveTransportQuantity(row[field.rateField], row[field.quantityField])
+    );
   }, 0);
 }
 
@@ -447,14 +494,21 @@ function resolveAirFreightRate(row) {
   return 0;
 }
 
-function calculateAirFreightTotal(row) {
+function calculateAirFreightTotal(row, cargoInformation = {}) {
   if (!hasAnyRowValue(row)) return "";
-  return Math.max(toNumber(row.min), resolveAirFreightRate(row) * toNumber(row.quantity));
+  const quantity = resolveAirFreightQuantity(row, cargoInformation);
+  return Math.max(
+    toNumber(row.min),
+    resolveAirFreightRate({ ...row, quantity }) * quantity,
+  );
 }
 
-function calculateSurchargeTotal(row) {
+function calculateSurchargeTotal(row, cargoInformation = {}) {
   if (!hasAnyRowValue(row)) return "";
-  return toNumber(row.chargeRate) * toNumber(row.quantity);
+  const quantity = hasExplicitNumberValue(row.quantity)
+    ? toNumber(row.quantity)
+    : resolveChargeQuantity(row.unit, cargoInformation);
+  return toNumber(row.chargeRate) * quantity;
 }
 
 function groupTotalsByCurrency(rows, calculator) {
@@ -1486,23 +1540,110 @@ export default function TriangleAirFreightQuotationPage() {
     };
 
     const mapLocalRows = (rows) =>
-      filterFilledRows(rows).map((row) => ({
-        itemChargeCode: row.itemChargeCode,
-        itemChargeName: row.itemChargeName,
-        code: row.itemChargeCode,
-        name: row.itemChargeName,
-        currency: row.currency,
-        minimum: toOptionalNumber(row.minimum),
-        overMinimum: toOptionalNumber(row.overMinimum),
-        unit: row.unit,
-        quantity: toOptionalNumber(row.quantity),
-        total: calculateLocalChargeTotal(row),
-        remark: row.remark,
-        remarks: row.remark,
-      }));
+      filterFilledRows(rows).map((row) => {
+        const quantity = hasExplicitNumberValue(row.quantity)
+          ? toOptionalNumber(row.quantity)
+          : toOptionalNumber(resolveChargeQuantity(row.unit, cargoInformation));
+        return {
+          itemChargeCode: row.itemChargeCode,
+          itemChargeName: row.itemChargeName,
+          code: row.itemChargeCode,
+          name: row.itemChargeName,
+          currency: row.currency,
+          minimum: toOptionalNumber(row.minimum),
+          overMinimum: toOptionalNumber(row.overMinimum),
+          unit: row.unit,
+          quantity,
+          total: calculateLocalChargeTotal(row, cargoInformation),
+          remark: row.remark,
+          remarks: row.remark,
+        };
+      });
 
     const mapCustomsRows = (rows) =>
-      filterFilledRows(rows).map((row) => ({
+      filterFilledRows(rows).map((row) => {
+        const quantity = hasExplicitNumberValue(row.quantity)
+          ? toOptionalNumber(row.quantity)
+          : toOptionalNumber(resolveChargeQuantity(row.unit, cargoInformation));
+        return {
+          itemChargeCode: row.itemChargeCode,
+          itemChargeName: row.itemChargeName,
+          code: row.itemChargeCode,
+          name: row.itemChargeName,
+          currency: row.currency,
+          chargeRate: toOptionalNumber(row.chargeRate),
+          unit: row.unit,
+          quantity,
+          total: calculateCustomsTotal(row, cargoInformation),
+          remark: row.remark,
+          remarks: row.remark,
+        };
+      });
+
+    const mapTransportRows = (rows) =>
+      filterFilledRows(rows).map((row) => {
+        const wheels4Quantity = resolveTransportQuantity(row.wheels4, row.wheels4Quantity);
+        const wheels6Quantity = resolveTransportQuantity(row.wheels6, row.wheels6Quantity);
+        const wheels10Quantity = resolveTransportQuantity(row.wheels10, row.wheels10Quantity);
+        return {
+          itemChargeCode: row.itemChargeCode,
+          itemChargeName: row.itemChargeName,
+          code: row.itemChargeCode,
+          name: row.itemChargeName,
+          fromCity: row.fromCity,
+          fromAddress: row.fromAddress,
+          toCity: row.toCity,
+          toAddress: row.toAddress,
+          currency: row.currency,
+          wheels4: toOptionalNumber(row.wheels4),
+          wheels4Quantity: wheels4Quantity || undefined,
+          wheels6: toOptionalNumber(row.wheels6),
+          wheels6Quantity: wheels6Quantity || undefined,
+          wheels10: toOptionalNumber(row.wheels10),
+          wheels10Quantity: wheels10Quantity || undefined,
+          unit: row.unit,
+          total: calculateTransportTotal(row),
+          remark: row.remark,
+          remarks: row.remark,
+          quantities: {
+            wheels4: wheels4Quantity || undefined,
+            wheels6: wheels6Quantity || undefined,
+            wheels10: wheels10Quantity || undefined,
+          },
+        };
+      });
+
+    const normalizedAirFreightRows = filterFilledRows(airFreightRows).map((row) => {
+      const quantity = toOptionalNumber(resolveAirFreightQuantity(row, cargoInformation));
+      return {
+        originAirportCode: row.originAirportCode,
+        originAirportName: row.originAirportName,
+        destinationAirportCode: row.destinationAirportCode,
+        destinationAirportName: row.destinationAirportName,
+        transit: row.transit,
+        transfer: row.transit,
+        finalDestination: row.finalDestination,
+        currency: row.currency,
+        min: toOptionalNumber(row.min),
+        rateMinus45Kg: toOptionalNumber(row.rateMinus45Kg),
+        ratePlus45Kg: toOptionalNumber(row.ratePlus45Kg),
+        ratePlus100Kg: toOptionalNumber(row.ratePlus100Kg),
+        ratePlus500Kg: toOptionalNumber(row.ratePlus500Kg),
+        ratePlus1000Kg: toOptionalNumber(row.ratePlus1000Kg),
+        airline: row.airline,
+        quantity,
+        total: calculateAirFreightTotal(row, cargoInformation),
+        inquiryNo: row.inquiryNo,
+        remark: row.remark,
+        remarks: row.remark,
+      };
+    });
+
+    const normalizedSurchargeRows = filterFilledRows(airFreightSurchargeRows).map((row) => {
+      const quantity = hasExplicitNumberValue(row.quantity)
+        ? toOptionalNumber(row.quantity)
+        : toOptionalNumber(resolveChargeQuantity(row.unit, cargoInformation));
+      return {
         itemChargeCode: row.itemChargeCode,
         itemChargeName: row.itemChargeName,
         code: row.itemChargeCode,
@@ -1510,77 +1651,13 @@ export default function TriangleAirFreightQuotationPage() {
         currency: row.currency,
         chargeRate: toOptionalNumber(row.chargeRate),
         unit: row.unit,
-        quantity: toOptionalNumber(row.quantity),
-        total: calculateCustomsTotal(row),
+        quantity,
+        total: calculateSurchargeTotal(row, cargoInformation),
         remark: row.remark,
         remarks: row.remark,
-      }));
-
-    const mapTransportRows = (rows) =>
-      filterFilledRows(rows).map((row) => ({
-        itemChargeCode: row.itemChargeCode,
-        itemChargeName: row.itemChargeName,
-        code: row.itemChargeCode,
-        name: row.itemChargeName,
-        fromCity: row.fromCity,
-        fromAddress: row.fromAddress,
-        toCity: row.toCity,
-        toAddress: row.toAddress,
-        currency: row.currency,
-        wheels4: toOptionalNumber(row.wheels4),
-        wheels4Quantity: toOptionalNumber(row.wheels4Quantity),
-        wheels6: toOptionalNumber(row.wheels6),
-        wheels6Quantity: toOptionalNumber(row.wheels6Quantity),
-        wheels10: toOptionalNumber(row.wheels10),
-        wheels10Quantity: toOptionalNumber(row.wheels10Quantity),
-        unit: row.unit,
-        total: calculateTransportTotal(row),
-        remark: row.remark,
-        remarks: row.remark,
-        quantities: {
-          wheels4: toOptionalNumber(row.wheels4Quantity),
-          wheels6: toOptionalNumber(row.wheels6Quantity),
-          wheels10: toOptionalNumber(row.wheels10Quantity),
-        },
-      }));
-
-    const normalizedAirFreightRows = filterFilledRows(airFreightRows).map((row) => ({
-      originAirportCode: row.originAirportCode,
-      originAirportName: row.originAirportName,
-      destinationAirportCode: row.destinationAirportCode,
-      destinationAirportName: row.destinationAirportName,
-      transit: row.transit,
-      transfer: row.transit,
-      finalDestination: row.finalDestination,
-      currency: row.currency,
-      min: toOptionalNumber(row.min),
-      rateMinus45Kg: toOptionalNumber(row.rateMinus45Kg),
-      ratePlus45Kg: toOptionalNumber(row.ratePlus45Kg),
-      ratePlus100Kg: toOptionalNumber(row.ratePlus100Kg),
-      ratePlus500Kg: toOptionalNumber(row.ratePlus500Kg),
-      ratePlus1000Kg: toOptionalNumber(row.ratePlus1000Kg),
-      airline: row.airline,
-      quantity: toOptionalNumber(row.quantity),
-      total: calculateAirFreightTotal(row),
-      inquiryNo: row.inquiryNo,
-      remark: row.remark,
-      remarks: row.remark,
-    }));
-
-    const normalizedSurchargeRows = filterFilledRows(airFreightSurchargeRows).map((row) => ({
-      itemChargeCode: row.itemChargeCode,
-      itemChargeName: row.itemChargeName,
-      code: row.itemChargeCode,
-      name: row.itemChargeName,
-      currency: row.currency,
-      chargeRate: toOptionalNumber(row.chargeRate),
-      unit: row.unit,
-      quantity: toOptionalNumber(row.quantity),
-      total: calculateSurchargeTotal(row),
-      remark: row.remark,
-      remarks: row.remark,
-      inquiryNo: row.inquiryNo,
-    }));
+        inquiryNo: row.inquiryNo,
+      };
+    });
 
     const originLocalPayload = mapLocalRows(originLocalRows);
     const originCustomsPayload = mapCustomsRows(originCustomsRows);
@@ -1715,7 +1792,6 @@ export default function TriangleAirFreightQuotationPage() {
   }
 
   function renderLocalChargeTable({ title, sectionKey, rows, setter, remark, setRemark, summaryLabel }) {
-    const totals = groupTotalsByCurrency(rows, calculateLocalChargeTotal);
     return (
       <TableCard
         title={title}
@@ -1725,7 +1801,6 @@ export default function TriangleAirFreightQuotationPage() {
             <FieldShell label="Bottom Remark">
               <FieldControl as="textarea" rows={2} value={remark} onChange={(event) => setRemark(event.target.value)} />
             </FieldShell>
-            <SummaryBox label={summaryLabel} totals={totals} />
           </>
         }
       >
@@ -1738,8 +1813,6 @@ export default function TriangleAirFreightQuotationPage() {
               <th style={tableHeaderCellStyle}>Minimum</th>
               <th style={tableHeaderCellStyle}>Over Minimum</th>
           <th style={tableHeaderCellStyle}>Unit</th>
-              <th style={tableHeaderCellStyle}>Quantity</th>
-              <th style={tableHeaderCellStyle}>Total</th>
               <th style={tableHeaderCellStyle}>Remark</th>
               <th style={tableHeaderCellStyle}>Actions</th>
             </tr>
@@ -1782,12 +1855,6 @@ export default function TriangleAirFreightQuotationPage() {
                   <UnitSelect value={row.unit} onChange={(event) => updateRowField(setter, index, "unit", event.target.value)} data-field={unitErrorKey} hasError={Boolean(errors[unitErrorKey])} />
                 </td>
                 <td style={tableCellStyle}>
-                  <FieldControl compact value={row.quantity} onChange={(event) => updateRowField(setter, index, "quantity", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
-                </td>
-                <td style={tableCellStyle}>
-                  <ReadonlyTotalCell value={calculateLocalChargeTotal(row)} />
-                </td>
-                <td style={tableCellStyle}>
                   <FieldControl compact value={row.remark} onChange={(event) => updateRowField(setter, index, "remark", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
@@ -1805,12 +1872,10 @@ export default function TriangleAirFreightQuotationPage() {
   }
 
   function renderCustomsTable({ title, sectionKey, rows, setter, summaryLabel }) {
-    const totals = groupTotalsByCurrency(rows, calculateCustomsTotal);
     return (
       <TableCard
         title={title}
         onAddRow={() => addRow(setter, createEmptyCustomsRow)}
-        footer={<SummaryBox label={summaryLabel} totals={totals} />}
       >
         <TableWrap minWidth={1060}>
           <thead>
@@ -1820,8 +1885,6 @@ export default function TriangleAirFreightQuotationPage() {
           <th style={tableHeaderCellStyle}>Currency</th>
               <th style={tableHeaderCellStyle}>Charge Rate</th>
           <th style={tableHeaderCellStyle}>Unit</th>
-              <th style={tableHeaderCellStyle}>Quantity</th>
-              <th style={tableHeaderCellStyle}>Total</th>
               <th style={tableHeaderCellStyle}>Remark</th>
               <th style={tableHeaderCellStyle}>Actions</th>
             </tr>
@@ -1861,12 +1924,6 @@ export default function TriangleAirFreightQuotationPage() {
                   <UnitSelect value={row.unit} onChange={(event) => updateRowField(setter, index, "unit", event.target.value)} data-field={unitErrorKey} hasError={Boolean(errors[unitErrorKey])} />
                 </td>
                 <td style={tableCellStyle}>
-                  <FieldControl compact value={row.quantity} onChange={(event) => updateRowField(setter, index, "quantity", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
-                </td>
-                <td style={tableCellStyle}>
-                  <ReadonlyTotalCell value={calculateCustomsTotal(row)} />
-                </td>
-                <td style={tableCellStyle}>
                   <FieldControl compact value={row.remark} onChange={(event) => updateRowField(setter, index, "remark", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
@@ -1884,7 +1941,6 @@ export default function TriangleAirFreightQuotationPage() {
   }
 
   function renderTransportTable({ title, sectionKey, rows, setter, notes, setNotes, fhlAmount, setFhlAmount, summaryLabel }) {
-    const totals = groupTotalsByCurrency(rows, calculateTransportTotal);
     return (
       <TableCard
         title={title}
@@ -1901,9 +1957,6 @@ export default function TriangleAirFreightQuotationPage() {
                 <FieldControl value="per HAWB." readOnly />
               </div>
             </FieldShell>
-            <div style={{ gridColumn: "1 / -1" }}>
-              <SummaryBox label={summaryLabel} totals={totals} />
-            </div>
           </div>
         }
       >
@@ -1918,13 +1971,9 @@ export default function TriangleAirFreightQuotationPage() {
               <th style={tableHeaderCellStyle}>To (Address)</th>
           <th style={tableHeaderCellStyle}>Currency</th>
               <th style={tableHeaderCellStyle}>4 Wheels Rate</th>
-              <th style={tableHeaderCellStyle}>4 Wheels Qty</th>
               <th style={tableHeaderCellStyle}>6 Wheels Rate</th>
-              <th style={tableHeaderCellStyle}>6 Wheels Qty</th>
               <th style={tableHeaderCellStyle}>10 Wheels Rate</th>
-              <th style={tableHeaderCellStyle}>10 Wheels Qty</th>
           <th style={tableHeaderCellStyle}>Unit</th>
-              <th style={tableHeaderCellStyle}>Total</th>
               <th style={tableHeaderCellStyle}>Remark</th>
               <th style={tableHeaderCellStyle}>Actions</th>
             </tr>
@@ -1958,20 +2007,12 @@ export default function TriangleAirFreightQuotationPage() {
                   <CurrencySelect value={row.currency} onChange={(event) => updateRowField(setter, index, "currency", event.target.value)} data-field={currencyErrorKey} hasError={Boolean(errors[currencyErrorKey])} />
                 </td>
                 {TRANSPORT_RATE_FIELDS.map((field) => (
-                  <React.Fragment key={`${field.rateField}-${index}`}>
-                    <td style={tableCellStyle}>
-                      <FieldControl compact value={row[field.rateField]} onChange={(event) => updateRowField(setter, index, field.rateField, normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
-                    </td>
-                    <td style={tableCellStyle}>
-                      <FieldControl compact value={row[field.quantityField]} onChange={(event) => updateRowField(setter, index, field.quantityField, normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
-                    </td>
-                  </React.Fragment>
+                  <td key={`${field.rateField}-${index}`} style={tableCellStyle}>
+                    <FieldControl compact value={row[field.rateField]} onChange={(event) => updateRowField(setter, index, field.rateField, normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
+                  </td>
                 ))}
                 <td style={tableCellStyle}>
                   <UnitSelect value={row.unit} onChange={(event) => updateRowField(setter, index, "unit", event.target.value)} data-field={unitErrorKey} hasError={Boolean(errors[unitErrorKey])} />
-                </td>
-                <td style={tableCellStyle}>
-                  <ReadonlyTotalCell value={calculateTransportTotal(row)} />
                 </td>
                 <td style={tableCellStyle}>
                   <FieldControl compact value={row.remark} onChange={(event) => updateRowField(setter, index, "remark", event.target.value)} />
@@ -1991,7 +2032,6 @@ export default function TriangleAirFreightQuotationPage() {
   }
 
   function renderSurchargeTable() {
-    const totals = groupTotalsByCurrency(airFreightSurchargeRows, calculateSurchargeTotal);
     return (
       <TableCard
         title="Air Freight Surcharge"
@@ -2006,7 +2046,6 @@ export default function TriangleAirFreightQuotationPage() {
             <div style={{ color: WICE_COLORS.primaryDark, fontSize: 13, fontWeight: 600, lineHeight: 1.6 }}>
               {DEFAULT_SURCHARGE_REMARK}
             </div>
-            <SummaryBox label="Total Air Freight Surcharge:" totals={totals} />
           </>
         }
       >
@@ -2018,8 +2057,6 @@ export default function TriangleAirFreightQuotationPage() {
           <th style={tableHeaderCellStyle}>Currency</th>
               <th style={tableHeaderCellStyle}>Charge Rate</th>
           <th style={tableHeaderCellStyle}>Unit</th>
-              <th style={tableHeaderCellStyle}>Quantity</th>
-              <th style={tableHeaderCellStyle}>Total</th>
               <th style={tableHeaderCellStyle}>Remark</th>
           <th style={tableHeaderCellStyle}>Inquiry No.</th>
               <th style={tableHeaderCellStyle}>Actions</th>
@@ -2049,12 +2086,6 @@ export default function TriangleAirFreightQuotationPage() {
                   <UnitSelect value={row.unit} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "unit", event.target.value)} data-field={unitErrorKey} hasError={Boolean(errors[unitErrorKey])} />
                 </td>
                 <td style={tableCellStyle}>
-                  <FieldControl compact value={row.quantity} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "quantity", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
-                </td>
-                <td style={tableCellStyle}>
-                  <ReadonlyTotalCell value={calculateSurchargeTotal(row)} />
-                </td>
-                <td style={tableCellStyle}>
                   <FieldControl compact value={row.remark} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "remark", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
@@ -2075,7 +2106,6 @@ export default function TriangleAirFreightQuotationPage() {
   }
 
   function renderAirFreightTable() {
-    const totals = groupTotalsByCurrency(airFreightRows, calculateAirFreightTotal);
     return (
       <TableCard
         title="Air Freight Charge"
@@ -2100,7 +2130,6 @@ export default function TriangleAirFreightQuotationPage() {
               />
               <span>per HAWB.</span>
             </div>
-            <SummaryBox label="Total Air Freight Charge:" totals={totals} />
           </div>
         }
       >
@@ -2121,8 +2150,6 @@ export default function TriangleAirFreightQuotationPage() {
               <th style={tableHeaderCellStyle}>+500 Kg</th>
               <th style={tableHeaderCellStyle}>+1,000 Kg</th>
               <th style={tableHeaderCellStyle}>Airline</th>
-              <th style={tableHeaderCellStyle}>Quantity</th>
-              <th style={tableHeaderCellStyle}>Total</th>
           <th style={tableHeaderCellStyle}>Inquiry No.</th>
               <th style={tableHeaderCellStyle}>Remarks</th>
               <th style={tableHeaderCellStyle}>Actions</th>
@@ -2202,12 +2229,6 @@ export default function TriangleAirFreightQuotationPage() {
                     }}
                     onBlur={(event) => updateRowField(setAirFreightRows, index, "airline", applyAirlineSelection(event.target.value))}
                   />
-                </td>
-                <td style={tableCellStyle}>
-                  <FieldControl compact value={row.quantity} onChange={(event) => updateRowField(setAirFreightRows, index, "quantity", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
-                </td>
-                <td style={tableCellStyle}>
-                  <ReadonlyTotalCell value={calculateAirFreightTotal(row)} />
                 </td>
                 <td style={tableCellStyle}>
                   <ReadonlyDerivedField data-field={inquiryErrorKey} hasError={Boolean(errors[inquiryErrorKey])} value={row.inquiryNo} />
@@ -2424,7 +2445,6 @@ export default function TriangleAirFreightQuotationPage() {
                 {renderLocalChargeTable({ title: "Local Charge at Origin", sectionKey: "origin-local", rows: originLocalRows, setter: setOriginLocalRows, remark: originLocalRemark, setRemark: setOriginLocalRemark, summaryLabel: "Total Local Charge at Origin:" })}
                 {renderCustomsTable({ title: "Customs Clearance Charge at Origin", sectionKey: "origin-customs", rows: originCustomsRows, setter: setOriginCustomsRows, summaryLabel: "Total Customs Clearance Charge at Origin:" })}
                 {renderTransportTable({ title: "Domestic Transport Charge at Origin", sectionKey: "origin-transport", rows: originTransportRows, setter: setOriginTransportRows, notes: originTransportNotes, setNotes: setOriginTransportNotes, fhlAmount: originFhlFwbAmount, setFhlAmount: setOriginFhlFwbAmount, summaryLabel: "Total Domestic Transport Charge at Origin:" })}
-                <SummaryBox label="Total Origin Charge:" totals={grandOriginTotals} />
               </div>
             </SectionCard>
 
@@ -2432,7 +2452,6 @@ export default function TriangleAirFreightQuotationPage() {
               <div style={{ display: "grid", gap: 18 }}>
                 {renderAirFreightTable()}
                 {renderSurchargeTable()}
-                <SummaryBox label="Total Freight Charge:" totals={grandFreightTotals} />
               </div>
             </SectionCard>
 
@@ -2441,8 +2460,6 @@ export default function TriangleAirFreightQuotationPage() {
                 {renderLocalChargeTable({ title: "Local Charge at Destination", sectionKey: "destination-local", rows: destinationLocalRows, setter: setDestinationLocalRows, remark: destinationLocalRemark, setRemark: setDestinationLocalRemark, summaryLabel: "Total Local Charge at Destination:" })}
                 {renderCustomsTable({ title: "Customs Clearance Charge at Destination", sectionKey: "destination-customs", rows: destinationCustomsRows, setter: setDestinationCustomsRows, summaryLabel: "Total Customs Clearance Charge at Destination:" })}
                 {renderTransportTable({ title: "Domestic Transport Charge at Destination", sectionKey: "destination-transport", rows: destinationTransportRows, setter: setDestinationTransportRows, notes: destinationTransportNotes, setNotes: setDestinationTransportNotes, fhlAmount: destinationFhlFwbAmount, setFhlAmount: setDestinationFhlFwbAmount, summaryLabel: "Total Domestic Transport Charge at Destination:" })}
-                <SummaryBox label="Total Destination Charge:" totals={grandDestinationTotals} />
-                <SummaryBox label="Grand Total:" totals={grandTotals} />
               </div>
             </SectionCard>
 

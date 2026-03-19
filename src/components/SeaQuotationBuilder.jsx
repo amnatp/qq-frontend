@@ -2247,15 +2247,11 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                   "Item Charge Name",
                   "Currency",
                   "20' Rate",
-                  "20' Qty",
                   "40' Rate",
-                  "40' Qty",
                   "45' Rate",
-                  "45' Qty",
                   "LCL (CBM/RT)",
                   "Container Type",
                   "Unit",
-                  "Total",
                   "Remark",
                   ...(includeInquiry ? ["Inquiry"] : []),
                   "",
@@ -2360,49 +2356,26 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                       ))}
                     </FieldControl>
                   </td>
-                  {[
-                    ["rate20", "quantity20"],
-                    ["rate40", "quantity40"],
-                    ["rate45", "quantity45"],
-                  ].map(([rateField, quantityField]) => (
-                    <React.Fragment key={rateField}>
-                      <td
-                        style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}
-                      >
-                        <FieldControl
-                          as="input"
-                          compact
-                          value={row[rateField]}
-                          onChange={(event) =>
-                            updateRow(
-                              setter,
-                              index,
-                              rateField,
-                              sanitizeDecimalInput(event.target.value),
-                            )
-                          }
-                          style={tableInputStyle(100)}
-                        />
-                      </td>
-                      <td
-                        style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}
-                      >
-                        <FieldControl
-                          as="input"
-                          compact
-                          value={row[quantityField]}
-                          onChange={(event) =>
-                            updateRow(
-                              setter,
-                              index,
-                              quantityField,
-                              sanitizeIntegerInput(event.target.value),
-                            )
-                          }
-                          style={tableInputStyle(90)}
-                        />
-                      </td>
-                    </React.Fragment>
+                  {["rate20", "rate40", "rate45"].map((rateField) => (
+                    <td
+                      key={rateField}
+                      style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}
+                    >
+                      <FieldControl
+                        as="input"
+                        compact
+                        value={row[rateField]}
+                        onChange={(event) =>
+                          updateRow(
+                            setter,
+                            index,
+                            rateField,
+                            sanitizeDecimalInput(event.target.value),
+                          )
+                        }
+                        style={tableInputStyle(100)}
+                      />
+                    </td>
                   ))}
                   <td
                     style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}
@@ -2466,15 +2439,6 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                         </option>
                       ))}
                     </FieldControl>
-                  </td>
-                  <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8, fontWeight: 700 }}>
-                    {formatNumber(
-                      calculateChargeRowTotal(
-                        row,
-                        cargoInformation,
-                        header.loadType,
-                      ),
-                    )}
                   </td>
                   <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
                     <FieldControl
@@ -2543,11 +2507,6 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
             </FieldShell>
           </div>
         ) : null}
-        <SummaryBox
-          label={summaryLabel}
-          localTotals={localTotals}
-          totalTotals={localTotals}
-        />
       </SectionCard>
     );
   }
@@ -2590,18 +2549,12 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                   "To (Address)",
                   "Currency",
                   "4 Wheels Rate",
-                  "4 Wheels Qty",
                   "6 Wheels Rate",
-                  "6 Wheels Qty",
                   "10 Wheels Rate",
-                  "10 Wheels Qty",
                   "Trailer 20' Rate",
-                  "Trailer 20' Qty",
                   "Trailer 40' Rate",
-                  "Trailer 40' Qty",
                   "Container Type",
                   "Unit",
-                  "Total",
                   "Remark",
                   "",
                 ].map((label) => (
@@ -2747,56 +2700,31 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                       ))}
                     </FieldControl>
                   </td>
-                  {TRANSPORT_RATE_FIELDS.flatMap(
-                    ({ rateField, quantityField, label }) => [
-                      <td
-                        key={`${rateField}-rate`}
-                        style={{
-                          border: `1px solid ${WICE_COLORS.border}`,
-                          padding: 8,
-                        }}
-                      >
-                        <FieldControl
-                          as="input"
-                          compact
-                          value={row[rateField]}
-                          onChange={(event) =>
-                            updateRow(
-                              setter,
-                              index,
-                              rateField,
-                              sanitizeDecimalInput(event.target.value),
-                            )
-                          }
-                          style={tableInputStyle(96)}
-                          title={`${label} rate`}
-                        />
-                      </td>,
-                      <td
-                        key={`${quantityField}-qty`}
-                        style={{
-                          border: `1px solid ${WICE_COLORS.border}`,
-                          padding: 8,
-                        }}
-                      >
-                        <FieldControl
-                          as="input"
-                          compact
-                          value={row[quantityField]}
-                          onChange={(event) =>
-                            updateRow(
-                              setter,
-                              index,
-                              quantityField,
-                              sanitizeIntegerInput(event.target.value),
-                            )
-                          }
-                          style={tableInputStyle(88)}
-                          title={`${label} quantity`}
-                        />
-                      </td>,
-                    ],
-                  )}
+                  {TRANSPORT_RATE_FIELDS.map(({ rateField, label }) => (
+                    <td
+                      key={`${rateField}-rate`}
+                      style={{
+                        border: `1px solid ${WICE_COLORS.border}`,
+                        padding: 8,
+                      }}
+                    >
+                      <FieldControl
+                        as="input"
+                        compact
+                        value={row[rateField]}
+                        onChange={(event) =>
+                          updateRow(
+                            setter,
+                            index,
+                            rateField,
+                            sanitizeDecimalInput(event.target.value),
+                          )
+                        }
+                        style={tableInputStyle(96)}
+                        title={`${label} rate`}
+                      />
+                    </td>
+                  ))}
                   <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
                     <FieldControl
                       as="select"
@@ -2842,9 +2770,6 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                       ))}
                     </FieldControl>
                   </td>
-                  <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8, fontWeight: 700 }}>
-                    {formatNumber(calculateTransportRowTotal(row, cargoInformation))}
-                  </td>
                   <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
                     <FieldControl
                       as="input"
@@ -2889,11 +2814,6 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
             />
           </FieldShell>
         </div>
-        <SummaryBox
-          label={summaryLabel}
-          localTotals={localTotals}
-          totalTotals={localTotals}
-        />
       </SectionCard>
     );
   }
@@ -3791,18 +3711,6 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
           })}
 
           <SectionCard
-            title="Origin Charge Summary"
-            titleFontSize={16}
-            headerPadding="12px 18px"
-          >
-            <SummaryBox
-              label="Grand Total at Origin"
-              localTotals={grandOriginTotals}
-              totalTotals={grandOriginTotals}
-            />
-          </SectionCard>
-
-          <SectionCard
             title="Freight Charge"
             headerBackground="#2A388F"
             hideBody
@@ -3847,7 +3755,6 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                       "Transit Time (T/T)",
                       "DEM",
                       "DET",
-                      "Total",
                       "Inquiry No.",
                       "",
                     ].map((label) => (
@@ -4181,21 +4088,6 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                           />
                         </td>
                       ))}
-                      <td
-                        style={{
-                          border: `1px solid ${WICE_COLORS.border}`,
-                          padding: 8,
-                          fontWeight: 700,
-                        }}
-                      >
-                        {formatNumber(
-                          calculateOceanRowTotal(
-                            row,
-                            cargoInformation,
-                            header.loadType,
-                          ),
-                        )}
-                      </td>
                       <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
                         <FieldControl
                           as="input"
@@ -4227,11 +4119,6 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                 Add Row
               </ActionButton>
             </div>
-            <SummaryBox
-              label="Total Ocean Freight Charge:"
-              localTotals={oceanFreightTotals}
-              totalTotals={oceanFreightTotals}
-            />
           </SectionCard>
 
           {renderChargeSection({
@@ -4245,18 +4132,6 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
             setRemark: setOceanSurchargeRemark,
             includeInquiry: true,
           })}
-
-          <SectionCard
-            title="Freight Charge Summary"
-            titleFontSize={16}
-            headerPadding="12px 18px"
-          >
-            <SummaryBox
-              label="Grand Total Freight Charge"
-              localTotals={grandFreightTotals}
-              totalTotals={grandFreightTotals}
-            />
-          </SectionCard>
 
           <SectionCard
             title="Destination Charge"
@@ -4292,25 +4167,6 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
             setNotes: setDestinationTransportNotes,
             summaryLabel: "Total Domestic Transport Charge (At Destination):",
           })}
-
-          <SectionCard
-            title="Destination Charge Summary"
-            titleFontSize={16}
-            headerPadding="12px 18px"
-          >
-            <SummaryBox
-              label="Grand Total at Destination"
-              localTotals={grandDestinationTotals}
-              totalTotals={grandDestinationTotals}
-            />
-            <div style={{ marginTop: 18 }}>
-              <SummaryBox
-                label="Grand Total"
-                localTotals={grandTotals}
-                totalTotals={grandTotals}
-              />
-            </div>
-          </SectionCard>
 
           <SectionCard hideHeader>
             <div
