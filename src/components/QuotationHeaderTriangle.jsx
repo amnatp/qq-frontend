@@ -1,4 +1,5 @@
 import React from "react";
+import { ATTENTION_TITLE_OPTIONS } from "../constants/attentionTitleOptions";
 
 export default function QuotationHeaderTriangle({ header = {}, setHeader, errors = {} }) {
   function getCurrentTimeString() {
@@ -105,11 +106,11 @@ export default function QuotationHeaderTriangle({ header = {}, setHeader, errors
       <div>
         <label className="block text-xs font-semibold">Title</label>
         <select name="attentionTitle" value={header.attentionTitle || ""} onChange={e => setHeader(h => ({ ...h, attentionTitle: e.target.value }))} className="border px-2 py-1 w-full">
-          <option value=""></option>
-          <option value="Mr.">Mr.</option>
-          <option value="Ms">Ms</option>
-          <option value="Mrs.">Mrs.</option>
-          <option value="K.">K.</option>
+          {ATTENTION_TITLE_OPTIONS.map((option) => (
+            <option key={option || "blank"} value={option}>
+              {option}
+            </option>
+          ))}
         </select>
       </div>
       <div>

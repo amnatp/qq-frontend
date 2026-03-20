@@ -1,4 +1,5 @@
 import React from "react";
+import { ATTENTION_TITLE_OPTIONS } from "../constants/attentionTitleOptions";
 
 export default function QuotationHeader({
   header,
@@ -128,11 +129,11 @@ export default function QuotationHeader({
           <div className="grid grid-cols-2 gap-x-4 gap-y-2">
             <label className="font-semibold">Title</label>
             <select name="attentionTitle" value={header.attentionTitle || ""} onChange={handleChange} className="w-full px-2 py-1 border border-blue-300 rounded">
-              <option value=""></option>
-              <option value="Mr.">Mr.</option>
-              <option value="Ms">Ms</option>
-              <option value="Mrs.">Mrs.</option>
-              <option value="K.">K.</option>
+              {ATTENTION_TITLE_OPTIONS.map((option) => (
+                <option key={option || "blank"} value={option}>
+                  {option}
+                </option>
+              ))}
             </select>
             <label className="font-semibold">Name</label>
             <input name="attentionName" value={header.attentionName || ""} onChange={handleChange} className="w-full px-2 py-1 border border-blue-300 rounded" />

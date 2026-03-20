@@ -74,6 +74,7 @@ import {
   buildFormDraftKey,
   useLocalFormDraft,
 } from "../hooks/useLocalFormDraft";
+import { ATTENTION_TITLE_OPTIONS } from "../constants/attentionTitleOptions";
 import { normalizeScheduleFrequencyValue } from "../utils/scheduleFrequency";
 import { preventSubmitOnEnter } from "../utils/formSubmitGuards";
 
@@ -3573,14 +3574,20 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                   error={errors.attentionTitle}
                 >
                   <FieldControl
-                    as="input"
+                    as="select"
                     value={header.attentionTitle}
                     onChange={(event) =>
                       setHeaderField("attentionTitle", event.target.value)
                     }
                     data-field="attentionTitle"
                     hasError={Boolean(errors.attentionTitle)}
-                  />
+                  >
+                    {ATTENTION_TITLE_OPTIONS.map((option) => (
+                      <option key={option || "blank"} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </FieldControl>
                 </FieldShell>
                 <FieldShell
                   label="Attention Name"

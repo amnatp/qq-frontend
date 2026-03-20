@@ -36,6 +36,7 @@ import {
   buildFormDraftKey,
   useLocalFormDraft,
 } from "../hooks/useLocalFormDraft";
+import { ATTENTION_TITLE_OPTIONS } from "../constants/attentionTitleOptions";
 
 const WICE_COLORS = {
   primary: "#005BAC",
@@ -58,7 +59,6 @@ const AIRPORT_DATALIST_ID = "air-import-airport-options";
 const AIRLINE_DATALIST_ID = "air-import-airline-options";
 const CHARGE_CODE_DATALIST_ID = "air-import-charge-code-options";
 const LOCATION_DATALIST_ID = "air-import-location-options";
-const ATTENTION_TITLE_OPTIONS = ["", "Mr.", "Ms.", "Mrs.", "K."];
 const STATUS_OPTIONS = ["Pending", "Postponed", "Cancelled", "Won", "Lost"];
 const INCOTERM_OPTIONS = [
   "DDP",
