@@ -36,7 +36,9 @@ import {
   buildFormDraftKey,
   useLocalFormDraft,
 } from "../hooks/useLocalFormDraft";
+import { useRateRunnerHeader } from "../hooks/useRateRunnerHeader";
 import { ATTENTION_TITLE_OPTIONS } from "../constants/attentionTitleOptions";
+import { INQUIRY_TYPE_OPTIONS } from "../utils/seaExportCalculations";
 
 const WICE_COLORS = {
   primary: "#005BAC",
@@ -59,7 +61,10 @@ const AIRPORT_DATALIST_ID = "air-export-airport-options";
 const AIRLINE_DATALIST_ID = "air-export-airline-options";
 const CHARGE_CODE_DATALIST_ID = "air-export-charge-code-options";
 const LOCATION_DATALIST_ID = "air-export-location-options";
+const RR_CUSTOMER_DATALIST_ID = "air-export-customer-options";
+const RR_CONTACT_DATALIST_ID = "air-export-contact-options";
 const STATUS_OPTIONS = ["Pending", "Postponed", "Cancelled", "Won", "Lost"];
+const SHIPMENT_TYPE_OPTIONS = ["Deefer", "Standard", "Express"];
 const INCOTERM_OPTIONS = [
   "DDP",
   "EXW",
@@ -251,7 +256,9 @@ function createEmptyHeader() {
     inquiryNo: "",
     customerName: "",
     consignedShipmentBy: "",
+    consignedShipmentById: "",
     actualCustomer: "",
+    actualCustomerId: "",
     verticalCustomer: "",
     verticalConsigned: "",
     verticalActual: "",
@@ -734,6 +741,15 @@ export default function AirExportQuotationPage() {
   const [error, setError] = useState("");
   const [errors, setErrors] = useState({});
   const [success, setSuccess] = useState("");
+  const {
+    rrCustomersLoading,
+    rrContactsLoading,
+    rrCustomers,
+    rrContacts,
+    handleConsignedCustomerChange,
+    handleActualCustomerChange,
+    handleAttentionNameChange,
+  } = useRateRunnerHeader({ header, setHeader });
 
   const formRef = useRef(null);
   const airportCacheRef = useRef(new Map());
@@ -2517,6 +2533,22 @@ export default function AirExportQuotationPage() {
         { id: "signature", label: "Signature" },
       ]}
     >
+      <datalist id={RR_CUSTOMER_DATALIST_ID}>
+        {rrCustomers.map((customer) => (
+          <option
+            key={String(customer?.cus_id ?? customer?.cus_name ?? "")}
+            value={customer?.cus_name || ""}
+          />
+        ))}
+      </datalist>
+      <datalist id={RR_CONTACT_DATALIST_ID}>
+        {rrContacts.map((contact) => (
+          <option
+            key={String(contact?.ct_uuid ?? contact?.ct_id ?? contact?.ct_name ?? "")}
+            value={contact?.ct_name || ""}
+          />
+        ))}
+      </datalist>
       <datalist id={AIRPORT_DATALIST_ID}>
           {airportOptions.map((airport) => {
             const code = normalizeAirportCode(airport?.iatacode || "");
@@ -2582,15 +2614,15 @@ export default function AirExportQuotationPage() {
                       {INCOTERM_OPTIONS.map((incoterm) => <option key={incoterm} value={incoterm}>{incoterm}</option>)}
                     </FieldControl>
                   </FieldShell>
-          <FieldShell label="Shipment Type" error={errors.shipmentType}><FieldControl value={header.shipmentType} onChange={(event) => updateHeader("shipmentType", event.target.value)} data-field="shipmentType" hasError={Boolean(errors.shipmentType)} /></FieldShell>
-                  <FieldShell label="Inquiry Type"><FieldControl value={header.inquiryType} onChange={(event) => updateHeader("inquiryType", event.target.value)} /></FieldShell>
+          <FieldShell label="Shipment Type" error={errors.shipmentType}><FieldControl as="select" value={header.shipmentType} onChange={(event) => updateHeader("shipmentType", event.target.value)} data-field="shipmentType" hasError={Boolean(errors.shipmentType)}><option value=""></option>{SHIPMENT_TYPE_OPTIONS.map((option) => <option key={option} value={option}>{option}</option>)}</FieldControl></FieldShell>
+                  <FieldShell label="Inquiry Type"><FieldControl as="select" value={header.inquiryType} onChange={(event) => updateHeader("inquiryType", event.target.value)}><option value=""></option>{INQUIRY_TYPE_OPTIONS.map((option) => <option key={option} value={option}>{option}</option>)}</FieldControl></FieldShell>
                   <FieldShell label="Inquiry No."><FieldControl value={header.inquiryNo} onChange={(event) => updateHeader("inquiryNo", event.target.value)} /></FieldShell>
                 </SubsectionCard>
 
                 <SubsectionCard title="Customer Setup">
-                  <FieldShell label="Customer"><FieldControl value={header.customerName} onChange={(event) => updateHeader("customerName", event.target.value)} /></FieldShell>
-          <FieldShell label="Consigned Shipment By" error={errors.consignedShipmentBy}><FieldControl value={header.consignedShipmentBy} onChange={(event) => updateHeader("consignedShipmentBy", event.target.value)} data-field="consignedShipmentBy" hasError={Boolean(errors.consignedShipmentBy)} /></FieldShell>
-          <FieldShell label="Actual Customer" error={errors.actualCustomer}><FieldControl value={header.actualCustomer} onChange={(event) => updateHeader("actualCustomer", event.target.value)} data-field="actualCustomer" hasError={Boolean(errors.actualCustomer)} /></FieldShell>
+                  <FieldShell label="Customer"><FieldControl list={RR_CUSTOMER_DATALIST_ID} value={header.customerName} onChange={(event) => updateHeader("customerName", event.target.value)} placeholder={rrCustomersLoading ? "Loading Rate Runner customers..." : "Select customer"} /></FieldShell>
+          <FieldShell label="Consigned Shipment By" error={errors.consignedShipmentBy}><FieldControl list={RR_CUSTOMER_DATALIST_ID} value={header.consignedShipmentBy} onChange={(event) => handleConsignedCustomerChange(event.target.value)} data-field="consignedShipmentBy" hasError={Boolean(errors.consignedShipmentBy)} placeholder={rrCustomersLoading ? "Loading Rate Runner customers..." : "Select customer"} /></FieldShell>
+          <FieldShell label="Actual Customer" error={errors.actualCustomer}><FieldControl list={RR_CUSTOMER_DATALIST_ID} value={header.actualCustomer} onChange={(event) => handleActualCustomerChange(event.target.value)} data-field="actualCustomer" hasError={Boolean(errors.actualCustomer)} placeholder={rrCustomersLoading ? "Loading Rate Runner customers..." : "Select customer"} /></FieldShell>
                   <FieldShell label="Vertical Customer"><FieldControl value={header.verticalCustomer} onChange={(event) => updateHeader("verticalCustomer", event.target.value)} /></FieldShell>
                   <FieldShell label="Vertical Consigned"><FieldControl value={header.verticalConsigned} onChange={(event) => updateHeader("verticalConsigned", event.target.value)} /></FieldShell>
                   <FieldShell label="Vertical Actual"><FieldControl value={header.verticalActual} onChange={(event) => updateHeader("verticalActual", event.target.value)} /></FieldShell>
@@ -2602,7 +2634,7 @@ export default function AirExportQuotationPage() {
                       {ATTENTION_TITLE_OPTIONS.map((option) => <option key={option || "blank"} value={option}>{option}</option>)}
                     </FieldControl>
                   </FieldShell>
-          <FieldShell label="Attention Name" error={errors.attentionName}><FieldControl value={header.attentionName} onChange={(event) => updateHeader("attentionName", event.target.value)} data-field="attentionName" hasError={Boolean(errors.attentionName)} /></FieldShell>
+          <FieldShell label="Attention Name" error={errors.attentionName}><FieldControl list={RR_CONTACT_DATALIST_ID} value={header.attentionName} onChange={(event) => handleAttentionNameChange(event.target.value)} data-field="attentionName" hasError={Boolean(errors.attentionName)} disabled={rrContactsLoading || !header.consignedShipmentById} placeholder={rrContactsLoading ? "Loading contacts..." : header.consignedShipmentById ? "Select contact" : "Select consigned customer first"} /></FieldShell>
                   <FieldShell label="Attention Surname"><FieldControl value={header.attentionSurname} onChange={(event) => updateHeader("attentionSurname", event.target.value)} /></FieldShell>
                   <FieldShell label="Attention Nickname"><FieldControl value={header.attentionNickname} onChange={(event) => updateHeader("attentionNickname", event.target.value)} /></FieldShell>
                   <FieldShell label="Phone Number"><FieldControl value={header.phoneNumber} onChange={(event) => updateHeader("phoneNumber", event.target.value)} /></FieldShell>
@@ -2638,9 +2670,9 @@ export default function AirExportQuotationPage() {
                   <TableWrap minWidth={560}>
                     <thead>
                       <tr>
-                        <th style={tableHeaderCellStyle}>Width</th>
-                        <th style={tableHeaderCellStyle}>Length</th>
-                        <th style={tableHeaderCellStyle}>Height</th>
+                        <th style={tableHeaderCellStyle}>Width (cm)</th>
+                        <th style={tableHeaderCellStyle}>Length (cm)</th>
+                        <th style={tableHeaderCellStyle}>Height (cm)</th>
                         <th style={tableHeaderCellStyle}>Actions</th>
                       </tr>
                     </thead>

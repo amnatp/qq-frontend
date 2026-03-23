@@ -33,7 +33,14 @@ export async function getProfile(token) {
   const res = await fetch(`${API_URL}/profile`, {
     headers: { 'Authorization': `Bearer ${token}` },
   });
-  return res.json();
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const error = new Error(json.message || json.error || 'Failed to fetch profile');
+    error.status = res.status;
+    error.code = json.code;
+    throw error;
+  }
+  return json;
 }
 
 export async function getNextQuotationNumber(token, type) {

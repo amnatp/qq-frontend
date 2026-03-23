@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { login } from "./api";
-import { setToken } from "./auth";
+import { consumeLogoutReason, setToken } from "./auth";
 import { Form, Input, Button } from "antd";
 import { LockOutlined } from "@ant-design/icons";
 import { toast, ToastContainer } from "react-toastify";
@@ -13,6 +13,21 @@ const Login = ({ onLoginSuccess }) => {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
+
+  useEffect(() => {
+    const logoutReason = consumeLogoutReason();
+    if (logoutReason === "expired") {
+      toast.info("Your session expired. Please log in again.", {
+        position: "top-right",
+        autoClose: 5000,
+        hideProgressBar: false,
+        closeOnClick: true,
+        pauseOnHover: true,
+        draggable: true,
+        theme: "light",
+      });
+    }
+  }, []);
 
   async function handleFinish(values) {
     setLoading(true);

@@ -1,8 +1,7 @@
 import SeaImportQuotationsMenuPage from "./pages/SeaImportQuotationsMenuPage";
 import React, { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
-import { getToken } from "./auth";
-import { clearToken } from "./auth";
+import { getToken, clearToken, setupAuthFetchInterceptor } from "./auth";
 import Login from "./Login";
 import Home from "./Home";
 import Profile from "./Profile";
@@ -77,6 +76,7 @@ function ProtectedRoute({ children }) {
         const profile = await getProfile(token);
         setUser(profile);
       } catch (err) {
+        clearToken();
         setUser(null);
       } finally {
         setLoading(false);
@@ -112,15 +112,16 @@ function MainLayout() {
       if (!token) {
         setUser(null);
         setLoading(false);
-        navigate("/login");
+        navigate("/login", { replace: true });
         return;
       }
       try {
         const profile = await getProfile(token);
         setUser(profile);
       } catch (err) {
+        clearToken();
         setUser(null);
-        navigate("/login");
+        navigate("/login", { replace: true });
       } finally {
         setLoading(false);
       }
@@ -355,6 +356,10 @@ function MainLayout() {
 
 // Main app component
 function App() {
+  useEffect(() => {
+    return setupAuthFetchInterceptor();
+  }, []);
+
   useEffect(() => {
     const handler = (event) => {
       const target = event.target;

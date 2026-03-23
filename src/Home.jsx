@@ -29,13 +29,22 @@ const COLORS = {
 };
 
 const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
-const API_CONFIG = {
-  airExport: `${API_URL}/api/air-export-quotations`,
-  airImport: `${API_URL}/api/air-import-quotations`,
-  airTriangle: `${API_URL}/api/air-triangle-quotations`,
-  seaTriangle: `${API_URL}/api/sea-triangle-quotations?type=TRIANGLE`,
-  seaExport: `${API_URL}/api/quotations?type=EXPORT`,
-  seaImport: `${API_URL}/api/sea-import-quotations?type=IMPORT`,
+const QUOTATIONS_API_URL = `${API_URL}/api/quotations`;
+const EMPTY_COUNTS = {
+  seaExport: 0,
+  seaImport: 0,
+  seaTriangle: 0,
+  airExport: 0,
+  airImport: 0,
+  airTriangle: 0,
+};
+const COUNT_KEY_BY_TYPE = {
+  SeaExport: "seaExport",
+  SeaImport: "seaImport",
+  SeaTriangle: "seaTriangle",
+  AirExport: "airExport",
+  AirImport: "airImport",
+  AirTriangle: "airTriangle",
 };
 
 // Helper function to get token
@@ -46,61 +55,8 @@ const API_CONFIG = {
 export default function Home({ name, userRole = "", userTeam = "" }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [counts, setCounts] = useState({
-    seaExport: 0,
-    seaImport: 0,
-    seaTriangle: 0,
-    airExport: 0,
-    airImport: 0,
-    airTriangle: 0,
-  });
+  const [counts, setCounts] = useState(EMPTY_COUNTS);
   const navigate = useNavigate();
-
-  const fetchCount = async (endpoint, key) => {
-    try {
-      const token = getToken();
-      const res = await fetch(endpoint, {
-        method: "GET", // Changed from POST to GET
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-
-      if (!res.ok) {
-        throw new Error(`Failed to fetch ${key}: ${res.status} ${res.statusText}`);
-      }
-
-      const data = await res.json();
-
-      // Count the number of items based on API response structure
-      let count = 0;
-
-      if (Array.isArray(data)) {
-        count = data.length;
-      } else if (data.data && Array.isArray(data.data)) {
-        count = data.data.length;
-      } else if (data.quotations && Array.isArray(data.quotations)) {
-        count = data.quotations.length;
-      } else if (data.results && Array.isArray(data.results)) {
-        count = data.results.length;
-      } else if (typeof data === "object" && data !== null) {
-        // If it's an object, try to find the first array value
-        const values = Object.values(data);
-        for (const value of values) {
-          if (Array.isArray(value)) {
-            count = value.length;
-            break;
-          }
-        }
-      }
-
-      return { key, count, success: true };
-    } catch (err) {
-      console.error(`Error fetching ${key}:`, err);
-      return { key, count: 0, success: false, error: err.message };
-    }
-  };
 
   useEffect(() => {
     const fetchAllData = async () => {
@@ -108,35 +64,31 @@ export default function Home({ name, userRole = "", userTeam = "" }) {
       setError(null);
 
       try {
-        // Create promises for all API calls
-        const fetchPromises = Object.entries(API_CONFIG).map(([key, endpoint]) =>
-          fetchCount(endpoint, key)
-        );
+        const token = getToken();
+        const res = await fetch(QUOTATIONS_API_URL, {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        });
 
-        // Wait for all API calls to complete
-        const results = await Promise.all(fetchPromises);
+        if (!res.ok) {
+          throw new Error(`Failed to fetch dashboard data: ${res.status} ${res.statusText}`);
+        }
 
-        // Update counts state
-        const newCounts = { ...counts };
-        const errors = [];
+        const data = await res.json();
+        const visibleQuotations = Array.isArray(data) ? data : [];
+        const nextCounts = { ...EMPTY_COUNTS };
 
-        results.forEach((result) => {
-          if (result.success) {
-            newCounts[result.key] = result.count;
-          } else {
-            newCounts[result.key] = 0;
-            errors.push(`${result.key}: ${result.error}`);
+        visibleQuotations.forEach((quotation) => {
+          const countKey = COUNT_KEY_BY_TYPE[quotation?.type];
+          if (countKey) {
+            nextCounts[countKey] += 1;
           }
         });
 
-        setCounts(newCounts);
-
-        // Show warning if some API calls failed
-        if (errors.length > 0 && errors.length < Object.keys(API_CONFIG).length) {
-          console.warn("Some API calls failed:", errors);
-        } else if (errors.length === Object.keys(API_CONFIG).length) {
-          setError("Failed to load dashboard data. Please check your connection and try again.");
-        }
+        setCounts(nextCounts);
       } catch (err) {
         setError("Failed to load dashboard data. Please try again.");
         console.error("Dashboard fetch error:", err);
