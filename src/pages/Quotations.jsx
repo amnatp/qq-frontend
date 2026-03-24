@@ -56,6 +56,13 @@ export default function Quotations() {
     ],
     []
   );
+  const visibleOwnerOptions = useMemo(
+    () =>
+      salesOptions.filter(
+        (user) => String(user?.userRole || "").toLowerCase() !== "superadmin",
+      ),
+    [salesOptions],
+  );
 
   useEffect(() => {
     async function fetchQuotations() {
@@ -107,11 +114,10 @@ export default function Quotations() {
             setSalesOptions([]);
             return;
           }
-          const users = await listUsers(token, { role: "Sales", team: managerTeam });
+          const users = await listUsers(token, { team: managerTeam });
           setSalesOptions(users);
         } else if (isGlobal) {
           const users = await listUsers(token, {
-            role: "Sales",
             team: filters.userTeam || undefined,
           });
           setSalesOptions(users);
@@ -229,8 +235,8 @@ export default function Quotations() {
                 onChange={(e) => setFilters((f) => ({ ...f, owner: e.target.value }))}
                 className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
               >
-                <option value="">All Sales</option>
-                {salesOptions.map((u) => (
+                <option value="">All Users</option>
+                {visibleOwnerOptions.map((u) => (
                   <option key={u._id} value={u._id}>
                     {u.name || u.email}
                   </option>

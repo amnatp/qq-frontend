@@ -371,7 +371,14 @@ export default function SeaExportQuotationView({
         normalizeScheduleFrequencyValue(row.cls, { includeTime: true }) || "-",
     },
     { key: "transitTime", label: "Transit Time" },
-    { key: "freetime", label: "Freetime", render: (row) => `${row.freetimeDEM || "-"} / ${row.freetimeDET || "-"}` },
+    {
+      key: "freetime",
+      label: "Free Time",
+      render: (row) =>
+        [row.freetimeDEM, row.freetimeDET, row.freetimeDay]
+          .map((value) => value || "-")
+          .join(" / "),
+    },
     { key: "inquiryNo", label: "Inquiry No." },
   ];
 

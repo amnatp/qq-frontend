@@ -350,6 +350,7 @@ function normalizeOceanRow(row = {}, currency = "USD") {
     volumeCBM: row.volumeCBM ?? "",
     etd: normalizeScheduleFrequencyValue(row.etd),
     cls: normalizeScheduleFrequencyValue(row.cls, { includeTime: true }),
+    freetimeDay: row.freetimeDay ?? "",
     inquiryNo: row.inquiryNo ?? "",
     total: "",
   };
@@ -369,6 +370,11 @@ function toOptionalNumber(value) {
   return value === "" || value === null || value === undefined
     ? undefined
     : toNumber(value);
+}
+
+function toOptionalText(value) {
+  const text = String(value ?? "").trim();
+  return text === "" ? undefined : text;
 }
 
 function createPayloadChargeRows(rows, cargoInformation, loadType) {
@@ -468,8 +474,9 @@ function createPayloadOceanRows(rows, cargoInformation, loadType) {
     etd: row.etd || "",
     cls: row.cls || "",
     transitTime: row.transitTime,
-    freetimeDEM: toOptionalNumber(row.freetimeDEM),
-    freetimeDET: toOptionalNumber(row.freetimeDET),
+    freetimeDEM: toOptionalText(row.freetimeDEM),
+    freetimeDET: toOptionalText(row.freetimeDET),
+    freetimeDay: toOptionalNumber(row.freetimeDay),
     inquiryNo: row.inquiryNo,
     total: calculateOceanRowTotal(row, cargoInformation, loadType),
     originPortCode: row.portOfLoadingCode,
@@ -3668,7 +3675,7 @@ export default function SeaExportQuotationBuilder() {
                 style={{
                   width: "100%",
                   borderCollapse: "collapse",
-                  minWidth: 2450,
+                  minWidth: 2540,
                 }}
               >
                 <thead>
@@ -3695,11 +3702,53 @@ export default function SeaExportQuotationBuilder() {
                       "ETD",
                       "CLS",
                       "Transit Time (T/T)",
-                      "DEM",
-                      "DET",
-                      "Inquiry No.",
-                      "",
                     ].map((label) => (
+                      <th
+                        key={label}
+                        rowSpan={2}
+                        style={{
+                          border: `1px solid ${WICE_COLORS.border}`,
+                          padding: "10px 8px",
+                          textAlign: "left",
+                          verticalAlign: "middle",
+                          color: WICE_COLORS.primary,
+                          fontSize: 12,
+                        }}
+                      >
+                        {label}
+                      </th>
+                    ))}
+                    <th
+                      colSpan={3}
+                      style={{
+                        border: `1px solid ${WICE_COLORS.border}`,
+                        padding: "10px 8px",
+                        textAlign: "center",
+                        color: WICE_COLORS.primary,
+                        fontSize: 12,
+                      }}
+                    >
+                      Free Time
+                    </th>
+                    {["Inquiry No.", ""].map((label) => (
+                      <th
+                        key={`tail-${label || "actions"}`}
+                        rowSpan={2}
+                        style={{
+                          border: `1px solid ${WICE_COLORS.border}`,
+                          padding: "10px 8px",
+                          textAlign: "left",
+                          verticalAlign: "middle",
+                          color: WICE_COLORS.primary,
+                          fontSize: 12,
+                        }}
+                      >
+                        {label}
+                      </th>
+                    ))}
+                  </tr>
+                  <tr style={{ background: WICE_COLORS.surfaceAlt }}>
+                    {["DEM", "DET", "Day"].map((label) => (
                       <th
                         key={label}
                         style={{
@@ -4009,7 +4058,7 @@ export default function SeaExportQuotationBuilder() {
                           style={tableInputStyle(130)}
                         />
                       </td>
-                      {["freetimeDEM", "freetimeDET"].map((field) => (
+                      {["freetimeDEM", "freetimeDET", "freetimeDay"].map((field) => (
                         <td
                           key={field}
                           style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}
@@ -4023,7 +4072,9 @@ export default function SeaExportQuotationBuilder() {
                                 setOceanFreightRows,
                                 index,
                                 field,
-                                sanitizeIntegerInput(event.target.value),
+                                field === "freetimeDay"
+                                  ? sanitizeIntegerInput(event.target.value)
+                                  : event.target.value,
                               )
                             }
                             style={tableInputStyle(90)}

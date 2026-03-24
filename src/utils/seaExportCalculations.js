@@ -322,6 +322,7 @@ export function createEmptyOceanRow(currency = "USD") {
     transitTime: "",
     freetimeDEM: "",
     freetimeDET: "",
+    freetimeDay: "",
     inquiryNo: "",
   };
 }
