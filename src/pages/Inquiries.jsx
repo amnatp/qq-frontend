@@ -4,7 +4,7 @@ import { getToken } from "../auth";
 
 const INQUIRY_API_URL =
   import.meta.env.VITE_RATERUNNER_INQUIRY_URL ||
-  "https://raterunner.wicesupplychain.com/api/inquiry";
+  "https://raterunner-api.wicelogistics.com/inquiry";
 const INQUIRY_STATUS = "waiting quotation";
 const INQUIRY_DISABLED = "0";
 const PAGE_SIZE = 6;
