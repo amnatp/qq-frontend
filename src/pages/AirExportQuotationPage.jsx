@@ -209,14 +209,6 @@ function buildAttentionDisplayName(header) {
   return main || nicknamePart;
 }
 
-function getFirstInquiryNo(...rowGroups) {
-  for (const group of rowGroups) {
-    const match = (group || []).find((row) => String(row?.inquiryNo || "").trim());
-    if (match) return String(match.inquiryNo || "").trim();
-  }
-  return "";
-}
-
 function normalizeChargeCodeQuery(value) {
   return String(value || "").trim().toUpperCase();
 }
@@ -296,7 +288,7 @@ function createEmptyLocalChargeRow() {
     itemChargeName: "",
     currency: "THB",
     minimum: "",
-    overMinimum: "0.00",
+    overMinimum: "",
     unit: "",
     quantity: "",
     total: "",
@@ -387,8 +379,8 @@ function normalizeLocalChargeRow(row = {}) {
     itemChargeName: row.itemChargeName ?? row.name ?? "",
     remark: row.remark ?? row.remarks ?? "",
     overMinimum:
-      row.overMinimum === undefined || row.overMinimum === null || row.overMinimum === ""
-        ? "0.00"
+      row.overMinimum === undefined || row.overMinimum === null
+        ? ""
         : String(row.overMinimum),
   };
 }
@@ -648,26 +640,6 @@ function UnitSelect({ value, onChange, ...props }) {
   );
 }
 
-function OverMinimumSlider({ value, onChange }) {
-  const numericValue = Number(value || 0);
-  return (
-    <div style={{ minWidth: 56, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
-      <input
-        type="range"
-        min="0"
-        max="1"
-        step="0.01"
-        value={Number.isFinite(numericValue) ? numericValue : 0}
-        onChange={onChange}
-        style={{ width: 108, height: 24, writingMode: "vertical-lr", direction: "rtl", accentColor: WICE_COLORS.primary }}
-      />
-      <div style={{ fontSize: 12, fontWeight: 700, color: WICE_COLORS.primaryDark }}>
-        {formatNumber(Number.isFinite(numericValue) ? numericValue : 0)}
-      </div>
-    </div>
-  );
-}
-
 function ReadonlyTotalCell({ value }) {
   return (
     <FieldControl value={value === "" ? "" : formatNumber(value)} readOnly compact style={{ textAlign: "right", minWidth: 90 }} />
@@ -683,14 +655,6 @@ function ReadonlyDerivedField({ style, ...props }) {
       style={{ background: "rgb(238, 245, 251)", ...style }}
     />
   );
-}
-
-function syncRowsWithInquiryNo(rows, inquiryNo) {
-  const nextInquiryNo = String(inquiryNo || "");
-  return (rows || []).map((row) => {
-    if (String(row?.inquiryNo || "") === nextInquiryNo) return row;
-    return { ...row, inquiryNo: nextInquiryNo };
-  });
 }
 
 export default function AirExportQuotationPage() {
@@ -1072,14 +1036,7 @@ export default function AirExportQuotationPage() {
           quotationStatus: nextHeader.quotationStatus || prev.quotationStatus,
           rejectionReason: nextHeader.rejectionReason || "",
           inquiryType: nextHeader.inquiryType || "",
-          inquiryNo:
-            nextHeader.inquiryNo ||
-            getFirstInquiryNo(
-              data.freightCharge?.airFreightCharge?.rows,
-              data.airFreight?.rows,
-              data.freightCharge?.airFreightSurcharge?.rows,
-              data.othersCharge?.rows,
-            ),
+          inquiryNo: nextHeader.inquiryNo || "",
         }));
 
         const cargo = data.cargoInformation || {};
@@ -1199,11 +1156,6 @@ export default function AirExportQuotationPage() {
       cancelled = true;
     };
   }, [id, isEdit]);
-
-  useEffect(() => {
-    setAirFreightRows((rows) => syncRowsWithInquiryNo(rows, header.inquiryNo));
-    setAirFreightSurchargeRows((rows) => syncRowsWithInquiryNo(rows, header.inquiryNo));
-  }, [header.inquiryNo]);
 
   useEffect(() => {
     let cancelled = false;
@@ -2078,7 +2030,7 @@ export default function AirExportQuotationPage() {
                   <FieldControl compact value={row.minimum} onChange={(event) => updateRowField(setter, index, "minimum", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
                 </td>
                 <td style={tableCellStyle}>
-                  <OverMinimumSlider value={row.overMinimum} onChange={(event) => updateRowField(setter, index, "overMinimum", event.target.value)} />
+                  <FieldControl compact value={row.overMinimum} onChange={(event) => updateRowField(setter, index, "overMinimum", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
                 </td>
                 <td style={tableCellStyle}>
                   <UnitSelect
@@ -2282,7 +2234,7 @@ export default function AirExportQuotationPage() {
         onAddRow={() =>
           setAirFreightSurchargeRows((prev) => [
             ...prev,
-            { ...createEmptySurchargeRow(), inquiryNo: header.inquiryNo || "" },
+            createEmptySurchargeRow(),
           ])
         }
         footer={
@@ -2333,7 +2285,7 @@ export default function AirExportQuotationPage() {
                   <FieldControl compact value={row.remark} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "remark", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
-                  <ReadonlyDerivedField data-field={inquiryErrorKey} hasError={Boolean(errors[inquiryErrorKey])} value={row.inquiryNo} />
+                  <FieldControl compact data-field={inquiryErrorKey} hasError={Boolean(errors[inquiryErrorKey])} value={row.inquiryNo} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "inquiryNo", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
                   <ActionButton variant="danger" disabled={airFreightSurchargeRows.length === 1} onClick={() => removeRow(setAirFreightSurchargeRows, index)}>
@@ -2356,7 +2308,7 @@ export default function AirExportQuotationPage() {
         onAddRow={() =>
           setAirFreightRows((prev) => [
             ...prev,
-            { ...createEmptyAirFreightRow(), inquiryNo: header.inquiryNo || "" },
+            createEmptyAirFreightRow(),
           ])
         }
         footer={
@@ -2475,7 +2427,7 @@ export default function AirExportQuotationPage() {
                   />
                 </td>
                 <td style={tableCellStyle}>
-                  <ReadonlyDerivedField data-field={inquiryErrorKey} hasError={Boolean(errors[inquiryErrorKey])} value={row.inquiryNo} />
+                  <FieldControl compact data-field={inquiryErrorKey} hasError={Boolean(errors[inquiryErrorKey])} value={row.inquiryNo} onChange={(event) => updateRowField(setAirFreightRows, index, "inquiryNo", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
                   <FieldControl compact value={row.remark} onChange={(event) => updateRowField(setAirFreightRows, index, "remark", event.target.value)} />

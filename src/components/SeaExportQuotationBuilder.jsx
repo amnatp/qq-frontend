@@ -187,16 +187,6 @@ function buildAttentionDisplayName(header) {
   return main || nicknamePart;
 }
 
-function getFirstInquiryNo(...rowGroups) {
-  for (const rows of rowGroups) {
-    const match = (rows || []).find((row) =>
-      String(row?.inquiryNo || "").trim(),
-    );
-    if (match) return String(match.inquiryNo || "").trim();
-  }
-  return "";
-}
-
 function normalizeCustomerName(value) {
   return String(value || "").trim().toLowerCase();
 }
@@ -540,17 +530,6 @@ function tableReadonlyInputStyle(width = 120) {
     ...tableInputStyle(width),
     background: WICE_COLORS.surfaceAlt,
   };
-}
-
-function syncRowsWithInquiryNo(rows, inquiryNo) {
-  const nextInquiryNo = String(inquiryNo || "");
-  let changed = false;
-  const nextRows = rows.map((row) => {
-    if (String(row?.inquiryNo || "") === nextInquiryNo) return row;
-    changed = true;
-    return { ...row, inquiryNo: nextInquiryNo };
-  });
-  return changed ? nextRows : rows;
 }
 
 function ActionButton(props) {
@@ -1186,13 +1165,9 @@ export default function SeaExportQuotationBuilder() {
   }
 
   function addOceanRow() {
-    const inquiryNo = header.inquiryNo || "";
     setOceanFreightRows((rows) => [
       ...rows,
-      {
-        ...createEmptyOceanRow("USD"),
-        inquiryNo,
-      },
+      createEmptyOceanRow("USD"),
     ]);
   }
 
@@ -1655,14 +1630,7 @@ export default function SeaExportQuotationBuilder() {
           subQuotationNo: data.header?.subQuotationNo || "",
           shipmentType: nextLoadType,
           shipmentType2: nextShipmentType2,
-          inquiryNo:
-            data.header?.inquiryNo ||
-            getFirstInquiryNo(
-              data.freightCharge?.oceanFreightCharge?.rows,
-              data.oceanFreight?.rows,
-              data.freightCharge?.oceanFreightSurcharge?.rows,
-              data.othersCharge?.rows,
-            ),
+          inquiryNo: data.header?.inquiryNo || "",
           loadType: nextLoadType,
         };
         setHeader(nextHeader);
@@ -1840,11 +1808,6 @@ export default function SeaExportQuotationBuilder() {
       }));
     }
   }, [isEdit, location.state]);
-
-  useEffect(() => {
-    setOceanFreightRows((rows) => syncRowsWithInquiryNo(rows, header.inquiryNo));
-    setOceanSurchargeRows((rows) => syncRowsWithInquiryNo(rows, header.inquiryNo));
-  }, [header.inquiryNo]);
 
   useEffect(() => {
     if (!dimensionOptions.length) {
@@ -2456,8 +2419,10 @@ export default function SeaExportQuotationBuilder() {
                         as="input"
                         compact
                         value={row.inquiryNo}
-                        readOnly
-                        style={tableReadonlyInputStyle(140)}
+                        onChange={(event) =>
+                          updateRow(setter, index, "inquiryNo", event.target.value)
+                        }
+                        style={tableInputStyle(140)}
                       />
                     </td>
                   ) : null}
@@ -2479,11 +2444,7 @@ export default function SeaExportQuotationBuilder() {
         <div style={{ display: "flex", gap: 12, marginTop: 16, flexWrap: "wrap" }}>
           <ActionButton
             variant="ghost"
-            onClick={() =>
-              addChargeRow(setter, currency, {
-                inquiryNo: includeInquiry ? header.inquiryNo || "" : "",
-              })
-            }
+            onClick={() => addChargeRow(setter, currency)}
           >
             Add Row
           </ActionButton>
@@ -4088,8 +4049,15 @@ export default function SeaExportQuotationBuilder() {
                           data-field={inquiryErrorKey}
                           hasError={Boolean(errors[inquiryErrorKey])}
                           value={row.inquiryNo}
-                          readOnly
-                          style={tableReadonlyInputStyle(130)}
+                          onChange={(event) =>
+                            updateRow(
+                              setOceanFreightRows,
+                              index,
+                              "inquiryNo",
+                              event.target.value,
+                            )
+                          }
+                          style={tableInputStyle(130)}
                         />
                       </td>
                       <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>

@@ -48,6 +48,7 @@ export default function Register({ onRegistered }) {
     'OTHER',
     'SUPER ADMIN',
   ];
+  const departmentOptions = ['Procurement', 'Sales-Co'];
 
   async function handleFinish(values) {
     setLoading(true);
@@ -202,6 +203,16 @@ export default function Register({ onRegistered }) {
             <Select placeholder="Select User Team" size="large" style={{ borderRadius: 12 }}>
               {userTeamOptions.map(t => (
                 <Select.Option key={t} value={t}>{t}</Select.Option>
+              ))}
+            </Select>
+          </Form.Item>
+          <Form.Item
+            label={<span style={{ color: colors.body, fontWeight: 600 }}>Department</span>}
+            name="department"
+          >
+            <Select allowClear placeholder="Select Department (optional)" size="large" style={{ borderRadius: 12 }}>
+              {departmentOptions.map((department) => (
+                <Select.Option key={department} value={department}>{department}</Select.Option>
               ))}
             </Select>
           </Form.Item>

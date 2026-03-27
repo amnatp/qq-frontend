@@ -9,6 +9,7 @@ export default function Quotations() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [profile, setProfile] = useState(null);
+  const [searchTerm, setSearchTerm] = useState("");
   const [filters, setFilters] = useState({
     status: "ALL",
     fromDate: "",
@@ -63,6 +64,13 @@ export default function Quotations() {
       ),
     [salesOptions],
   );
+  const filteredQuotations = useMemo(() => {
+    const query = String(searchTerm || "").trim().toLowerCase();
+    if (!query) return quotations;
+    return quotations.filter((quotation) =>
+      String(quotation?.quotationNo || "").toLowerCase().includes(query),
+    );
+  }, [quotations, searchTerm]);
 
   useEffect(() => {
     async function fetchQuotations() {
@@ -132,6 +140,7 @@ export default function Quotations() {
   }, [profile, isTeamManager, isGlobal, filters.userTeam, managerTeam]);
 
   const clearFilters = () => {
+    setSearchTerm("");
     setFilters({
       status: "ALL",
       fromDate: "",
@@ -141,6 +150,16 @@ export default function Quotations() {
       userTeam: "",
       mode: "ALL",
     });
+  };
+
+  const handleWinStatusUpdated = (quotationId, type, winStatus) => {
+    setQuotations((prev) =>
+      prev.map((quotation) =>
+        String(quotation.id || quotation._id) === String(quotationId) && quotation.type === type
+          ? { ...quotation, winStatus }
+          : quotation,
+      ),
+    );
   };
 
   const isEffectiveRange = filters.dateField === "effectiveValid";
@@ -168,12 +187,22 @@ export default function Quotations() {
       <div className="mb-6 flex items-end justify-between flex-wrap gap-3">
         <div>
           <h2 className="text-2xl font-bold text-slate-900">All Quotations</h2>
-          <p className="text-sm text-slate-500">Showing {quotations.length} quotations</p>
+          <p className="text-sm text-slate-500">Showing {filteredQuotations.length} quotations</p>
         </div>
       </div>
 
       <div className="mb-6 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div>
+            <label className="text-xs uppercase text-slate-500">Search Quotation No.</label>
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="e.g. SE-250001"
+              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+            />
+          </div>
           <div>
             <label className="text-xs uppercase text-slate-500">Mode</label>
             <select
@@ -272,16 +301,23 @@ export default function Quotations() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-        {quotations.map((q) => (
-          <QuotationCard
-            key={`${q.type}-${q.id || q._id}`}
-            quotation={q}
-            userRole={profile?.userRole}
-            userId={profile?._id}
-          />
-        ))}
-      </div>
+      {filteredQuotations.length ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+          {filteredQuotations.map((q) => (
+            <QuotationCard
+              key={`${q.type}-${q.id || q._id}`}
+              quotation={q}
+              userRole={profile?.userRole}
+              userId={profile?._id}
+              onWinStatusUpdated={handleWinStatusUpdated}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-10 text-center text-slate-500">
+          No quotations match that quotation number.
+        </div>
+      )}
     </div>
   );
 }

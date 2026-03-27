@@ -87,6 +87,45 @@ export async function listUsers(token, { role, team } = {}) {
   return res.json();
 }
 
+export async function updateQuotationWinStatus(token, type, id, winStatus) {
+  const res = await fetch(`${API_URL}/api/quotations/${type}/${id}/win-status`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ winStatus }),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(json.message || json.error || "Failed to update win status");
+  }
+  return json;
+}
+
+export async function getWinningReportQuotations(token) {
+  const res = await fetch(`${API_URL}/api/reports/quotations`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(json.message || json.error || "Failed to fetch reports");
+  }
+  return json;
+}
+
+export async function completeReportQuotationTask(token, type, id) {
+  const res = await fetch(`${API_URL}/api/reports/quotations/${type}/${id}/complete`, {
+    method: "PATCH",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(json.message || json.error || "Failed to complete report task");
+  }
+  return json;
+}
+
 export async function updatePassword(token, password) {
   const res = await fetch(`${API_URL}/profile/password`, {
     method: 'PUT',

@@ -491,15 +491,21 @@ export default function Profile({ onLogout }) {
                         value={profile?.userLevel || "N/A"}
                         color="primary"
                       />
-                      <InfoCard
-                        icon={<TeamOutlined />}
-                        title="Team"
-                        value={profile?.userTeam || "Not provided"}
-                        color="accent"
-                      />
-                      <InfoCard
-                        icon={<CheckCircleOutlined />}
-                        title="Status"
+                        <InfoCard
+                          icon={<TeamOutlined />}
+                          title="Team"
+                          value={profile?.userTeam || "Not provided"}
+                          color="accent"
+                        />
+                        <InfoCard
+                          icon={<TeamOutlined />}
+                          title="Department"
+                          value={profile?.department || "Not provided"}
+                          color="primary"
+                        />
+                        <InfoCard
+                          icon={<CheckCircleOutlined />}
+                          title="Status"
                         value={profile?.status || "Not specified"}
                         color="secondary"
                       />

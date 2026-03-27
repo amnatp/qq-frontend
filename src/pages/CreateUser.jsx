@@ -37,6 +37,7 @@ const userTeamOptions = [
   "OTHER",
   "SUPER ADMIN",
 ];
+const departmentOptions = ["Procurement", "Sales-Co"];
 
 export default function CreateUser({ currentUser }) {
   const [form] = Form.useForm();
@@ -145,6 +146,15 @@ export default function CreateUser({ currentUser }) {
               {userTeamOptions.map((team) => (
                 <Select.Option key={team} value={team}>
                   {team}
+                </Select.Option>
+              ))}
+            </Select>
+          </Form.Item>
+          <Form.Item label="Department" name="department">
+            <Select allowClear placeholder="Select Department (optional)">
+              {departmentOptions.map((department) => (
+                <Select.Option key={department} value={department}>
+                  {department}
                 </Select.Option>
               ))}
             </Select>

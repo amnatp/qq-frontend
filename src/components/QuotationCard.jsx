@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
 import { Modal } from "antd";
 import { useNavigate } from "react-router-dom";
 import { getToken } from "../auth";
+import { updateQuotationWinStatus } from "../api";
 import { downloadWithAuth } from "../utils/download";
 import { buildPreviewWindowUrl } from "../utils/previewRoute";
 
@@ -75,7 +76,25 @@ function formatDate(date) {
   return Number.isNaN(d.getTime()) ? String(date) : d.toLocaleDateString();
 }
 
-export default function QuotationCard({ quotation, userRole, userId }) {
+function normalizeWinStatus(winStatus) {
+  const normalized = String(winStatus || "").trim().toLowerCase();
+  if (normalized === "win") return "Win";
+  if (normalized === "loss") return "Loss";
+  return "";
+}
+
+function getWinStatusClass(winStatus) {
+  if (winStatus === "Win") return "font-bold text-emerald-600";
+  if (winStatus === "Loss") return "font-bold text-rose-600";
+  return "font-medium text-slate-500";
+}
+
+export default function QuotationCard({
+  quotation,
+  userRole,
+  userId,
+  onWinStatusUpdated,
+}) {
   const {
     id,
     _id,
@@ -83,6 +102,7 @@ export default function QuotationCard({ quotation, userRole, userId }) {
     quotationNo,
     subQuotationNo,
     status,
+    winStatus,
     rejectionReason,
     customerName,
     shipmentType,
@@ -93,14 +113,21 @@ export default function QuotationCard({ quotation, userRole, userId }) {
 
   const resolvedId = id || _id;
   const navigate = useNavigate();
+  const [isUpdatingWinStatus, setIsUpdatingWinStatus] = useState(false);
+  const [pendingWinStatus, setPendingWinStatus] = useState("");
 
   const normalizedType = normalizeType(type);
   const meta = TYPE_META[normalizedType];
+  const normalizedWinStatus = normalizeWinStatus(winStatus);
+  const isCreator = owner && userId && String(owner) === String(userId);
+  const hasFinalWinStatus =
+    normalizedWinStatus === "Win" || normalizedWinStatus === "Loss";
   const canEdit =
     ["Sales", "Marketing"].includes(userRole) &&
-    owner &&
-    userId &&
-    String(owner) === String(userId);
+    isCreator &&
+    !hasFinalWinStatus;
+  const canManageWinStatus = isCreator && status === "Approved";
+  const canDownload = status === "Approved";
   const statusClass =
     status === "Pending"
       ? "font-bold text-red-600"
@@ -129,6 +156,12 @@ export default function QuotationCard({ quotation, userRole, userId }) {
           <div className={statusClass}>{status || "-"}</div>
         </div>
         <div>
+          <div className="text-xs uppercase text-slate-400">Win Status</div>
+          <div className={getWinStatusClass(normalizedWinStatus)}>
+            {normalizedWinStatus || "Not set"}
+          </div>
+        </div>
+        <div>
           <div className="text-xs uppercase text-slate-400">Shipment</div>
           <div className="font-semibold text-slate-900">{shipmentType || "-"}</div>
         </div>
@@ -152,6 +185,66 @@ export default function QuotationCard({ quotation, userRole, userId }) {
         </div>
       )}
 
+      {canManageWinStatus && (
+        <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3">
+          <div className="text-xs uppercase text-slate-500">Update Win Status</div>
+          <div className="mt-2 flex gap-2">
+            {["Win", "Loss"].map((option) => {
+              const isActive = normalizedWinStatus === option;
+              const activeClass =
+                option === "Win"
+                  ? "border-emerald-600 bg-emerald-600 text-white"
+                  : "border-rose-600 bg-rose-600 text-white";
+              const idleClass =
+                option === "Win"
+                  ? "border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50"
+                  : "border-rose-200 bg-white text-rose-700 hover:bg-rose-50";
+
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  disabled={isUpdatingWinStatus || isActive}
+                  onClick={async () => {
+                    const token = getToken();
+                    if (!token) {
+                      alert("Please log in again.");
+                      return;
+                    }
+                    try {
+                      setIsUpdatingWinStatus(true);
+                      setPendingWinStatus(option);
+                      const response = await updateQuotationWinStatus(
+                        token,
+                        meta.downloadType,
+                        resolvedId,
+                        option,
+                      );
+                      const nextWinStatus = response?.quotation?.winStatus || option;
+                      onWinStatusUpdated?.(
+                        response?.quotation?.id || resolvedId,
+                        response?.quotation?.type || normalizedType,
+                        nextWinStatus,
+                      );
+                    } catch (err) {
+                      alert(err.message || "Failed to update win status");
+                    } finally {
+                      setIsUpdatingWinStatus(false);
+                      setPendingWinStatus("");
+                    }
+                  }}
+                  className={`flex-1 rounded-lg border px-3 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                    isActive ? activeClass : idleClass
+                  }`}
+                >
+                  {isUpdatingWinStatus && pendingWinStatus === option ? "Updating..." : option}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <div className="flex gap-2 pt-2">
         <button
           onClick={() =>
@@ -161,13 +254,14 @@ export default function QuotationCard({ quotation, userRole, userId }) {
         >
           View
         </button>
-        <button
-          onClick={async () => {
-            const token = getToken();
-            const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
-            try {
-              const baseUrl = `${API_URL}/api/quotations/${meta.downloadType}/${resolvedId}/download`;
-              const baseName = `${meta.filePrefix}_${quotationNo || resolvedId}`;
+        {canDownload && (
+          <button
+            onClick={async () => {
+              const token = getToken();
+              const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
+              try {
+                const baseUrl = `${API_URL}/api/quotations/${meta.downloadType}/${resolvedId}/download`;
+                const baseName = `${meta.filePrefix}_${quotationNo || resolvedId}`;
                 Modal.confirm({
                   title: "Download quotation",
                   content: "Choose a format to download.",
@@ -184,36 +278,37 @@ export default function QuotationCard({ quotation, userRole, userId }) {
                     },
                   },
                   onOk: async () => {
-                  try {
-                    await downloadWithAuth({
-                      url: `${baseUrl}?format=pdf`,
-                      token,
-                      filename: `${baseName}.pdf`,
-                    });
-                  } catch (downloadErr) {
-                    alert(downloadErr.message || "Download failed");
-                  }
-                },
-                onCancel: async () => {
-                  try {
-                    await downloadWithAuth({
-                      url: baseUrl,
-                      token,
-                      filename: `${baseName}.xlsx`,
-                    });
-                  } catch (downloadErr) {
-                    alert(downloadErr.message || "Download failed");
-                  }
-                },
-              });
-            } catch (err) {
-              alert(err.message || "Download failed");
-            }
-          }}
-          className="flex-1 py-2 rounded-lg bg-slate-100 text-slate-900 font-semibold hover:bg-slate-200 transition"
-        >
-          Download
-        </button>
+                    try {
+                      await downloadWithAuth({
+                        url: `${baseUrl}?format=pdf`,
+                        token,
+                        filename: `${baseName}.pdf`,
+                      });
+                    } catch (downloadErr) {
+                      alert(downloadErr.message || "Download failed");
+                    }
+                  },
+                  onCancel: async () => {
+                    try {
+                      await downloadWithAuth({
+                        url: baseUrl,
+                        token,
+                        filename: `${baseName}.xlsx`,
+                      });
+                    } catch (downloadErr) {
+                      alert(downloadErr.message || "Download failed");
+                    }
+                  },
+                });
+              } catch (err) {
+                alert(err.message || "Download failed");
+              }
+            }}
+            className="flex-1 py-2 rounded-lg bg-slate-100 text-slate-900 font-semibold hover:bg-slate-200 transition"
+          >
+            Download
+          </button>
+        )}
         {canEdit && (
           <button
             onClick={() => navigate(meta.editPath(resolvedId))}

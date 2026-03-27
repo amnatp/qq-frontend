@@ -14,11 +14,16 @@
 
   const Sidebar = ({ isOpen, onClose, user }) => {
     const [selectedKey, setSelectedKey] = useState("home");
-    const navigate = useNavigate();
-    const role = user?.userRole || "";
-    const managerRoles = new Set(["SalesManager", "MarketingManager", "SeniorManager", "GeneralManager"]);
-    const canApprove = managerRoles.has(role) || role === "SuperAdmin";
-    const isSuperAdmin = role === "SuperAdmin";
+  const navigate = useNavigate();
+  const role = user?.userRole || "";
+  const normalizedDepartment = String(user?.department || "").trim().toLowerCase();
+  const managerRoles = new Set(["SalesManager", "MarketingManager", "SeniorManager", "GeneralManager"]);
+  const canApprove = managerRoles.has(role) || role === "SuperAdmin";
+  const isSuperAdmin = role === "SuperAdmin";
+  const canSeeReports =
+    normalizedDepartment === "sales-co" ||
+    normalizedDepartment === "salesco" ||
+    normalizedDepartment === "procurement";
 
     const menuItems = [
       {
@@ -64,6 +69,16 @@
           <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M7 8h10M7 12h10M7 16h10M3 8h.01M3 12h.01M3 16h.01" /></svg>
         )
       },
+      ...(canSeeReports ? [{
+        key: "reports",
+        label: "Reports",
+        url: "/reports",
+        icon: (
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9 17v-6m3 6V7m3 10v-4M5 21h14a1 1 0 001-1V4a1 1 0 00-1-1H5a1 1 0 00-1 1v16a1 1 0 001 1z" />
+          </svg>
+        )
+      }] : []),
       ...(canApprove ? [{
         key: "pending-approval",
         label: "Pending Approval",

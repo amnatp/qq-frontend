@@ -42,6 +42,7 @@ import TriangleAirFreightQuotationPreview from "./pages/TriangleAirFreightQuotat
 import PendingApproval from "./pages/PendingApproval";
 import CreateUser from "./pages/CreateUser";
 import Inquiries from "./pages/Inquiries";
+import Reports from "./pages/Reports";
 import { restorePreviewRouteFromQuery } from "./utils/previewRoute";
 import axios from "axios";
 import {
@@ -305,6 +306,7 @@ function MainLayout() {
                 element={<TriangleAirFreightQuotationsList />}
               />
               <Route path="/quotations" element={<Quotations />} />
+              <Route path="/reports" element={<Reports user={user} />} />
               <Route path="/pending-approval" element={<PendingApproval />} />
               <Route
                 path="/create-user"
