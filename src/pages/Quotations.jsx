@@ -32,13 +32,13 @@ export default function Quotations() {
     "Pending",
     "Approved",
     "Revision Required",
-    "Draft",
-    "Sent",
-    "Accepted",
-    "Converted",
-    "Archived",
+    // "Draft",
+    // "Sent",
+    // "Accepted",
+    // "Converted",
+    // "Archived",
     "Expired",
-    "Rejected",
+    // "Rejected",
   ];
   const teamOptions = useMemo(
     () => [
