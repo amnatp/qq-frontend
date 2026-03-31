@@ -249,7 +249,7 @@ export function isValidUNNumber(value) {
   return /^UN\d{4}$/.test(trimmed);
 }
 
-export function createEmptyChargeRow(currency = "THB") {
+export function createEmptyChargeRow(currency = "") {
   return {
     id: createId("charge"),
     itemChargeCode: "",
@@ -269,7 +269,7 @@ export function createEmptyChargeRow(currency = "THB") {
   };
 }
 
-export function createEmptyTransportRow(currency = "THB") {
+export function createEmptyTransportRow(currency = "") {
   return {
     id: createId("transport"),
     itemChargeCode: "",
@@ -295,7 +295,7 @@ export function createEmptyTransportRow(currency = "THB") {
   };
 }
 
-export function createEmptyOceanRow(currency = "USD") {
+export function createEmptyOceanRow(currency = "") {
   return {
     id: createId("ocean"),
     placeOfReceiptCode: "",

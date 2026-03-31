@@ -23,6 +23,7 @@ import {
   TableCard as SharedTableCard,
   TableWrap as SharedTableWrap,
 } from "../components/quotationFormUi";
+import ScheduleFrequencyField from "../components/ScheduleFrequencyField";
 import { preventSubmitOnEnter } from "../utils/formSubmitGuards";
 import {
   AUTO_GENERATED_FIELD_PLACEHOLDER,
@@ -39,6 +40,7 @@ import {
 import { useRateRunnerHeader } from "../hooks/useRateRunnerHeader";
 import { ATTENTION_TITLE_OPTIONS } from "../constants/attentionTitleOptions";
 import { INQUIRY_TYPE_OPTIONS } from "../utils/seaExportCalculations";
+import { normalizeScheduleFrequencyValue } from "../utils/scheduleFrequency";
 
 const WICE_COLORS = {
   primary: "#005BAC",
@@ -286,7 +288,7 @@ function createEmptyLocalChargeRow() {
   return {
     itemChargeCode: "",
     itemChargeName: "",
-    currency: "THB",
+    currency: "",
     minimum: "",
     overMinimum: "",
     unit: "",
@@ -300,7 +302,7 @@ function createEmptyCustomsRow() {
   return {
     itemChargeCode: "",
     itemChargeName: "",
-    currency: "THB",
+    currency: "",
     chargeRate: "",
     unit: "",
     quantity: "",
@@ -317,7 +319,7 @@ function createEmptyTransportRow() {
     fromAddress: "",
     toCity: "",
     toAddress: "",
-    currency: "THB",
+    currency: "",
     wheels4: "",
     wheels4Quantity: "",
     wheels6: "",
@@ -338,7 +340,7 @@ function createEmptyAirFreightRow() {
     destinationAirportName: "",
     transit: "",
     finalDestination: "",
-    currency: "USD",
+    currency: "",
     min: "",
     rateMinus45Kg: "",
     ratePlus45Kg: "",
@@ -346,6 +348,7 @@ function createEmptyAirFreightRow() {
     ratePlus500Kg: "",
     ratePlus1000Kg: "",
     airline: "",
+    frequency: "",
     quantity: "",
     total: "",
     inquiryNo: "",
@@ -357,7 +360,7 @@ function createEmptySurchargeRow() {
   return {
     itemChargeCode: "",
     itemChargeName: "",
-    currency: "THB",
+    currency: "",
     chargeRate: "",
     unit: "",
     quantity: "",
@@ -417,6 +420,7 @@ function normalizeAirFreightRow(row = {}) {
     ...createEmptyAirFreightRow(),
     ...row,
     transit: row.transit ?? row.transfer ?? "",
+    frequency: normalizeScheduleFrequencyValue(row.frequency),
     remark: row.remark ?? row.remarks ?? "",
   };
 }
@@ -618,6 +622,7 @@ const tableCellStyle = {
 function CurrencySelect({ value, onChange, ...props }) {
   return (
     <FieldControl as="select" value={value} onChange={onChange} compact {...props}>
+      <option value=""></option>
       {CURRENCIES.map((currency) => (
         <option key={currency} value={currency}>
           {currency}
@@ -669,6 +674,7 @@ export default function AirExportQuotationPage() {
   const [originCustomsRows, setOriginCustomsRows] = useState([createEmptyCustomsRow()]);
   const [originTransportRows, setOriginTransportRows] = useState([createEmptyTransportRow()]);
   const [originTransportNotes, setOriginTransportNotes] = useState(DEFAULT_ORIGIN_TRANSPORT_NOTE);
+  const [originFhlFwbCurrency, setOriginFhlFwbCurrency] = useState("");
   const [originFhlFwbAmount, setOriginFhlFwbAmount] = useState("400");
   const [airFreightRows, setAirFreightRows] = useState([createEmptyAirFreightRow()]);
   const [airFreightSurchargeRows, setAirFreightSurchargeRows] = useState([createEmptySurchargeRow()]);
@@ -677,6 +683,7 @@ export default function AirExportQuotationPage() {
   const [destinationCustomsRows, setDestinationCustomsRows] = useState([createEmptyCustomsRow()]);
   const [destinationTransportRows, setDestinationTransportRows] = useState([createEmptyTransportRow()]);
   const [destinationTransportNotes, setDestinationTransportNotes] = useState("");
+  const [destinationFhlFwbCurrency, setDestinationFhlFwbCurrency] = useState("");
   const [destinationFhlFwbAmount, setDestinationFhlFwbAmount] = useState("400");
   const [creditTermDays, setCreditTermDays] = useState(30);
   const [footerRemark, setFooterRemark] = useState(DEFAULT_FOOTER_REMARK);
@@ -756,6 +763,7 @@ export default function AirExportQuotationPage() {
       originCustomsRows,
       originTransportRows,
       originTransportNotes,
+      originFhlFwbCurrency,
       originFhlFwbAmount,
       airFreightRows,
       airFreightSurchargeRows,
@@ -764,6 +772,7 @@ export default function AirExportQuotationPage() {
       destinationCustomsRows,
       destinationTransportRows,
       destinationTransportNotes,
+      destinationFhlFwbCurrency,
       destinationFhlFwbAmount,
       creditTermDays,
       footerRemark,
@@ -776,6 +785,7 @@ export default function AirExportQuotationPage() {
       cargoInformation,
       creditTermDays,
       destinationCustomsRows,
+      destinationFhlFwbCurrency,
       destinationFhlFwbAmount,
       destinationLocalRemark,
       destinationLocalRows,
@@ -784,6 +794,7 @@ export default function AirExportQuotationPage() {
       footerRemark,
       header,
       originCustomsRows,
+      originFhlFwbCurrency,
       originFhlFwbAmount,
       originLocalRemark,
       originLocalRows,
@@ -844,6 +855,9 @@ export default function AirExportQuotationPage() {
       if (draft.originTransportNotes !== undefined) {
         setOriginTransportNotes(draft.originTransportNotes || "");
       }
+      if (draft.originFhlFwbCurrency !== undefined) {
+        setOriginFhlFwbCurrency(String(draft.originFhlFwbCurrency ?? ""));
+      }
       if (draft.originFhlFwbAmount !== undefined) {
         setOriginFhlFwbAmount(String(draft.originFhlFwbAmount ?? ""));
       }
@@ -887,6 +901,9 @@ export default function AirExportQuotationPage() {
       }
       if (draft.destinationTransportNotes !== undefined) {
         setDestinationTransportNotes(draft.destinationTransportNotes || "");
+      }
+      if (draft.destinationFhlFwbCurrency !== undefined) {
+        setDestinationFhlFwbCurrency(String(draft.destinationFhlFwbCurrency ?? ""));
       }
       if (draft.destinationFhlFwbAmount !== undefined) {
         setDestinationFhlFwbAmount(String(draft.destinationFhlFwbAmount ?? ""));
@@ -1082,6 +1099,13 @@ export default function AirExportQuotationPage() {
             data.transportCharge?.notes ||
             DEFAULT_ORIGIN_TRANSPORT_NOTE,
         );
+        setOriginFhlFwbCurrency(
+          String(
+            originCharge.domesticTransportChargeAtOrigin?.rateSubjectToFhlFwb?.currency ??
+              data.airFreightRemarks?.fhlFwbCurrency ??
+              "",
+          ),
+        );
         setOriginFhlFwbAmount(
           String(
             originCharge.domesticTransportChargeAtOrigin?.rateSubjectToFhlFwb?.amount ??
@@ -1127,6 +1151,12 @@ export default function AirExportQuotationPage() {
         );
         setDestinationTransportNotes(
           destinationCharge.domesticTransportChargeAtDestination?.notesText || "",
+        );
+        setDestinationFhlFwbCurrency(
+          String(
+            destinationCharge.domesticTransportChargeAtDestination?.rateSubjectToFhlFwb?.currency ??
+              "",
+          ),
         );
         setDestinationFhlFwbAmount(
           String(
@@ -1776,6 +1806,7 @@ export default function AirExportQuotationPage() {
         ratePlus500Kg: toOptionalNumber(row.ratePlus500Kg),
         ratePlus1000Kg: toOptionalNumber(row.ratePlus1000Kg),
         airline: row.airline,
+        frequency: normalizeScheduleFrequencyValue(row.frequency),
         quantity,
         total: calculateAirFreightTotal(row, cargoInformation),
         inquiryNo: row.inquiryNo,
@@ -1821,7 +1852,11 @@ export default function AirExportQuotationPage() {
         domesticTransportChargeAtOrigin: {
           rows: originTransportPayload,
           notesText: originTransportNotes,
-          rateSubjectToFhlFwb: { currency: "THB", amount: toOptionalNumber(originFhlFwbAmount) ?? 400, perText: "per HAWB." },
+          rateSubjectToFhlFwb: {
+            currency: originFhlFwbCurrency,
+            amount: toOptionalNumber(originFhlFwbAmount) ?? 400,
+            perText: "per HAWB.",
+          },
         },
       },
       freightCharge: {
@@ -1843,14 +1878,18 @@ export default function AirExportQuotationPage() {
         domesticTransportChargeAtDestination: {
           rows: destinationTransportPayload,
           notesText: destinationTransportNotes,
-          rateSubjectToFhlFwb: { currency: "THB", amount: toOptionalNumber(destinationFhlFwbAmount) ?? 400, perText: "per HAWB." },
+          rateSubjectToFhlFwb: {
+            currency: destinationFhlFwbCurrency,
+            amount: toOptionalNumber(destinationFhlFwbAmount) ?? 400,
+            perText: "per HAWB.",
+          },
         },
       },
       airFreight: { rows: normalizedAirFreightRows },
       airFreightRemarks: {
         cancellationRemarkText: DEFAULT_AIR_FREIGHT_REMARK,
         sscFscRemarkText: DEFAULT_AIR_FREIGHT_SECOND_REMARK,
-        fhlFwbCurrency: "THB",
+        fhlFwbCurrency: originFhlFwbCurrency,
         fhlFwbAmount: toOptionalNumber(originFhlFwbAmount) ?? 400,
         fhlFwbPerText: "per HAWB.",
       },
@@ -2136,7 +2175,19 @@ export default function AirExportQuotationPage() {
     );
   }
 
-  function renderTransportTable({ title, sectionKey, rows, setter, notes, setNotes, fhlAmount, setFhlAmount, summaryLabel }) {
+  function renderTransportTable({
+    title,
+    sectionKey,
+    rows,
+    setter,
+    notes,
+    setNotes,
+    fhlCurrency,
+    setFhlCurrency,
+    fhlAmount,
+    setFhlAmount,
+    summaryLabel,
+  }) {
     return (
       <TableCard
         title={title}
@@ -2147,8 +2198,8 @@ export default function AirExportQuotationPage() {
               <FieldControl as="textarea" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
             </FieldShell>
             <FieldShell label="Rate subject to FHL / FWB">
-              <div style={{ display: "grid", gridTemplateColumns: "72px 1fr 100px", gap: 10, alignItems: "center" }}>
-                <FieldControl value="THB" readOnly />
+              <div style={{ display: "grid", gridTemplateColumns: "96px 1fr 100px", gap: 10, alignItems: "center" }}>
+                <CurrencySelect value={fhlCurrency} onChange={(event) => setFhlCurrency(event.target.value)} />
                 <FieldControl value={fhlAmount} onChange={(event) => setFhlAmount(normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
                 <FieldControl value="per HAWB." readOnly />
               </div>
@@ -2317,7 +2368,11 @@ export default function AirExportQuotationPage() {
             <div>{DEFAULT_AIR_FREIGHT_SECOND_REMARK}</div>
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <span>- Rate subject to FHL/ FWB:</span>
-              <span style={{ fontWeight: 700 }}>THB</span>
+              <CurrencySelect
+                value={originFhlFwbCurrency}
+                onChange={(event) => setOriginFhlFwbCurrency(event.target.value)}
+                style={{ width: 96 }}
+              />
               <FieldControl
                 compact
                 value={originFhlFwbAmount}
@@ -2329,7 +2384,7 @@ export default function AirExportQuotationPage() {
           </div>
         }
       >
-        <TableWrap minWidth={1760}>
+        <TableWrap minWidth={1960}>
           <thead>
             <tr>
               <th style={tableHeaderCellStyle}>Origin Code</th>
@@ -2346,6 +2401,7 @@ export default function AirExportQuotationPage() {
               <th style={tableHeaderCellStyle}>+500 Kg</th>
               <th style={tableHeaderCellStyle}>+1,000 Kg</th>
               <th style={tableHeaderCellStyle}>Airline</th>
+              <th style={tableHeaderCellStyle}>Frequency</th>
           <th style={tableHeaderCellStyle}>Inquiry No.</th>
               <th style={tableHeaderCellStyle}>Remarks</th>
               <th style={tableHeaderCellStyle}>Actions</th>
@@ -2424,6 +2480,23 @@ export default function AirExportQuotationPage() {
                       handleAirlineInput(event.target.value);
                     }}
                     onBlur={(event) => updateRowField(setAirFreightRows, index, "airline", applyAirlineSelection(event.target.value))}
+                  />
+                </td>
+                <td style={{ ...tableCellStyle, verticalAlign: "top", minWidth: 250 }}>
+                  <ScheduleFrequencyField
+                    value={row.frequency}
+                    colors={WICE_COLORS}
+                    minWidth={230}
+                    maxHeight={90}
+                    variant="numbered-grid"
+                    onChange={(nextValue) =>
+                      updateRowField(
+                        setAirFreightRows,
+                        index,
+                        "frequency",
+                        normalizeScheduleFrequencyValue(nextValue),
+                      )
+                    }
                   />
                 </td>
                 <td style={tableCellStyle}>
@@ -2651,7 +2724,7 @@ export default function AirExportQuotationPage() {
               <div style={{ display: "grid", gap: 18 }}>
                 {renderLocalChargeTable({ title: "Local Charge at Origin", sectionKey: "origin-local", rows: originLocalRows, setter: setOriginLocalRows, remark: originLocalRemark, setRemark: setOriginLocalRemark, summaryLabel: "Total Local Charge at Origin:" })}
                 {renderCustomsTable({ title: "Customs Clearance Charge at Origin", sectionKey: "origin-customs", rows: originCustomsRows, setter: setOriginCustomsRows, summaryLabel: "Total Customs Clearance Charge at Origin:" })}
-                {renderTransportTable({ title: "Domestic Transport Charge at Origin", sectionKey: "origin-transport", rows: originTransportRows, setter: setOriginTransportRows, notes: originTransportNotes, setNotes: setOriginTransportNotes, fhlAmount: originFhlFwbAmount, setFhlAmount: setOriginFhlFwbAmount, summaryLabel: "Total Domestic Transport Charge at Origin:" })}
+                {renderTransportTable({ title: "Domestic Transport Charge at Origin", sectionKey: "origin-transport", rows: originTransportRows, setter: setOriginTransportRows, notes: originTransportNotes, setNotes: setOriginTransportNotes, fhlCurrency: originFhlFwbCurrency, setFhlCurrency: setOriginFhlFwbCurrency, fhlAmount: originFhlFwbAmount, setFhlAmount: setOriginFhlFwbAmount, summaryLabel: "Total Domestic Transport Charge at Origin:" })}
               </div>
             </SectionCard>
 
@@ -2666,7 +2739,7 @@ export default function AirExportQuotationPage() {
               <div style={{ display: "grid", gap: 18 }}>
                 {renderLocalChargeTable({ title: "Local Charge at Destination", sectionKey: "destination-local", rows: destinationLocalRows, setter: setDestinationLocalRows, remark: destinationLocalRemark, setRemark: setDestinationLocalRemark, summaryLabel: "Total Local Charge at Destination:" })}
                 {renderCustomsTable({ title: "Customs Clearance Charge at Destination", sectionKey: "destination-customs", rows: destinationCustomsRows, setter: setDestinationCustomsRows, summaryLabel: "Total Customs Clearance Charge at Destination:" })}
-                {renderTransportTable({ title: "Domestic Transport Charge at Destination", sectionKey: "destination-transport", rows: destinationTransportRows, setter: setDestinationTransportRows, notes: destinationTransportNotes, setNotes: setDestinationTransportNotes, fhlAmount: destinationFhlFwbAmount, setFhlAmount: setDestinationFhlFwbAmount, summaryLabel: "Total Domestic Transport Charge at Destination:" })}
+                {renderTransportTable({ title: "Domestic Transport Charge at Destination", sectionKey: "destination-transport", rows: destinationTransportRows, setter: setDestinationTransportRows, notes: destinationTransportNotes, setNotes: setDestinationTransportNotes, fhlCurrency: destinationFhlFwbCurrency, setFhlCurrency: setDestinationFhlFwbCurrency, fhlAmount: destinationFhlFwbAmount, setFhlAmount: setDestinationFhlFwbAmount, summaryLabel: "Total Domestic Transport Charge at Destination:" })}
               </div>
             </SectionCard>
 

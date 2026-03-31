@@ -549,28 +549,28 @@ export default function SeaExportQuotationBuilder() {
   }));
   const [cargoInformation, setCargoInformation] = useState(emptyCargoInformation);
   const [originLocalRows, setOriginLocalRows] = useState([
-    createEmptyChargeRow("THB"),
+    createEmptyChargeRow(),
   ]);
   const [originCustomsRows, setOriginCustomsRows] = useState([
-    createEmptyChargeRow("THB"),
+    createEmptyChargeRow(),
   ]);
   const [originTransportRows, setOriginTransportRows] = useState([
-    createEmptyTransportRow("THB"),
+    createEmptyTransportRow(),
   ]);
   const [oceanFreightRows, setOceanFreightRows] = useState([
-    createEmptyOceanRow("USD"),
+    createEmptyOceanRow(),
   ]);
   const [oceanSurchargeRows, setOceanSurchargeRows] = useState([
-    createEmptyChargeRow("USD"),
+    createEmptyChargeRow(),
   ]);
   const [destinationLocalRows, setDestinationLocalRows] = useState([
-    createEmptyChargeRow("USD"),
+    createEmptyChargeRow(),
   ]);
   const [destinationCustomsRows, setDestinationCustomsRows] = useState([
-    createEmptyChargeRow("USD"),
+    createEmptyChargeRow(),
   ]);
   const [destinationTransportRows, setDestinationTransportRows] = useState([
-    createEmptyTransportRow("USD"),
+    createEmptyTransportRow(),
   ]);
   const [oceanSurchargeRemark, setOceanSurchargeRemark] = useState(
     DEFAULT_SURCHARGE_REMARK,
@@ -750,14 +750,14 @@ export default function SeaExportQuotationBuilder() {
         setOriginLocalRows(
           draft.originLocalRows.length
             ? draft.originLocalRows.map((row) => normalizeChargeRow(row, "THB"))
-            : [createEmptyChargeRow("THB")],
+            : [createEmptyChargeRow()],
         );
       }
       if (Array.isArray(draft.originCustomsRows)) {
         setOriginCustomsRows(
           draft.originCustomsRows.length
             ? draft.originCustomsRows.map((row) => normalizeChargeRow(row, "THB"))
-            : [createEmptyChargeRow("THB")],
+            : [createEmptyChargeRow()],
         );
       }
       if (Array.isArray(draft.originTransportRows)) {
@@ -766,21 +766,21 @@ export default function SeaExportQuotationBuilder() {
             ? draft.originTransportRows.map((row) =>
                 normalizeTransportRow(row, "THB"),
               )
-            : [createEmptyTransportRow("THB")],
+            : [createEmptyTransportRow()],
         );
       }
       if (Array.isArray(draft.oceanFreightRows)) {
         setOceanFreightRows(
           draft.oceanFreightRows.length
             ? draft.oceanFreightRows.map((row) => normalizeOceanRow(row, "USD"))
-            : [createEmptyOceanRow("USD")],
+            : [createEmptyOceanRow()],
         );
       }
       if (Array.isArray(draft.oceanSurchargeRows)) {
         setOceanSurchargeRows(
           draft.oceanSurchargeRows.length
             ? draft.oceanSurchargeRows.map((row) => normalizeChargeRow(row, "USD"))
-            : [createEmptyChargeRow("USD")],
+            : [createEmptyChargeRow()],
         );
       }
       if (Array.isArray(draft.destinationLocalRows)) {
@@ -789,7 +789,7 @@ export default function SeaExportQuotationBuilder() {
             ? draft.destinationLocalRows.map((row) =>
                 normalizeChargeRow(row, "USD"),
               )
-            : [createEmptyChargeRow("USD")],
+            : [createEmptyChargeRow()],
         );
       }
       if (Array.isArray(draft.destinationCustomsRows)) {
@@ -798,7 +798,7 @@ export default function SeaExportQuotationBuilder() {
             ? draft.destinationCustomsRows.map((row) =>
                 normalizeChargeRow(row, "USD"),
               )
-            : [createEmptyChargeRow("USD")],
+            : [createEmptyChargeRow()],
         );
       }
       if (Array.isArray(draft.destinationTransportRows)) {
@@ -807,7 +807,7 @@ export default function SeaExportQuotationBuilder() {
             ? draft.destinationTransportRows.map((row) =>
                 normalizeTransportRow(row, "USD"),
               )
-            : [createEmptyTransportRow("USD")],
+            : [createEmptyTransportRow()],
         );
       }
       if (draft.oceanSurchargeRemark !== undefined) {
@@ -1157,17 +1157,17 @@ export default function SeaExportQuotationBuilder() {
   }
 
   function addChargeRow(setter, currency, defaults = {}) {
-    setter((rows) => [...rows, { ...createEmptyChargeRow(currency), ...defaults }]);
+    setter((rows) => [...rows, { ...createEmptyChargeRow(), ...defaults }]);
   }
 
   function addTransportRow(setter, currency) {
-    setter((rows) => [...rows, createEmptyTransportRow(currency)]);
+    setter((rows) => [...rows, createEmptyTransportRow()]);
   }
 
   function addOceanRow() {
     setOceanFreightRows((rows) => [
       ...rows,
-      createEmptyOceanRow("USD"),
+      createEmptyOceanRow(),
     ]);
   }
 
@@ -1701,42 +1701,42 @@ export default function SeaExportQuotationBuilder() {
         setOriginLocalRows(
           originLocal.length
             ? originLocal.map((row) => normalizeChargeRow(row, "THB"))
-            : [createEmptyChargeRow("THB")],
+            : [createEmptyChargeRow()],
         );
         setOriginCustomsRows(
           originCustoms.length
             ? originCustoms.map((row) => normalizeChargeRow(row, "THB"))
-            : [createEmptyChargeRow("THB")],
+            : [createEmptyChargeRow()],
         );
         setOriginTransportRows(
           originTransport.length
             ? originTransport.map((row) => normalizeTransportRow(row, "THB"))
-            : [createEmptyTransportRow("THB")],
+            : [createEmptyTransportRow()],
         );
         setOceanFreightRows(
           oceanRows.length
             ? oceanRows.map((row) => normalizeOceanRow(row, "USD"))
-            : [createEmptyOceanRow("USD")],
+            : [createEmptyOceanRow()],
         );
         setOceanSurchargeRows(
           surchargeRows.length
             ? surchargeRows.map((row) => normalizeChargeRow(row, "USD"))
-            : [createEmptyChargeRow("USD")],
+            : [createEmptyChargeRow()],
         );
         setDestinationLocalRows(
           destinationLocal.length
             ? destinationLocal.map((row) => normalizeChargeRow(row, "USD"))
-            : [createEmptyChargeRow("USD")],
+            : [createEmptyChargeRow()],
         );
         setDestinationCustomsRows(
           destinationCustoms.length
             ? destinationCustoms.map((row) => normalizeChargeRow(row, "USD"))
-            : [createEmptyChargeRow("USD")],
+            : [createEmptyChargeRow()],
         );
         setDestinationTransportRows(
           destinationTransport.length
             ? destinationTransport.map((row) => normalizeTransportRow(row, "USD"))
-            : [createEmptyTransportRow("USD")],
+            : [createEmptyTransportRow()],
         );
         setOceanSurchargeRemark(
           data.freightCharge?.oceanFreightSurcharge?.remarks ||
@@ -2309,6 +2309,7 @@ export default function SeaExportQuotationBuilder() {
                       }
                       style={tableInputStyle(110)}
                     >
+                      <option value=""></option>
                       {CURRENCIES.map((option) => (
                         <option key={option} value={option}>
                           {option}
@@ -2647,6 +2648,7 @@ export default function SeaExportQuotationBuilder() {
                       }
                       style={tableInputStyle(110)}
                     >
+                      <option value=""></option>
                       {CURRENCIES.map((option) => (
                         <option key={option} value={option}>
                           {option}
@@ -3825,6 +3827,7 @@ export default function SeaExportQuotationBuilder() {
                           }
                           style={tableInputStyle(110)}
                         >
+                          <option value=""></option>
                           {CURRENCIES.map((option) => (
                             <option key={option} value={option}>
                               {option}

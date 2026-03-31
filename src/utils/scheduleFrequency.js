@@ -13,6 +13,11 @@ const WEEKDAY_INDEX = WEEKDAY_OPTIONS.reduce((lookup, day, index) => {
   return lookup;
 }, {});
 
+export const WEEKDAY_SEQUENCE = WEEKDAY_OPTIONS.reduce((lookup, day, index) => {
+  lookup[day] = String(index + 1);
+  return lookup;
+}, {});
+
 const JS_DAY_TO_WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const LEGACY_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}(?:[T\s].*)?$/;
 const COMPACT_TIME_PATTERN = /^(\d{1,2})(?::?(\d{2}))?\s*(am|pm)?$/i;
@@ -165,4 +170,12 @@ export function normalizeScheduleFrequencyValue(value, options = {}) {
   }
 
   return formatScheduleFrequency(parsed.days, parsed.time, options);
+}
+
+export function formatScheduleFrequencyNumbers(value, options = {}) {
+  const parsed = parseScheduleFrequency(value, options);
+  return parsed.days
+    .map((day) => WEEKDAY_SEQUENCE[day] || "")
+    .filter(Boolean)
+    .join(", ");
 }

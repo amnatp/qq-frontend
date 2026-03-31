@@ -109,13 +109,13 @@ export default function AirExportQuotationView({
   const originFhl =
     quotation.originCharge?.domesticTransportChargeAtOrigin?.rateSubjectToFhlFwb ||
     {
-      currency: quotation.airFreightRemarks?.fhlFwbCurrency || "THB",
+      currency: quotation.airFreightRemarks?.fhlFwbCurrency || "",
       amount: quotation.airFreightRemarks?.fhlFwbAmount || "400",
       perText: quotation.airFreightRemarks?.fhlFwbPerText || "per HAWB.",
     };
   const destinationFhl =
     quotation.destinationCharge?.domesticTransportChargeAtDestination?.rateSubjectToFhlFwb ||
-    { currency: "THB", amount: "400", perText: "per HAWB." };
+    { currency: "", amount: "400", perText: "per HAWB." };
 
   return (
     <div className="quotation-sheet">

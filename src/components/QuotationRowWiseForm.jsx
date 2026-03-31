@@ -206,7 +206,7 @@ const emptyOceanRow = {
   destinationPortName: "",
   via: "",
   finalDestination: "",
-  currency: "USD",
+  currency: "",
   rates: { 20: "", 40: "", 45: "", LCL: "" },
   containerType: "",
   shippingLine: "",
@@ -222,7 +222,7 @@ const emptyOceanRow = {
 const emptyChargeRow = {
   code: "",
   name: "",
-  currency: "THB",
+  currency: "",
   rates: { 20: "", 40: "", 45: "", LCL: "" },
   containerType: "",
   unit: "",
@@ -237,7 +237,7 @@ const emptyTransportRow = {
   pickupAddress: "",
   destinationCity: "",
   deliveryAddress: "",
-  currency: "THB",
+  currency: "",
   wheels4: "",
   wheels6: "",
   wheels10: "",
@@ -2832,6 +2832,7 @@ export default function SeaExportQuotationForm() {
                             background: "#fff",
                           }}
                         >
+                          <option value=""></option>
                           {CURRENCIES.map((currency) => (
                             <option key={currency} value={currency}>
                               {currency}
@@ -3354,6 +3355,7 @@ export default function SeaExportQuotationForm() {
                             background: "#fff",
                           }}
                         >
+                          <option value=""></option>
                           {CURRENCIES.map((currency) => (
                             <option key={currency} value={currency}>
                               {currency}
@@ -3774,6 +3776,7 @@ export default function SeaExportQuotationForm() {
                             background: "#fff",
                           }}
                         >
+                          <option value=""></option>
                           {CURRENCIES.map((currency) => (
                             <option key={currency} value={currency}>
                               {currency}
@@ -4288,6 +4291,7 @@ export default function SeaExportQuotationForm() {
                             background: "#fff",
                           }}
                         >
+                          <option value=""></option>
                           {CURRENCIES.map((currency) => (
                             <option key={currency} value={currency}>
                               {currency}
@@ -4768,6 +4772,7 @@ export default function SeaExportQuotationForm() {
                             background: "#fff",
                           }}
                         >
+                          <option value=""></option>
                           {CURRENCIES.map((currency) => (
                             <option key={currency} value={currency}>
                               {currency}

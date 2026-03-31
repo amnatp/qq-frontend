@@ -1,6 +1,7 @@
 import React from "react";
 import {
   formatScheduleFrequency,
+  WEEKDAY_SEQUENCE,
   parseScheduleFrequency,
   toggleWeekday,
   WEEKDAY_OPTIONS,
@@ -45,6 +46,20 @@ function buildTimeInputStyle(colors) {
   };
 }
 
+function buildGridCellBaseStyle(colors) {
+  return {
+    border: `1px solid ${colors.border}`,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 28,
+    fontSize: 11,
+    fontWeight: 700,
+    color: colors.text,
+    background: colors.surface,
+  };
+}
+
 export default function ScheduleFrequencyField({
   value,
   onChange,
@@ -54,6 +69,7 @@ export default function ScheduleFrequencyField({
   maxHeight = 76,
   disabled = false,
   timeInputStyle,
+  variant = "chips",
 }) {
   const { days, time } = parseScheduleFrequency(value, { includeTime });
 
@@ -81,29 +97,94 @@ export default function ScheduleFrequencyField({
         alignContent: "start",
       }}
     >
-      <div
-        style={{
-          display: "grid",
-          gap: 4,
-          gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-        }}
-      >
-        {WEEKDAY_OPTIONS.map((day) => {
-          const selected = days.includes(day);
-          return (
-            <button
-              key={day}
-              type="button"
-              disabled={disabled}
-              aria-pressed={selected}
-              onClick={() => handleToggle(day)}
-              style={buildChipStyle(colors, selected, disabled)}
+      {variant === "numbered-grid" ? (
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: `repeat(${WEEKDAY_OPTIONS.length}, minmax(0, 1fr))`,
+            borderRadius: 10,
+            overflow: "hidden",
+            border: `1px solid ${colors.border}`,
+          }}
+        >
+          {WEEKDAY_OPTIONS.map((day) => (
+            <div
+              key={`${day}-label`}
+              style={{
+                ...buildGridCellBaseStyle(colors),
+                background: colors.surface,
+                minHeight: 24,
+              }}
             >
               {day}
-            </button>
-          );
-        })}
-      </div>
+            </div>
+          ))}
+          {WEEKDAY_OPTIONS.map((day) => (
+            <div
+              key={`${day}-number`}
+              style={{
+                ...buildGridCellBaseStyle(colors),
+                background: colors.primary,
+                color: "#FFFFFF",
+                minHeight: 24,
+              }}
+            >
+              {WEEKDAY_SEQUENCE[day]}
+            </div>
+          ))}
+          {WEEKDAY_OPTIONS.map((day) => {
+            const selected = days.includes(day);
+            return (
+              <button
+                key={day}
+                type="button"
+                disabled={disabled}
+                aria-pressed={selected}
+                onClick={() => handleToggle(day)}
+                style={{
+                  ...buildGridCellBaseStyle(colors),
+                  cursor: disabled ? "not-allowed" : "pointer",
+                  minHeight: 32,
+                  background: colors.surfaceAlt,
+                  opacity: disabled ? 0.6 : 1,
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={selected}
+                  readOnly
+                  tabIndex={-1}
+                  style={{ width: 16, height: 16, pointerEvents: "none" }}
+                />
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <div
+          style={{
+            display: "grid",
+            gap: 4,
+            gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+          }}
+        >
+          {WEEKDAY_OPTIONS.map((day) => {
+            const selected = days.includes(day);
+            return (
+              <button
+                key={day}
+                type="button"
+                disabled={disabled}
+                aria-pressed={selected}
+                onClick={() => handleToggle(day)}
+                style={buildChipStyle(colors, selected, disabled)}
+              >
+                {day}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {includeTime ? (
         <input
