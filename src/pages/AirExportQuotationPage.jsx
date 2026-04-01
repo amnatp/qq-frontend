@@ -815,6 +815,7 @@ export default function AirExportQuotationPage() {
         setHeader((prev) => ({
           ...prev,
           ...draft.header,
+          timeOfIssue: isEdit ? draft.header.timeOfIssue || "" : "",
         }));
       }
       if (draft.cargoInformation) {
@@ -1010,7 +1011,6 @@ export default function AirExportQuotationPage() {
           setHeader((prev) => ({
             ...prev,
             dateOfIssue: prev.dateOfIssue || getCurrentDateString(),
-            timeOfIssue: prev.timeOfIssue || getCurrentTimeString(),
             quotationStatus: prev.quotationStatus || "Pending",
           }));
         }
@@ -1641,7 +1641,18 @@ export default function AirExportQuotationPage() {
 
     const headerForSubmit = isEdit
       ? { ...header, quotationStatus: "Pending", rejectionReason: "" }
-      : header;
+      : {
+          ...header,
+          dateOfIssue: header.dateOfIssue || getCurrentDateString(),
+          timeOfIssue: getCurrentTimeString(),
+        };
+    if (!isEdit) {
+      setHeader((prev) => ({
+        ...prev,
+        dateOfIssue: headerForSubmit.dateOfIssue,
+        timeOfIssue: headerForSubmit.timeOfIssue,
+      }));
+    }
 
     const nextErrors = {
       ...validateHeaderFields(headerForSubmit),
@@ -2645,7 +2656,7 @@ export default function AirExportQuotationPage() {
                 </SubsectionCard>
 
                 <SubsectionCard title="Customer Setup">
-                  <FieldShell label="Customer"><FieldControl list={RR_CUSTOMER_DATALIST_ID} value={header.customerName} onChange={(event) => updateHeader("customerName", event.target.value)} placeholder={rrCustomersLoading ? "Loading Rate Runner customers..." : "Select customer"} /></FieldShell>
+                  <FieldShell label="Customer"><FieldControl list={RR_CUSTOMER_DATALIST_ID} value={header.customerName} readOnly placeholder="Auto generated" /></FieldShell>
           <FieldShell label="Consigned Shipment By" error={errors.consignedShipmentBy}><FieldControl list={RR_CUSTOMER_DATALIST_ID} value={header.consignedShipmentBy} onChange={(event) => handleConsignedCustomerChange(event.target.value)} data-field="consignedShipmentBy" hasError={Boolean(errors.consignedShipmentBy)} placeholder={rrCustomersLoading ? "Loading Rate Runner customers..." : "Select customer"} /></FieldShell>
           <FieldShell label="Actual Customer" error={errors.actualCustomer}><FieldControl list={RR_CUSTOMER_DATALIST_ID} value={header.actualCustomer} onChange={(event) => handleActualCustomerChange(event.target.value)} data-field="actualCustomer" hasError={Boolean(errors.actualCustomer)} placeholder={rrCustomersLoading ? "Loading Rate Runner customers..." : "Select customer"} /></FieldShell>
                   <FieldShell label="Vertical Customer"><FieldControl value={header.verticalCustomer} onChange={(event) => updateHeader("verticalCustomer", event.target.value)} /></FieldShell>

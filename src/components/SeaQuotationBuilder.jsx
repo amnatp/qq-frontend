@@ -579,7 +579,14 @@ function createPayloadOceanRows(rows, cargoInformation, loadType) {
   }));
 }
 
-function buildLegacyOceanRows(rows, mode) {
+function normalizeLegacyImportDate(value, fallback = "") {
+  const normalizedValue = normalizeDateInput(value);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(normalizedValue)) return normalizedValue;
+  const normalizedFallback = normalizeDateInput(fallback);
+  return /^\d{4}-\d{2}-\d{2}$/.test(normalizedFallback) ? normalizedFallback : "";
+}
+
+function buildLegacyOceanRows(rows, mode, header = {}) {
   return filterFilledRows(rows).map((row) => ({
     originPortCode:
       row.portOfLoadingCode || row.originPortCode || row.placeOfReceiptCode || "",
@@ -615,8 +622,14 @@ function buildLegacyOceanRows(rows, mode) {
           validityRate: row.cls || "",
         }
       : {
-          effectiveRateDate: row.etd || "",
-          validityRateDate: row.cls || "",
+          effectiveRateDate: normalizeLegacyImportDate(
+            row.effectiveRateDate,
+            header.quotationEffective,
+          ),
+          validityRateDate: normalizeLegacyImportDate(
+            row.validityRateDate,
+            header.quotationValid,
+          ),
         }),
     inquiryNo: row.inquiryNo,
     remarks: row.remark || row.remarks || "",
@@ -663,6 +676,7 @@ function buildCompatibilityPayload(
     rows: buildLegacyOceanRows(
       nextFreightCharge.oceanFreightCharge?.rows || oceanFreightRows,
       config.mode,
+      nextHeader,
     ),
     remarks: oceanSurchargeRemark || DEFAULT_SURCHARGE_REMARK,
   };
@@ -777,7 +791,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
   const [header, setHeader] = useState(() => ({
     ...emptyHeaderState(),
     dateOfIssue: getCurrentDateString(),
-    timeOfIssue: getCurrentTimeString(),
+    timeOfIssue: "",
   }));
   const [cargoInformation, setCargoInformation] = useState(emptyCargoInformation);
   const [originLocalRows, setOriginLocalRows] = useState([
@@ -964,6 +978,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
         setHeader((prev) => ({
           ...prev,
           ...draft.header,
+          timeOfIssue: isEdit ? draft.header.timeOfIssue || "" : "",
         }));
       }
       if (draft.cargoInformation) {
@@ -1913,7 +1928,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
           dateOfIssue: normalizeDateInput(
             loadedHeader.dateOfIssue || getCurrentDateString(),
           ),
-          timeOfIssue: loadedHeader.timeOfIssue || getCurrentTimeString(),
+          timeOfIssue: loadedHeader.timeOfIssue || "",
           quotationEffective: normalizeDateInput(loadedHeader.quotationEffective),
           quotationValid: normalizeDateInput(loadedHeader.quotationValid),
           quotationNo: loadedHeader.quotationNo || data.quotationNo || "",
@@ -2141,7 +2156,16 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
       ...draftHeader,
       shipmentType: draftHeader.shipmentType || draftHeader.loadType || "FCL",
       loadType: draftHeader.shipmentType || draftHeader.loadType || "FCL",
+      dateOfIssue: draftHeader.dateOfIssue || getCurrentDateString(),
+      timeOfIssue: isEdit ? draftHeader.timeOfIssue || "" : getCurrentTimeString(),
     };
+    if (!isEdit) {
+      setHeader((prev) => ({
+        ...prev,
+        dateOfIssue: nextHeader.dateOfIssue,
+        timeOfIssue: nextHeader.timeOfIssue,
+      }));
+    }
 
     const headerErrors = validateHeader(nextHeader);
     if (Object.keys(headerErrors).length) {
@@ -3419,13 +3443,12 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
                     as="input"
                     list={RR_HEADER_CUSTOMER_DATALIST_ID}
                     value={header.customerName}
-                    onChange={(event) =>
-                      handleCustomerNameChange(event.target.value)
-                    }
+                    readOnly
                     loading={
                       rrCustomersLoading &&
                       Boolean(String(header.customerName || "").trim())
                     }
+                    placeholder="Auto generated"
                   />
                 </FieldShell>
                 <FieldShell

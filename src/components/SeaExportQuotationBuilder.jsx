@@ -545,7 +545,7 @@ export default function SeaExportQuotationBuilder() {
   const [header, setHeader] = useState(() => ({
     ...emptyHeaderState(),
     dateOfIssue: getCurrentDateString(),
-    timeOfIssue: getCurrentTimeString(),
+    timeOfIssue: "",
   }));
   const [cargoInformation, setCargoInformation] = useState(emptyCargoInformation);
   const [originLocalRows, setOriginLocalRows] = useState([
@@ -725,6 +725,7 @@ export default function SeaExportQuotationBuilder() {
         setHeader((prev) => ({
           ...prev,
           ...draft.header,
+          timeOfIssue: isEdit ? draft.header.timeOfIssue || "" : "",
         }));
       }
       if (draft.cargoInformation) {
@@ -1623,7 +1624,7 @@ export default function SeaExportQuotationBuilder() {
           dateOfIssue: normalizeDateInput(
             data.header?.dateOfIssue || getCurrentDateString(),
           ),
-          timeOfIssue: data.header?.timeOfIssue || getCurrentTimeString(),
+          timeOfIssue: data.header?.timeOfIssue || "",
           quotationEffective: normalizeDateInput(data.header?.quotationEffective),
           quotationValid: normalizeDateInput(data.header?.quotationValid),
           quotationNo: data.header?.quotationNo || data.quotationNo || "",
@@ -1904,7 +1905,16 @@ export default function SeaExportQuotationBuilder() {
       ...draftHeader,
       shipmentType: draftHeader.shipmentType || draftHeader.loadType || "FCL",
       loadType: draftHeader.shipmentType || draftHeader.loadType || "FCL",
+      dateOfIssue: draftHeader.dateOfIssue || getCurrentDateString(),
+      timeOfIssue: isEdit ? draftHeader.timeOfIssue || "" : getCurrentTimeString(),
     };
+    if (!isEdit) {
+      setHeader((prev) => ({
+        ...prev,
+        dateOfIssue: nextHeader.dateOfIssue,
+        timeOfIssue: nextHeader.timeOfIssue,
+      }));
+    }
 
     const headerErrors = validateHeader(nextHeader);
     if (Object.keys(headerErrors).length) {
@@ -3102,15 +3112,14 @@ export default function SeaExportQuotationBuilder() {
                     as="input"
                     list={RR_CUSTOMER_DATALIST_ID}
                     value={header.customerName}
-                    onChange={(event) =>
-                      setHeaderField("customerName", event.target.value)
-                    }
+                    readOnly
                     data-field="customerName"
                     hasError={Boolean(errors.customerName)}
                     loading={
                       rrCustomersLoading &&
                       Boolean(String(header.customerName || "").trim())
                     }
+                    placeholder="Auto generated"
                   />
                 </FieldShell>
                 <FieldShell
