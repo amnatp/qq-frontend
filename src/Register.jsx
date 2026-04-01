@@ -39,7 +39,7 @@ export default function Register({ onRegistered }) {
     'BE-IN',
     'SALES FORCE 1',
     'VICTORY',
-    'Oveaseas',
+    'Overseas',
     'Transport',
     'Procurement',
     'Sales-Co',
