@@ -270,20 +270,74 @@ function emptyCargoInformation() {
   };
 }
 
+function normalizeStoredNumericText(value, { allowDecimal = false } = {}) {
+  if (value === null || value === undefined || value === "") return "";
+  const numericValue = Number(String(value).replace(/,/g, ""));
+  if (Number.isFinite(numericValue)) {
+    return allowDecimal
+      ? sanitizeDecimalInput(String(numericValue))
+      : String(Math.round(numericValue));
+  }
+  return allowDecimal ? sanitizeDecimalInput(value) : sanitizeIntegerInput(value);
+}
+
+function normalizeCargoInformation(cargo = {}) {
+  const quantities = cargo.quantities || {};
+  const specialConditions = cargo.specialConditions || {};
+  return {
+    ...emptyCargoInformation(),
+    ...cargo,
+    quantities: {
+      quantity20: normalizeStoredNumericText(
+        quantities.quantity20 ?? quantities["20"],
+      ),
+      quantity40: normalizeStoredNumericText(
+        quantities.quantity40 ?? quantities["40"],
+      ),
+      quantity45: normalizeStoredNumericText(
+        quantities.quantity45 ?? quantities["45"],
+      ),
+    },
+    lclQuantity: normalizeStoredNumericText(cargo.lclQuantity),
+    lclUnit: cargo.lclUnit ?? "",
+    dimensions:
+      Array.isArray(cargo.dimensions) && cargo.dimensions.length
+        ? cargo.dimensions.map(normalizeDimensionRow)
+        : [createEmptyDimensionRow()],
+    weightKg: normalizeStoredNumericText(cargo.weightKg),
+    specialConditions: {
+      temperatureRange: normalizeStoredNumericText(
+        specialConditions.temperatureRange,
+      ),
+      hazmatClass: specialConditions.hazmatClass ?? "",
+      unNumber: specialConditions.unNumber ?? "",
+      stackable: specialConditions.stackable ?? "",
+    },
+  };
+}
+
 function normalizeChargeRow(row = {}, currency = "THB") {
   return {
     ...createEmptyChargeRow(currency),
     ...row,
-    rate20: row.rate20 ?? row.rates?.["20"] ?? "",
+    rate20: normalizeStoredNumericText(row.rate20 ?? row.rates?.["20"]),
     quantity20:
-      row.quantity20 ?? row.quantities?.quantity20 ?? row.quantities?.["20"] ?? "",
-    rate40: row.rate40 ?? row.rates?.["40"] ?? "",
+      normalizeStoredNumericText(
+        row.quantity20 ?? row.quantities?.quantity20 ?? row.quantities?.["20"],
+      ),
+    rate40: normalizeStoredNumericText(row.rate40 ?? row.rates?.["40"]),
     quantity40:
-      row.quantity40 ?? row.quantities?.quantity40 ?? row.quantities?.["40"] ?? "",
-    rate45: row.rate45 ?? row.rates?.["45"] ?? "",
+      normalizeStoredNumericText(
+        row.quantity40 ?? row.quantities?.quantity40 ?? row.quantities?.["40"],
+      ),
+    rate45: normalizeStoredNumericText(row.rate45 ?? row.rates?.["45"]),
     quantity45:
-      row.quantity45 ?? row.quantities?.quantity45 ?? row.quantities?.["45"] ?? "",
-    rateLCL: row.rateLCL ?? row.rates?.LCL ?? "",
+      normalizeStoredNumericText(
+        row.quantity45 ?? row.quantities?.quantity45 ?? row.quantities?.["45"],
+      ),
+    rateLCL: normalizeStoredNumericText(row.rateLCL ?? row.rates?.LCL, {
+      allowDecimal: true,
+    }),
     itemChargeCode: row.itemChargeCode ?? row.code ?? "",
     itemChargeName: row.itemChargeName ?? row.name ?? "",
     remark: row.remark ?? row.remarks ?? "",
@@ -302,16 +356,26 @@ function normalizeTransportRow(row = {}, currency = "THB") {
     fromAddress: row.fromAddress ?? row.pickupAddress ?? "",
     toCity: row.toCity ?? row.destinationCity ?? "",
     toAddress: row.toAddress ?? row.deliveryAddress ?? "",
-    wheels4: row.wheels4 ?? "",
-    wheels4Quantity: row.wheels4Quantity ?? row.quantities?.wheels4 ?? "",
-    wheels6: row.wheels6 ?? "",
-    wheels6Quantity: row.wheels6Quantity ?? row.quantities?.wheels6 ?? "",
-    wheels10: row.wheels10 ?? "",
-    wheels10Quantity: row.wheels10Quantity ?? row.quantities?.wheels10 ?? "",
-    trailer20: row.trailer20 ?? "",
-    trailer20Quantity: row.trailer20Quantity ?? row.quantities?.trailer20 ?? "",
-    trailer40: row.trailer40 ?? "",
-    trailer40Quantity: row.trailer40Quantity ?? row.quantities?.trailer40 ?? "",
+    wheels4: normalizeStoredNumericText(row.wheels4),
+    wheels4Quantity: normalizeStoredNumericText(
+      row.wheels4Quantity ?? row.quantities?.wheels4,
+    ),
+    wheels6: normalizeStoredNumericText(row.wheels6),
+    wheels6Quantity: normalizeStoredNumericText(
+      row.wheels6Quantity ?? row.quantities?.wheels6,
+    ),
+    wheels10: normalizeStoredNumericText(row.wheels10),
+    wheels10Quantity: normalizeStoredNumericText(
+      row.wheels10Quantity ?? row.quantities?.wheels10,
+    ),
+    trailer20: normalizeStoredNumericText(row.trailer20),
+    trailer20Quantity: normalizeStoredNumericText(
+      row.trailer20Quantity ?? row.quantities?.trailer20,
+    ),
+    trailer40: normalizeStoredNumericText(row.trailer40),
+    trailer40Quantity: normalizeStoredNumericText(
+      row.trailer40Quantity ?? row.quantities?.trailer40,
+    ),
     remark: row.remark ?? row.remarks ?? "",
     total: "",
   };
@@ -331,13 +395,20 @@ function normalizeOceanRow(row = {}, currency = "USD") {
       row.portOfDischargeName ?? row.destinationPortName ?? "",
     placeOfDeliveryCode: row.placeOfDeliveryCode ?? "",
     placeOfDeliveryName: row.placeOfDeliveryName ?? "",
-    rate20: row.rate20 ?? row.rates?.["20"] ?? "",
-    rate40: row.rate40 ?? row.rates?.["40"] ?? "",
-    rate45: row.rate45 ?? row.rates?.["45"] ?? "",
-    rateLCL: row.rateLCL ?? row.rates?.LCL ?? "",
+    rate20: normalizeStoredNumericText(row.rate20 ?? row.rates?.["20"]),
+    rate40: normalizeStoredNumericText(row.rate40 ?? row.rates?.["40"]),
+    rate45: normalizeStoredNumericText(row.rate45 ?? row.rates?.["45"]),
+    rateLCL: normalizeStoredNumericText(row.rateLCL ?? row.rates?.LCL, {
+      allowDecimal: true,
+    }),
     dimensionId: row.dimensionId ?? "",
     dimension: row.dimension ?? "",
-    volumeCBM: row.volumeCBM ?? "",
+    volumeCBM: normalizeStoredNumericText(row.volumeCBM, {
+      allowDecimal: true,
+    }),
+    shippingLine: extractShippingLineCode(
+      row.shippingLineCode ?? row.shippingLine,
+    ),
     etd: normalizeScheduleFrequencyValue(row.etd),
     cls: normalizeScheduleFrequencyValue(row.cls, { includeTime: true }),
     freetimeDay: row.freetimeDay ?? "",
@@ -350,9 +421,9 @@ function normalizeDimensionRow(row = {}) {
   return {
     ...createEmptyDimensionRow(),
     ...row,
-    width: row.width ?? "",
-    length: row.length ?? "",
-    height: row.height ?? "",
+    width: normalizeStoredNumericText(row.width),
+    length: normalizeStoredNumericText(row.length),
+    height: normalizeStoredNumericText(row.height),
   };
 }
 
@@ -729,23 +800,20 @@ export default function SeaExportQuotationBuilder() {
         }));
       }
       if (draft.cargoInformation) {
-        setCargoInformation((prev) => ({
-          ...prev,
-          ...draft.cargoInformation,
-          quantities: {
-            ...prev.quantities,
-            ...(draft.cargoInformation.quantities || {}),
-          },
-          specialConditions: {
-            ...prev.specialConditions,
-            ...(draft.cargoInformation.specialConditions || {}),
-          },
-          dimensions:
-            Array.isArray(draft.cargoInformation.dimensions) &&
-            draft.cargoInformation.dimensions.length
-              ? draft.cargoInformation.dimensions.map(normalizeDimensionRow)
-              : prev.dimensions,
-        }));
+        setCargoInformation((prev) =>
+          normalizeCargoInformation({
+            ...prev,
+            ...draft.cargoInformation,
+            quantities: {
+              ...prev.quantities,
+              ...(draft.cargoInformation.quantities || {}),
+            },
+            specialConditions: {
+              ...prev.specialConditions,
+              ...(draft.cargoInformation.specialConditions || {}),
+            },
+          }),
+        );
       }
       if (Array.isArray(draft.originLocalRows)) {
         setOriginLocalRows(
@@ -1129,12 +1197,12 @@ export default function SeaExportQuotationBuilder() {
     }));
   }
 
-  function updateDimensionRow(index, field, value) {
-    setCargoInformation((prev) => ({
-      ...prev,
-      dimensions: prev.dimensions.map((row, rowIndex) =>
-        rowIndex === index
-          ? { ...row, [field]: sanitizeDecimalInput(value) }
+function updateDimensionRow(index, field, value) {
+  setCargoInformation((prev) => ({
+    ...prev,
+    dimensions: prev.dimensions.map((row, rowIndex) =>
+      rowIndex === index
+          ? { ...row, [field]: sanitizeIntegerInput(value) }
           : row,
       ),
     }));
@@ -1492,14 +1560,12 @@ export default function SeaExportQuotationBuilder() {
   }
 
   function extractShippingLineCode(value) {
-    return String(value || "").split("-")[0].trim().toLowerCase();
+    return String(value || "").split("-")[0].trim().toUpperCase();
   }
 
   function formatShippingLineValue(item) {
     const code = String(item?.ShippinglineCode || "").trim();
-    const name = String(item?.ShippinglineName || "").trim();
-    if (!code && !name) return "";
-    return name ? `${code} - (${name})` : code;
+    return code;
   }
 
   function handleShippingLineInput(value) {
@@ -1512,7 +1578,7 @@ export default function SeaExportQuotationBuilder() {
       .filter((item) =>
         String(item?.ShippinglineCode || "")
           .trim()
-          .toLowerCase()
+          .toUpperCase()
           .startsWith(query),
       )
       .slice(0, 50);
@@ -1523,9 +1589,9 @@ export default function SeaExportQuotationBuilder() {
     const code = extractShippingLineCode(value);
     const match = (carrierData || []).find(
       (item) =>
-        String(item?.ShippinglineCode || "").trim().toLowerCase() === code,
+        String(item?.ShippinglineCode || "").trim().toUpperCase() === code,
     );
-    return match ? formatShippingLineValue(match) : value;
+    return match ? formatShippingLineValue(match) : code;
   }
 
   function handleConsignedCustomerChange(value) {
@@ -1637,43 +1703,8 @@ export default function SeaExportQuotationBuilder() {
         setHeader(nextHeader);
 
         const nextCargo = data.cargoInformation
-          ? {
-              goodsDescription: data.cargoInformation.goodsDescription || "",
-              quantities: {
-                quantity20:
-                  data.cargoInformation.quantities?.quantity20 ??
-                  data.cargoInformation.quantities?.["20"] ??
-                  "",
-                quantity40:
-                  data.cargoInformation.quantities?.quantity40 ??
-                  data.cargoInformation.quantities?.["40"] ??
-                  "",
-                quantity45:
-                  data.cargoInformation.quantities?.quantity45 ??
-                  data.cargoInformation.quantities?.["45"] ??
-                  "",
-              },
-              lclQuantity: data.cargoInformation.lclQuantity ?? "",
-              lclUnit: data.cargoInformation.lclUnit ?? "",
-              dimensions: (data.cargoInformation.dimensions || []).map(
-                normalizeDimensionRow,
-              ),
-              weightKg: data.cargoInformation.weightKg ?? "",
-              specialConditions: {
-                temperatureRange:
-                  data.cargoInformation.specialConditions?.temperatureRange ?? "",
-                hazmatClass:
-                  data.cargoInformation.specialConditions?.hazmatClass ?? "",
-                unNumber:
-                  data.cargoInformation.specialConditions?.unNumber ?? "",
-                stackable:
-                  data.cargoInformation.specialConditions?.stackable ?? "",
-              },
-            }
+          ? normalizeCargoInformation(data.cargoInformation)
           : emptyCargoInformation();
-        if (!nextCargo.dimensions.length) {
-          nextCargo.dimensions = [createEmptyDimensionRow()];
-        }
         setCargoInformation(nextCargo);
 
         const originLocal =
@@ -2341,7 +2372,7 @@ export default function SeaExportQuotationBuilder() {
                             setter,
                             index,
                             rateField,
-                            sanitizeDecimalInput(event.target.value),
+                            sanitizeIntegerInput(event.target.value),
                           )
                         }
                         style={tableInputStyle(100)}
@@ -2683,7 +2714,7 @@ export default function SeaExportQuotationBuilder() {
                             setter,
                             index,
                             rateField,
-                            sanitizeDecimalInput(event.target.value),
+                            sanitizeIntegerInput(event.target.value),
                           )
                         }
                         style={tableInputStyle(96)}
@@ -3411,7 +3442,7 @@ export default function SeaExportQuotationBuilder() {
                   onChange={(event) =>
                     setCargoField(
                       "weightKg",
-                      sanitizeDecimalInput(event.target.value),
+                      sanitizeIntegerInput(event.target.value),
                     )
                   }
                   style={baseInputStyle(false)}
@@ -3423,7 +3454,7 @@ export default function SeaExportQuotationBuilder() {
                   onChange={(event) =>
                     setSpecialConditionField(
                       "temperatureRange",
-                      sanitizeDecimalInput(event.target.value),
+                      sanitizeIntegerInput(event.target.value),
                     )
                   }
                   style={baseInputStyle(false)}
@@ -3858,7 +3889,9 @@ export default function SeaExportQuotationBuilder() {
                                 setOceanFreightRows,
                                 index,
                                 field,
-                                sanitizeDecimalInput(event.target.value),
+                                field === "rateLCL"
+                                  ? sanitizeDecimalInput(event.target.value)
+                                  : sanitizeIntegerInput(event.target.value),
                               )
                             }
                             style={tableInputStyle(100)}

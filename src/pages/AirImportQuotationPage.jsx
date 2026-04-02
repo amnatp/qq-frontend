@@ -162,6 +162,23 @@ function normalizePositiveNumberInput(value) {
   return normalized;
 }
 
+function normalizePositiveIntegerInput(value) {
+  return String(value ?? "").replace(/\D+/g, "");
+}
+
+function normalizeStoredNumericText(value, { allowDecimal = false } = {}) {
+  if (value === null || value === undefined || value === "") return "";
+  const numericValue = Number(String(value).replace(/,/g, ""));
+  if (Number.isFinite(numericValue)) {
+    return allowDecimal
+      ? normalizePositiveNumberInput(String(numericValue))
+      : String(Math.round(numericValue));
+  }
+  return allowDecimal
+    ? normalizePositiveNumberInput(value)
+    : normalizePositiveIntegerInput(value);
+}
+
 function toNumber(value) {
   if (value === null || value === undefined || value === "") return 0;
   const number = Number(value);
@@ -174,12 +191,14 @@ function toOptionalNumber(value) {
   return Number.isFinite(number) ? number : undefined;
 }
 
-function formatNumber(value) {
+function formatNumber(value, digits = 0) {
   if (value === null || value === undefined || value === "") return "";
   const number = Number(value);
   if (!Number.isFinite(number)) return "";
-  if (Number.isInteger(number)) return String(number);
-  return number.toFixed(2);
+  return number.toLocaleString(undefined, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
 }
 
 function hasText(value) {
@@ -284,6 +303,20 @@ function createEmptyCargoInformation() {
   };
 }
 
+function normalizeCargoInformation(cargo = {}) {
+  return {
+    ...createEmptyCargoInformation(),
+    ...cargo,
+    quantityPallet: normalizeStoredNumericText(cargo.quantityPallet),
+    quantityCarton: normalizeStoredNumericText(cargo.quantityCarton),
+    weightKg: normalizeStoredNumericText(cargo.weightKg, { allowDecimal: true }),
+    dimensions:
+      Array.isArray(cargo.dimensions) && cargo.dimensions.length
+        ? cargo.dimensions.map(normalizeDimensionRow)
+        : [createEmptyDimensionRow()],
+  };
+}
+
 function createEmptyLocalChargeRow() {
   return {
     itemChargeCode: "",
@@ -371,7 +404,13 @@ function createEmptySurchargeRow() {
 }
 
 function normalizeDimensionRow(row = {}) {
-  return { ...createEmptyDimensionRow(), ...row };
+  return {
+    ...createEmptyDimensionRow(),
+    ...row,
+    width: normalizeStoredNumericText(row.width),
+    length: normalizeStoredNumericText(row.length),
+    height: normalizeStoredNumericText(row.height),
+  };
 }
 
 function normalizeLocalChargeRow(row = {}) {
@@ -381,10 +420,8 @@ function normalizeLocalChargeRow(row = {}) {
     itemChargeCode: row.itemChargeCode ?? row.code ?? "",
     itemChargeName: row.itemChargeName ?? row.name ?? "",
     remark: row.remark ?? row.remarks ?? "",
-    overMinimum:
-      row.overMinimum === undefined || row.overMinimum === null
-        ? ""
-        : String(row.overMinimum),
+    minimum: normalizeStoredNumericText(row.minimum),
+    overMinimum: normalizeStoredNumericText(row.overMinimum),
   };
 }
 
@@ -394,6 +431,7 @@ function normalizeCustomsRow(row = {}) {
     ...row,
     itemChargeCode: row.itemChargeCode ?? row.code ?? "",
     itemChargeName: row.itemChargeName ?? row.name ?? "",
+    chargeRate: normalizeStoredNumericText(row.chargeRate),
     remark: row.remark ?? row.remarks ?? "",
   };
 }
@@ -408,9 +446,12 @@ function normalizeTransportRow(row = {}) {
     fromAddress: row.fromAddress ?? row.pickupAddress ?? "",
     toCity: row.toCity ?? row.destinationCity ?? "",
     toAddress: row.toAddress ?? row.deliveryAddress ?? "",
-    wheels4Quantity: row.wheels4Quantity ?? row.quantities?.wheels4 ?? "",
-    wheels6Quantity: row.wheels6Quantity ?? row.quantities?.wheels6 ?? "",
-    wheels10Quantity: row.wheels10Quantity ?? row.quantities?.wheels10 ?? "",
+    wheels4: normalizeStoredNumericText(row.wheels4),
+    wheels4Quantity: normalizeStoredNumericText(row.wheels4Quantity ?? row.quantities?.wheels4),
+    wheels6: normalizeStoredNumericText(row.wheels6),
+    wheels6Quantity: normalizeStoredNumericText(row.wheels6Quantity ?? row.quantities?.wheels6),
+    wheels10: normalizeStoredNumericText(row.wheels10),
+    wheels10Quantity: normalizeStoredNumericText(row.wheels10Quantity ?? row.quantities?.wheels10),
     remark: row.remark ?? row.remarks ?? "",
   };
 }
@@ -420,6 +461,15 @@ function normalizeAirFreightRow(row = {}) {
     ...createEmptyAirFreightRow(),
     ...row,
     transit: row.transit ?? row.transfer ?? "",
+    min: normalizeStoredNumericText(row.min),
+    rateMinus45Kg: normalizeStoredNumericText(row.rateMinus45Kg),
+    ratePlus45Kg: normalizeStoredNumericText(row.ratePlus45Kg),
+    ratePlus100Kg: normalizeStoredNumericText(row.ratePlus100Kg),
+    ratePlus300Kg: normalizeStoredNumericText(row.ratePlus300Kg),
+    ratePlus500Kg: normalizeStoredNumericText(row.ratePlus500Kg),
+    ratePlus1000Kg: normalizeStoredNumericText(row.ratePlus1000Kg),
+    airline: extractAirlineCode(row.airline),
+    quantity: normalizeStoredNumericText(row.quantity),
     frequency: normalizeScheduleFrequencyValue(row.frequency),
     remark: row.remark ?? row.remarks ?? "",
   };
@@ -431,6 +481,7 @@ function normalizeSurchargeRow(row = {}) {
     ...row,
     itemChargeCode: row.itemChargeCode ?? row.code ?? "",
     itemChargeName: row.itemChargeName ?? row.name ?? "",
+    chargeRate: normalizeStoredNumericText(row.chargeRate),
     remark: row.remark ?? row.remarks ?? "",
   };
 }
@@ -819,15 +870,12 @@ export default function AirImportQuotationPage() {
         }));
       }
       if (draft.cargoInformation) {
-        setCargoInformation((prev) => ({
-          ...prev,
-          ...draft.cargoInformation,
-          dimensions:
-            Array.isArray(draft.cargoInformation.dimensions) &&
-            draft.cargoInformation.dimensions.length
-              ? draft.cargoInformation.dimensions.map(normalizeDimensionRow)
-              : prev.dimensions,
-        }));
+        setCargoInformation((prev) =>
+          normalizeCargoInformation({
+            ...prev,
+            ...draft.cargoInformation,
+          }),
+        );
       }
       if (Array.isArray(draft.originLocalRows)) {
         setOriginLocalRows(
@@ -860,7 +908,7 @@ export default function AirImportQuotationPage() {
         setOriginFhlFwbCurrency(String(draft.originFhlFwbCurrency ?? ""));
       }
       if (draft.originFhlFwbAmount !== undefined) {
-        setOriginFhlFwbAmount(String(draft.originFhlFwbAmount ?? ""));
+        setOriginFhlFwbAmount(normalizeStoredNumericText(draft.originFhlFwbAmount));
       }
       if (Array.isArray(draft.airFreightRows)) {
         setAirFreightRows(
@@ -907,7 +955,7 @@ export default function AirImportQuotationPage() {
         setDestinationFhlFwbCurrency(String(draft.destinationFhlFwbCurrency ?? ""));
       }
       if (draft.destinationFhlFwbAmount !== undefined) {
-        setDestinationFhlFwbAmount(String(draft.destinationFhlFwbAmount ?? ""));
+        setDestinationFhlFwbAmount(normalizeStoredNumericText(draft.destinationFhlFwbAmount));
       }
       if (draft.creditTermDays !== undefined) {
         setCreditTermDays(draft.creditTermDays);
@@ -1057,14 +1105,7 @@ export default function AirImportQuotationPage() {
         }));
 
         const cargo = data.cargoInformation || {};
-        setCargoInformation({
-          ...createEmptyCargoInformation(),
-          ...cargo,
-          dimensions:
-            cargo.dimensions?.length > 0
-              ? cargo.dimensions.map(normalizeDimensionRow)
-              : [createEmptyDimensionRow()],
-        });
+        setCargoInformation(normalizeCargoInformation(cargo));
 
         const originCharge = data.originCharge || {};
         setOriginLocalRows(
@@ -1108,7 +1149,7 @@ export default function AirImportQuotationPage() {
           ),
         );
         setOriginFhlFwbAmount(
-          String(
+          normalizeStoredNumericText(
             originCharge.domesticTransportChargeAtOrigin?.rateSubjectToFhlFwb?.amount ??
               data.airFreightCharge?.remarks?.fhlFwbAmount ??
               400,
@@ -1160,7 +1201,7 @@ export default function AirImportQuotationPage() {
           ),
         );
         setDestinationFhlFwbAmount(
-          String(
+          normalizeStoredNumericText(
             destinationCharge.domesticTransportChargeAtDestination?.rateSubjectToFhlFwb?.amount ?? 400,
           ),
         );
@@ -1569,9 +1610,7 @@ export default function AirImportQuotationPage() {
       .slice(0, 50)
       .map((item) => {
         const code = String(item?.id || "").trim();
-        const name = String(item?.name || "").trim();
-        const label = name ? `${code} - ${name}` : code;
-        return { value: label, label };
+        return { value: code, label: code };
       })
       .filter((item) => item.value);
     setAirlineOptions(matches);
@@ -1580,10 +1619,8 @@ export default function AirImportQuotationPage() {
   function applyAirlineSelection(value) {
     const normalized = extractAirlineCode(value).toLowerCase();
     const match = (airlinesData || []).find((item) => String(item?.id || "").toLowerCase() === normalized) || null;
-    if (!match) return value;
-    const code = String(match.id || "").trim();
-    const name = String(match.name || "").trim();
-    return name ? `${code} - (${name})` : code;
+    if (!match) return extractAirlineCode(value);
+    return String(match.id || "").trim();
   }
 
   function buildLegacyLocalRows(rows) {
@@ -2075,10 +2112,10 @@ export default function AirImportQuotationPage() {
                   <CurrencySelect value={row.currency} onChange={(event) => updateRowField(setter, index, "currency", event.target.value)} data-field={currencyErrorKey} hasError={Boolean(errors[currencyErrorKey])} />
                 </td>
                 <td style={tableCellStyle}>
-                  <FieldControl compact value={row.minimum} onChange={(event) => updateRowField(setter, index, "minimum", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
+                  <FieldControl compact value={row.minimum} onChange={(event) => updateRowField(setter, index, "minimum", normalizePositiveIntegerInput(event.target.value))} style={{ textAlign: "right" }} />
                 </td>
                 <td style={tableCellStyle}>
-                  <FieldControl compact value={row.overMinimum} onChange={(event) => updateRowField(setter, index, "overMinimum", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
+                  <FieldControl compact value={row.overMinimum} onChange={(event) => updateRowField(setter, index, "overMinimum", normalizePositiveIntegerInput(event.target.value))} style={{ textAlign: "right" }} />
                 </td>
                 <td style={tableCellStyle}>
                   <UnitSelect value={row.unit} onChange={(event) => updateRowField(setter, index, "unit", event.target.value)} data-field={unitErrorKey} hasError={Boolean(errors[unitErrorKey])} />
@@ -2147,7 +2184,7 @@ export default function AirImportQuotationPage() {
                   <CurrencySelect value={row.currency} onChange={(event) => updateRowField(setter, index, "currency", event.target.value)} data-field={currencyErrorKey} hasError={Boolean(errors[currencyErrorKey])} />
                 </td>
                 <td style={tableCellStyle}>
-                  <FieldControl compact value={row.chargeRate} onChange={(event) => updateRowField(setter, index, "chargeRate", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
+                  <FieldControl compact value={row.chargeRate} onChange={(event) => updateRowField(setter, index, "chargeRate", normalizePositiveIntegerInput(event.target.value))} style={{ textAlign: "right" }} />
                 </td>
                 <td style={tableCellStyle}>
                   <UnitSelect value={row.unit} onChange={(event) => updateRowField(setter, index, "unit", event.target.value)} data-field={unitErrorKey} hasError={Boolean(errors[unitErrorKey])} />
@@ -2194,7 +2231,7 @@ export default function AirImportQuotationPage() {
             <FieldShell label="Rate subject to FHL / FWB">
               <div style={{ display: "grid", gridTemplateColumns: "96px 1fr 100px", gap: 10, alignItems: "center" }}>
                 <CurrencySelect value={fhlCurrency} onChange={(event) => setFhlCurrency(event.target.value)} />
-                <FieldControl value={fhlAmount} onChange={(event) => setFhlAmount(normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
+                <FieldControl value={fhlAmount} onChange={(event) => setFhlAmount(normalizePositiveIntegerInput(event.target.value))} style={{ textAlign: "right" }} />
                 <FieldControl value="per HAWB." readOnly />
               </div>
             </FieldShell>
@@ -2249,7 +2286,7 @@ export default function AirImportQuotationPage() {
                 </td>
                 {TRANSPORT_RATE_FIELDS.map((field) => (
                   <td key={`${field.rateField}-${index}`} style={tableCellStyle}>
-                    <FieldControl compact value={row[field.rateField]} onChange={(event) => updateRowField(setter, index, field.rateField, normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
+                    <FieldControl compact value={row[field.rateField]} onChange={(event) => updateRowField(setter, index, field.rateField, normalizePositiveIntegerInput(event.target.value))} style={{ textAlign: "right" }} />
                   </td>
                 ))}
                 <td style={tableCellStyle}>
@@ -2321,7 +2358,7 @@ export default function AirImportQuotationPage() {
                   <CurrencySelect value={row.currency} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "currency", event.target.value)} data-field={currencyErrorKey} hasError={Boolean(errors[currencyErrorKey])} />
                 </td>
                 <td style={tableCellStyle}>
-                  <FieldControl compact value={row.chargeRate} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "chargeRate", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
+                  <FieldControl compact value={row.chargeRate} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "chargeRate", normalizePositiveIntegerInput(event.target.value))} style={{ textAlign: "right" }} />
                 </td>
                 <td style={tableCellStyle}>
                   <UnitSelect value={row.unit} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "unit", event.target.value)} data-field={unitErrorKey} hasError={Boolean(errors[unitErrorKey])} />
@@ -2370,7 +2407,7 @@ export default function AirImportQuotationPage() {
               <FieldControl
                 compact
                 value={originFhlFwbAmount}
-                onChange={(event) => setOriginFhlFwbAmount(normalizePositiveNumberInput(event.target.value))}
+                onChange={(event) => setOriginFhlFwbAmount(normalizePositiveIntegerInput(event.target.value))}
                 style={{ width: 110, textAlign: "right" }}
               />
               <span>per HAWB.</span>
@@ -2461,7 +2498,7 @@ export default function AirImportQuotationPage() {
                 </td>
                 {["min", "rateMinus45Kg", "ratePlus45Kg", "ratePlus100Kg", "ratePlus500Kg", "ratePlus1000Kg"].map((field) => (
                   <td key={`${field}-${index}`} style={tableCellStyle}>
-                    <FieldControl compact value={row[field]} onChange={(event) => updateRowField(setAirFreightRows, index, field, normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
+                    <FieldControl compact value={row[field]} onChange={(event) => updateRowField(setAirFreightRows, index, field, normalizePositiveIntegerInput(event.target.value))} style={{ textAlign: "right" }} />
                   </td>
                 ))}
                 <td style={tableCellStyle}>
@@ -2667,8 +2704,8 @@ export default function AirImportQuotationPage() {
               <div style={{ display: "grid", gap: 18 }}>
                 <SubsectionCard title="Cargo Profile">
                   <FieldShell label="Goods Description"><FieldControl as="textarea" rows={3} value={cargoInformation.goodsDescription} onChange={(event) => updateCargo("goodsDescription", event.target.value)} /></FieldShell>
-          <FieldShell label="Quantity Pallet" error={errors.cargoQuantity}><FieldControl value={cargoInformation.quantityPallet} onChange={(event) => updateCargo("quantityPallet", normalizePositiveNumberInput(event.target.value))} data-field="cargoQuantity" hasError={Boolean(errors.cargoQuantity)} /></FieldShell>
-                  <FieldShell label="Quantity Carton" error={errors.cargoQuantity}><FieldControl value={cargoInformation.quantityCarton} onChange={(event) => updateCargo("quantityCarton", normalizePositiveNumberInput(event.target.value))} hasError={Boolean(errors.cargoQuantity)} /></FieldShell>
+          <FieldShell label="Quantity Pallet" error={errors.cargoQuantity}><FieldControl value={cargoInformation.quantityPallet} onChange={(event) => updateCargo("quantityPallet", normalizePositiveIntegerInput(event.target.value))} data-field="cargoQuantity" hasError={Boolean(errors.cargoQuantity)} /></FieldShell>
+                  <FieldShell label="Quantity Carton" error={errors.cargoQuantity}><FieldControl value={cargoInformation.quantityCarton} onChange={(event) => updateCargo("quantityCarton", normalizePositiveIntegerInput(event.target.value))} hasError={Boolean(errors.cargoQuantity)} /></FieldShell>
                   <FieldShell label="Weight (Kg)"><FieldControl value={cargoInformation.weightKg} onChange={(event) => updateCargo("weightKg", normalizePositiveNumberInput(event.target.value))} /></FieldShell>
                   <FieldShell label="Temperature Range (℃)"><FieldControl value={cargoInformation.temperatureRange} onChange={(event) => updateCargo("temperatureRange", event.target.value)} /></FieldShell>
                   <FieldShell label="Hazmat Class">
@@ -2698,9 +2735,9 @@ export default function AirImportQuotationPage() {
                     <tbody>
                       {cargoInformation.dimensions.map((row, index) => (
                         <tr key={`dimension-${index}`}>
-                          <td style={tableCellStyle}><FieldControl compact value={row.width} onChange={(event) => updateDimensionRow(index, "width", normalizePositiveNumberInput(event.target.value))} /></td>
-                          <td style={tableCellStyle}><FieldControl compact value={row.length} onChange={(event) => updateDimensionRow(index, "length", normalizePositiveNumberInput(event.target.value))} /></td>
-                          <td style={tableCellStyle}><FieldControl compact value={row.height} onChange={(event) => updateDimensionRow(index, "height", normalizePositiveNumberInput(event.target.value))} /></td>
+                          <td style={tableCellStyle}><FieldControl compact value={row.width} onChange={(event) => updateDimensionRow(index, "width", normalizePositiveIntegerInput(event.target.value))} /></td>
+                          <td style={tableCellStyle}><FieldControl compact value={row.length} onChange={(event) => updateDimensionRow(index, "length", normalizePositiveIntegerInput(event.target.value))} /></td>
+                          <td style={tableCellStyle}><FieldControl compact value={row.height} onChange={(event) => updateDimensionRow(index, "height", normalizePositiveIntegerInput(event.target.value))} /></td>
                           <td style={tableCellStyle}>
                             <ActionButton variant="danger" disabled={cargoInformation.dimensions.length === 1} onClick={() => removeDimensionRow(index)}>
                               Remove
