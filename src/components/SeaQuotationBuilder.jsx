@@ -363,6 +363,10 @@ function normalizeStoredNumericText(value, { allowDecimal = false } = {}) {
   return allowDecimal ? sanitizeDecimalInput(value) : sanitizeIntegerInput(value);
 }
 
+function extractShippingLineCode(value) {
+  return String(value || "").split("-")[0].trim().toUpperCase();
+}
+
 function normalizeCargoInformation(cargo = {}) {
   const quantities = cargo.quantities || {};
   const specialConditions = cargo.specialConditions || {};
@@ -1825,10 +1829,6 @@ function updateDimensionRow(index, field, value) {
     }
     updateRow(setter, index, "itemChargeCode", match.itemCode || normalized);
     updateRow(setter, index, "itemChargeName", match.itemDescription || "");
-  }
-
-  function extractShippingLineCode(value) {
-    return String(value || "").split("-")[0].trim().toUpperCase();
   }
 
   function formatShippingLineValue(item) {
