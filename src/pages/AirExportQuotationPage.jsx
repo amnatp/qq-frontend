@@ -206,6 +206,21 @@ function hasText(value) {
   return String(value).trim() !== "";
 }
 
+function resolveFilledText(...values) {
+  for (const value of values) {
+    if (typeof value === "string" && value.trim()) return value;
+    if (value && typeof value === "object") {
+      const combined = Object.values(value)
+        .filter(hasText)
+        .map((item) => String(item).trim())
+        .join("\n")
+        .trim();
+      if (combined) return combined;
+    }
+  }
+  return "";
+}
+
 function hasAnyRowValue(row, ignoredKeys = ["total"]) {
   return Object.entries(row || {}).some(([key, value]) => {
     if (ignoredKeys.includes(key)) return false;
@@ -378,8 +393,11 @@ function createEmptyAirFreightRow() {
     rateMinus45Kg: "",
     ratePlus45Kg: "",
     ratePlus100Kg: "",
+    ratePlus300Kg: "",
     ratePlus500Kg: "",
     ratePlus1000Kg: "",
+    ssc: "",
+    fsc: "",
     airline: "",
     frequency: "",
     quantity: "",
@@ -468,6 +486,8 @@ function normalizeAirFreightRow(row = {}) {
     ratePlus300Kg: normalizeStoredNumericText(row.ratePlus300Kg),
     ratePlus500Kg: normalizeStoredNumericText(row.ratePlus500Kg),
     ratePlus1000Kg: normalizeStoredNumericText(row.ratePlus1000Kg),
+    ssc: normalizeStoredNumericText(row.ssc),
+    fsc: normalizeStoredNumericText(row.fsc),
     airline: extractAirlineCode(row.airline),
     quantity: normalizeStoredNumericText(row.quantity),
     frequency: normalizeScheduleFrequencyValue(row.frequency),
@@ -554,6 +574,7 @@ function resolveAirFreightRate(row) {
   const quantity = toNumber(row.quantity);
   if (quantity >= 1000) return toNumber(row.ratePlus1000Kg);
   if (quantity >= 500) return toNumber(row.ratePlus500Kg);
+  if (quantity >= 300) return toNumber(row.ratePlus300Kg);
   if (quantity >= 100) return toNumber(row.ratePlus100Kg);
   if (quantity >= 45) return toNumber(row.ratePlus45Kg);
   if (quantity > 0) return toNumber(row.rateMinus45Kg);
@@ -860,6 +881,7 @@ export default function AirExportQuotationPage() {
     storageKey: draftStorageKey,
     data: draftSnapshot,
     ready: draftReady,
+    restoreEnabled: !isEdit,
     onRestore: (draft) => {
       if (!draft || typeof draft !== "object") return;
       if (draft.header) {
@@ -1116,9 +1138,13 @@ export default function AirExportQuotationPage() {
               : [createEmptyLocalChargeRow()],
         );
         setOriginLocalRemark(
-          originCharge.localChargeAtOrigin?.remarksText ||
-            data.localCharge?.remarksText ||
+          resolveFilledText(
+            originCharge.localChargeAtOrigin?.remarksText,
+            originCharge.localChargeAtOrigin?.remarks,
+            data.localCharge?.remarksText,
+            data.localCharge?.remarks,
             DEFAULT_LOCAL_REMARK,
+          ),
         );
         setOriginCustomsRows(
           originCharge.customsClearanceChargeAtOrigin?.rows?.length
@@ -1135,10 +1161,13 @@ export default function AirExportQuotationPage() {
               : [createEmptyTransportRow()],
         );
         setOriginTransportNotes(
-          originCharge.domesticTransportChargeAtOrigin?.notesText ||
-            data.transportCharge?.notesText ||
-            data.transportCharge?.notes ||
+          resolveFilledText(
+            originCharge.domesticTransportChargeAtOrigin?.notesText,
+            originCharge.domesticTransportChargeAtOrigin?.notes,
+            data.transportCharge?.notesText,
+            data.transportCharge?.notes,
             DEFAULT_ORIGIN_TRANSPORT_NOTE,
+          ),
         );
         setOriginFhlFwbCurrency(
           String(
@@ -1178,7 +1207,11 @@ export default function AirExportQuotationPage() {
             : [createEmptyLocalChargeRow()],
         );
         setDestinationLocalRemark(
-          destinationCharge.localChargeAtDestination?.remarksText || DEFAULT_LOCAL_REMARK,
+          resolveFilledText(
+            destinationCharge.localChargeAtDestination?.remarksText,
+            destinationCharge.localChargeAtDestination?.remarks,
+            DEFAULT_LOCAL_REMARK,
+          ),
         );
         setDestinationCustomsRows(
           destinationCharge.customsClearanceChargeAtDestination?.rows?.length
@@ -1191,7 +1224,10 @@ export default function AirExportQuotationPage() {
             : [createEmptyTransportRow()],
         );
         setDestinationTransportNotes(
-          destinationCharge.domesticTransportChargeAtDestination?.notesText || "",
+          resolveFilledText(
+            destinationCharge.domesticTransportChargeAtDestination?.notesText,
+            destinationCharge.domesticTransportChargeAtDestination?.notes,
+          ),
         );
         setDestinationFhlFwbCurrency(
           String(
@@ -1291,8 +1327,12 @@ export default function AirExportQuotationPage() {
     if (approvedTouchedRef.current.name) return;
     const nextName = buildAttentionDisplayName(header);
     if (!nextName) return;
-    setSignatureApproved((prev) => (prev.name === nextName ? prev : { ...prev, name: nextName }));
+    setSignatureApproved((prev) => {
+      if (isEdit && prev.name?.trim()) return prev;
+      return prev.name === nextName ? prev : { ...prev, name: nextName };
+    });
   }, [
+    isEdit,
     header.attentionTitle,
     header.attentionName,
     header.attentionSurname,
@@ -1307,25 +1347,45 @@ export default function AirExportQuotationPage() {
     setSignatureApproved((prev) => {
       const next = { ...prev };
       let changed = false;
-      if (!approvedTouchedRef.current.company && nextCompany && prev.company !== nextCompany) {
+      if (
+        !approvedTouchedRef.current.company &&
+        nextCompany &&
+        (!isEdit || !prev.company?.trim()) &&
+        prev.company !== nextCompany
+      ) {
         next.company = nextCompany;
         changed = true;
       }
-      if (!approvedTouchedRef.current.phoneNo && nextPhone && prev.phoneNo !== nextPhone) {
+      if (
+        !approvedTouchedRef.current.phoneNo &&
+        nextPhone &&
+        (!isEdit || !prev.phoneNo?.trim()) &&
+        prev.phoneNo !== nextPhone
+      ) {
         next.phoneNo = nextPhone;
         changed = true;
       }
-      if (!approvedTouchedRef.current.officeNo && nextOffice && prev.officeNo !== nextOffice) {
+      if (
+        !approvedTouchedRef.current.officeNo &&
+        nextOffice &&
+        (!isEdit || !prev.officeNo?.trim()) &&
+        prev.officeNo !== nextOffice
+      ) {
         next.officeNo = nextOffice;
         changed = true;
       }
-      if (!approvedTouchedRef.current.ext && nextExt && prev.ext !== nextExt) {
+      if (
+        !approvedTouchedRef.current.ext &&
+        nextExt &&
+        (!isEdit || !prev.ext?.trim()) &&
+        prev.ext !== nextExt
+      ) {
         next.ext = nextExt;
         changed = true;
       }
       return changed ? next : prev;
     });
-  }, [header.phoneNumber, header.officeNumber, header.ext, header.consignedShipmentBy]);
+  }, [header.phoneNumber, header.officeNumber, header.ext, header.consignedShipmentBy, isEdit]);
 
   async function loadAirportOptions(value) {
     const query = extractAirportCode(value);
@@ -1851,8 +1911,11 @@ export default function AirExportQuotationPage() {
         rateMinus45Kg: toOptionalNumber(row.rateMinus45Kg),
         ratePlus45Kg: toOptionalNumber(row.ratePlus45Kg),
         ratePlus100Kg: toOptionalNumber(row.ratePlus100Kg),
+        ratePlus300Kg: toOptionalNumber(row.ratePlus300Kg),
         ratePlus500Kg: toOptionalNumber(row.ratePlus500Kg),
         ratePlus1000Kg: toOptionalNumber(row.ratePlus1000Kg),
+        ssc: toOptionalNumber(row.ssc),
+        fsc: toOptionalNumber(row.fsc),
         airline: row.airline,
         frequency: normalizeScheduleFrequencyValue(row.frequency),
         quantity,
@@ -2432,7 +2495,7 @@ export default function AirExportQuotationPage() {
           </div>
         }
       >
-        <TableWrap minWidth={1960}>
+        <TableWrap minWidth={2280}>
           <thead>
             <tr>
               <th style={tableHeaderCellStyle}>Origin Code</th>
@@ -2446,8 +2509,11 @@ export default function AirExportQuotationPage() {
               <th style={tableHeaderCellStyle}>-45 Kg</th>
               <th style={tableHeaderCellStyle}>+45 Kg</th>
               <th style={tableHeaderCellStyle}>+100 Kg</th>
+              <th style={tableHeaderCellStyle}>+300 Kg</th>
               <th style={tableHeaderCellStyle}>+500 Kg</th>
               <th style={tableHeaderCellStyle}>+1,000 Kg</th>
+              <th style={tableHeaderCellStyle}>SSC/Kg</th>
+              <th style={tableHeaderCellStyle}>FSC/Kg</th>
               <th style={tableHeaderCellStyle}>Airline</th>
               <th style={tableHeaderCellStyle}>Frequency</th>
           <th style={tableHeaderCellStyle}>Inquiry No.</th>
@@ -2513,7 +2579,7 @@ export default function AirExportQuotationPage() {
                 <td style={tableCellStyle}>
                   <CurrencySelect value={row.currency} onChange={(event) => updateRowField(setAirFreightRows, index, "currency", event.target.value)} data-field={currencyErrorKey} hasError={Boolean(errors[currencyErrorKey])} />
                 </td>
-                {["min", "rateMinus45Kg", "ratePlus45Kg", "ratePlus100Kg", "ratePlus500Kg", "ratePlus1000Kg"].map((field) => (
+                {["min", "rateMinus45Kg", "ratePlus45Kg", "ratePlus100Kg", "ratePlus300Kg", "ratePlus500Kg", "ratePlus1000Kg", "ssc", "fsc"].map((field) => (
                   <td key={`${field}-${index}`} style={tableCellStyle}>
                     <FieldControl compact value={row[field]} onChange={(event) => updateRowField(setAirFreightRows, index, field, normalizePositiveIntegerInput(event.target.value))} style={{ textAlign: "right" }} />
                   </td>

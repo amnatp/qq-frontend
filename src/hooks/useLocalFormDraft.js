@@ -68,6 +68,7 @@ export function useLocalFormDraft({
   onRestore,
   enabled = true,
   ready = true,
+  restoreEnabled = true,
 }) {
   const [draftMeta, setDraftMeta] = useState({
     restoredAt: null,
@@ -95,6 +96,7 @@ export function useLocalFormDraft({
   useEffect(() => {
     if (!enabled || !ready || restoreAttemptedRef.current) return;
     restoreAttemptedRef.current = true;
+    if (!restoreEnabled) return;
     const entry = readDraftEntry(storageKey);
     if (!entry?.data) return;
     restoreCallbackRef.current?.(entry.data);
@@ -103,7 +105,7 @@ export function useLocalFormDraft({
       restoredAt: entry.savedAt || Date.now(),
       savedAt: entry.savedAt || prev.savedAt,
     }));
-  }, [enabled, ready, storageKey]);
+  }, [enabled, ready, restoreEnabled, storageKey]);
 
   useEffect(() => {
     saveFnRef.current = () => {

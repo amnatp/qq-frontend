@@ -390,7 +390,7 @@ function normalizeOceanRow(row = {}, currency = "USD") {
     ...createEmptyOceanRow(currency),
     ...row,
     placeOfReceiptCode: row.placeOfReceiptCode ?? row.originPortCode ?? "",
-    placeOfReceiptName: row.placeOfReceiptName ?? "",
+    placeOfReceiptName: row.placeOfReceiptName ?? row.placeOfReceive ?? "",
     portOfLoadingCode: row.portOfLoadingCode ?? row.originPortCode ?? "",
     portOfLoadingName: row.portOfLoadingName ?? row.originPortName ?? "",
     portOfDischargeCode:
@@ -413,8 +413,13 @@ function normalizeOceanRow(row = {}, currency = "USD") {
     shippingLine: extractShippingLineCode(
       row.shippingLineCode ?? row.shippingLine,
     ),
-    etd: normalizeScheduleFrequencyValue(row.etd),
-    cls: normalizeScheduleFrequencyValue(row.cls, { includeTime: true }),
+    etd: normalizeScheduleFrequencyValue(
+      row.etd ?? row.effectiveRate ?? normalizeDateInput(row.effectiveRateDate),
+    ),
+    cls: normalizeScheduleFrequencyValue(
+      row.cls ?? row.validityRate ?? normalizeDateInput(row.validityRateDate),
+      { includeTime: true },
+    ),
     freetimeDay: row.freetimeDay ?? "",
     inquiryNo: row.inquiryNo ?? "",
     total: "",
@@ -794,6 +799,7 @@ export default function SeaExportQuotationBuilder() {
     storageKey: draftStorageKey,
     data: draftSnapshot,
     ready: draftReady,
+    restoreEnabled: !isEdit,
     onRestore: (draft) => {
       if (!draft || typeof draft !== "object") return;
       if (draft.header) {
@@ -1137,13 +1143,19 @@ export default function SeaExportQuotationBuilder() {
     setSignatureApproved((prev) => {
       const next = { ...prev };
       let changed = false;
-      if (!approvedTouchedRef.current.name && nextName && next.name !== nextName) {
+      if (
+        !approvedTouchedRef.current.name &&
+        nextName &&
+        (!isEdit || !next.name?.trim()) &&
+        next.name !== nextName
+      ) {
         next.name = nextName;
         changed = true;
       }
       if (
         !approvedTouchedRef.current.company &&
         header.consignedShipmentBy &&
+        (!isEdit || !next.company?.trim()) &&
         next.company !== header.consignedShipmentBy
       ) {
         next.company = header.consignedShipmentBy;
@@ -1152,6 +1164,7 @@ export default function SeaExportQuotationBuilder() {
       if (
         !approvedTouchedRef.current.phoneNo &&
         header.phoneNumber &&
+        (!isEdit || !next.phoneNo?.trim()) &&
         next.phoneNo !== header.phoneNumber
       ) {
         next.phoneNo = header.phoneNumber;
@@ -1160,18 +1173,24 @@ export default function SeaExportQuotationBuilder() {
       if (
         !approvedTouchedRef.current.officeNo &&
         header.officeNumber &&
+        (!isEdit || !next.officeNo?.trim()) &&
         next.officeNo !== header.officeNumber
       ) {
         next.officeNo = header.officeNumber;
         changed = true;
       }
-      if (!approvedTouchedRef.current.ext && header.ext && next.ext !== header.ext) {
+      if (
+        !approvedTouchedRef.current.ext &&
+        header.ext &&
+        (!isEdit || !next.ext?.trim()) &&
+        next.ext !== header.ext
+      ) {
         next.ext = header.ext;
         changed = true;
       }
       return changed ? next : prev;
     });
-  }, [header]);
+  }, [header, isEdit]);
 
   function setHeaderField(field, value) {
     setHeader((prev) => ({ ...prev, [field]: value }));
