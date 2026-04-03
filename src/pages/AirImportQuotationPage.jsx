@@ -439,7 +439,7 @@ function normalizeLocalChargeRow(row = {}) {
     itemChargeName: row.itemChargeName ?? row.name ?? "",
     remark: row.remark ?? row.remarks ?? "",
     minimum: normalizeStoredNumericText(row.minimum),
-    overMinimum: normalizeStoredNumericText(row.overMinimum),
+    overMinimum: normalizeStoredNumericText(row.overMinimum, { allowDecimal: true }),
   };
 }
 
@@ -2179,7 +2179,7 @@ export default function AirImportQuotationPage() {
                   <FieldControl compact value={row.minimum} onChange={(event) => updateRowField(setter, index, "minimum", normalizePositiveIntegerInput(event.target.value))} style={{ textAlign: "right" }} />
                 </td>
                 <td style={tableCellStyle}>
-                  <FieldControl compact value={row.overMinimum} onChange={(event) => updateRowField(setter, index, "overMinimum", normalizePositiveIntegerInput(event.target.value))} style={{ textAlign: "right" }} />
+                  <FieldControl compact value={row.overMinimum} onChange={(event) => updateRowField(setter, index, "overMinimum", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
                 </td>
                 <td style={tableCellStyle}>
                   <UnitSelect value={row.unit} onChange={(event) => updateRowField(setter, index, "unit", event.target.value)} data-field={unitErrorKey} hasError={Boolean(errors[unitErrorKey])} />
