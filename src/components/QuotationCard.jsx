@@ -89,6 +89,14 @@ function getWinStatusClass(winStatus) {
   return "font-medium text-slate-500";
 }
 
+const MANAGER_ROLES = [
+  "SalesManager",
+  "MarketingManager",
+  "SeniorManager",
+  "GeneralManager",
+  "SuperAdmin",
+];
+
 export default function QuotationCard({
   quotation,
   userRole,
@@ -119,11 +127,15 @@ export default function QuotationCard({
   const normalizedType = normalizeType(type);
   const meta = TYPE_META[normalizedType];
   const normalizedWinStatus = normalizeWinStatus(winStatus);
+  const normalizedStatus = String(status || "").trim().toLowerCase();
   const isCreator = owner && userId && String(owner) === String(userId);
   const hasFinalWinStatus =
     normalizedWinStatus === "Win" || normalizedWinStatus === "Loss";
+  const isRejected = normalizedStatus === "revision required";
+  const isSalesLike = ["Sales", "Marketing"].includes(userRole);
+  const isManagerLike = MANAGER_ROLES.includes(userRole);
   const canEdit =
-    ["Sales", "Marketing"].includes(userRole) &&
+    (isSalesLike || (isManagerLike && isRejected)) &&
     isCreator &&
     !hasFinalWinStatus;
   const canManageWinStatus = isCreator && status === "Approved";
