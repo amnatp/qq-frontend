@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Modal, Input } from "antd";
 import { getToken } from "../auth";
 import { getProfile } from "../api";
+import { downloadWithAuth } from "../utils/download";
 import { buildPreviewWindowUrl } from "../utils/previewRoute";
 
 const TYPE_META = {
@@ -10,36 +11,48 @@ const TYPE_META = {
     pill: "bg-blue-100 text-blue-800",
     previewPath: (id) => `/sea-export-quotations/${id}`,
     apiType: "export",
+    downloadType: "export",
+    filePrefix: "SeaExport",
   },
   SeaImport: {
     label: "Sea Import",
     pill: "bg-emerald-100 text-emerald-800",
     previewPath: (id) => `/sea-import-quotations/${id}`,
     apiType: "import",
+    downloadType: "import",
+    filePrefix: "SeaImport",
   },
   SeaTriangle: {
     label: "Sea Triangle",
     pill: "bg-amber-100 text-amber-800",
     previewPath: (id) => `/sea-triangle-quotation/${id}`,
     apiType: "triangle",
+    downloadType: "triangle",
+    filePrefix: "SeaTriangle",
   },
   AirExport: {
     label: "Air Export",
     pill: "bg-indigo-100 text-indigo-800",
     previewPath: (id) => `/air-export-quotations/${id}`,
     apiType: "air-export",
+    downloadType: "air-export",
+    filePrefix: "AirExport",
   },
   AirImport: {
     label: "Air Import",
     pill: "bg-cyan-100 text-cyan-800",
     previewPath: (id) => `/air-import-quotations/${id}`,
     apiType: "air-import",
+    downloadType: "air-import",
+    filePrefix: "AirImport",
   },
   AirTriangle: {
     label: "Air Triangle",
     pill: "bg-fuchsia-100 text-fuchsia-800",
     previewPath: (id) => `/air-triangle-quotations/${id}`,
     apiType: "air-triangle",
+    downloadType: "air-triangle",
+    filePrefix: "AirTriangle",
   },
 };
 
@@ -305,31 +318,18 @@ export default function PendingApproval() {
                   onClick={async () => {
                     const token = getToken();
                     try {
-                      const res = await fetch(
-                        `${API_URL}/api/quotations/${meta.apiType}/${q.id}/download`,
-                        {
-                          headers: token
-                            ? { Authorization: `Bearer ${token}` }
-                            : {},
-                        },
-                      );
-                      if (!res.ok) throw new Error("Download failed");
-                      const blob = await res.blob();
-                      const url = window.URL.createObjectURL(blob);
-                      const a = document.createElement("a");
-                      a.href = url;
-                      a.download = `${meta.label.replace(/\s+/g, "")}_${q.quotationNo || q.id}.xlsx`;
-                      document.body.appendChild(a);
-                      a.click();
-                      a.remove();
-                      window.URL.revokeObjectURL(url);
+                      await downloadWithAuth({
+                        url: `${API_URL}/api/quotations/${meta.downloadType}/${q.id}/download?format=pdf`,
+                        token,
+                        filename: `${meta.filePrefix}_${q.quotationNo || q.id}.pdf`,
+                      });
                     } catch (err) {
                       setError(err.message || "Download failed");
                     }
                   }}
                   className="py-2 rounded-lg bg-slate-100 text-slate-900 font-semibold hover:bg-slate-200 transition"
                 >
-                  Download
+                  Download PDF
                 </button>
                 <button
                   onClick={() => handleApprove(q)}

@@ -195,7 +195,7 @@ const CURRENCIES = [
   "ZMW",
   "ZWL",
 ];
-const CONTAINER_TYPE_OPTIONS = ["DC", "DG", "HC", "RF", "OT"];
+const CONTAINER_TYPE_OPTIONS = ["DC", "DG", "HC", "RF", "OT", "FR"];
 const UNIT_OPTIONS = ["Per Container", "Per CBM", "Per Shipment", "Per Set"];
 
 // Row templates

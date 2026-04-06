@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+﻿import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Modal } from "antd";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -83,15 +83,15 @@ const INCOTERM_OPTIONS = [
 const STACKABLE_OPTIONS = ["", "Yes", "No"];
 const HAZMAT_CLASS_OPTIONS = [
   "None",
-  "Class 1 – Explosives",
-  "Class 2 – Gases",
-  "Class 3 – Flammable Liquids",
-  "Class 4 – Flammable Solids",
-  "Class 5 – Oxidizers & Organic Peroxides",
-  "Class 6 – Toxic & Infectious Substances",
-  "Class 7 – Radioactive Material",
-  "Class 8 – Corrosives",
-  "Class 9 – Miscellaneous Dangerous Good",
+  "Class 1 โ€“ Explosives",
+  "Class 2 โ€“ Gases",
+  "Class 3 โ€“ Flammable Liquids",
+  "Class 4 โ€“ Flammable Solids",
+  "Class 5 โ€“ Oxidizers & Organic Peroxides",
+  "Class 6 โ€“ Toxic & Infectious Substances",
+  "Class 7 โ€“ Radioactive Material",
+  "Class 8 โ€“ Corrosives",
+  "Class 9 โ€“ Miscellaneous Dangerous Good",
 ];
 const UNIT_OPTIONS = [
   "Per AWB",
@@ -438,7 +438,7 @@ function normalizeLocalChargeRow(row = {}) {
     itemChargeCode: row.itemChargeCode ?? row.code ?? "",
     itemChargeName: row.itemChargeName ?? row.name ?? "",
     remark: row.remark ?? row.remarks ?? "",
-    minimum: normalizeStoredNumericText(row.minimum),
+    minimum: normalizeStoredNumericText(row.minimum, { allowDecimal: true }),
     overMinimum: normalizeStoredNumericText(row.overMinimum, { allowDecimal: true }),
   };
 }
@@ -2177,7 +2177,7 @@ export default function AirExportQuotationPage() {
                   />
                 </td>
                 <td style={tableCellStyle}>
-                  <FieldControl compact value={row.minimum} onChange={(event) => updateRowField(setter, index, "minimum", normalizePositiveIntegerInput(event.target.value))} style={{ textAlign: "right" }} />
+                  <FieldControl compact value={row.minimum} onChange={(event) => updateRowField(setter, index, "minimum", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
                 </td>
                 <td style={tableCellStyle}>
                   <FieldControl compact value={row.overMinimum} onChange={(event) => updateRowField(setter, index, "overMinimum", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
@@ -2790,7 +2790,7 @@ export default function AirExportQuotationPage() {
           <FieldShell label="Quantity Pallet" error={errors.cargoQuantity}><FieldControl value={cargoInformation.quantityPallet} onChange={(event) => updateCargo("quantityPallet", normalizePositiveIntegerInput(event.target.value))} data-field="cargoQuantity" hasError={Boolean(errors.cargoQuantity)} /></FieldShell>
                   <FieldShell label="Quantity Carton" error={errors.cargoQuantity}><FieldControl value={cargoInformation.quantityCarton} onChange={(event) => updateCargo("quantityCarton", normalizePositiveIntegerInput(event.target.value))} hasError={Boolean(errors.cargoQuantity)} /></FieldShell>
                   <FieldShell label="Weight (Kg)"><FieldControl value={cargoInformation.weightKg} onChange={(event) => updateCargo("weightKg", normalizePositiveNumberInput(event.target.value))} /></FieldShell>
-                  <FieldShell label="Temperature Range (℃)"><FieldControl value={cargoInformation.temperatureRange} onChange={(event) => updateCargo("temperatureRange", event.target.value)} /></FieldShell>
+                  <FieldShell label="Temperature Range (โ)"><FieldControl value={cargoInformation.temperatureRange} onChange={(event) => updateCargo("temperatureRange", event.target.value)} /></FieldShell>
                   <FieldShell label="Hazmat Class">
                     <FieldControl as="select" value={cargoInformation.hazmatClass} onChange={(event) => updateCargo("hazmatClass", event.target.value)}>
                       <option value="">Select</option>
@@ -2901,3 +2901,5 @@ export default function AirExportQuotationPage() {
     </QuotationPageShell>
   );
 }
+
+
