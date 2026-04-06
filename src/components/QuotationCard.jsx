@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Modal } from "antd";
+import { CopyOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import { getToken } from "../auth";
 import { updateQuotationWinStatus } from "../api";
@@ -10,6 +11,7 @@ const TYPE_META = {
   SeaExport: {
     label: "Sea Export",
     pill: "bg-blue-100 text-blue-800",
+    createPath: () => "/sea-export",
     previewPath: (id) => `/sea-export-quotations/${id}`,
     editPath: (id) => `/sea-export/${id}/edit`,
     downloadType: "export",
@@ -18,6 +20,7 @@ const TYPE_META = {
   SeaImport: {
     label: "Sea Import",
     pill: "bg-emerald-100 text-emerald-800",
+    createPath: () => "/sea-import",
     previewPath: (id) => `/sea-import-quotations/${id}`,
     editPath: (id) => `/sea-import/${id}/edit`,
     downloadType: "import",
@@ -26,6 +29,7 @@ const TYPE_META = {
   SeaTriangle: {
     label: "Sea Triangle",
     pill: "bg-amber-100 text-amber-800",
+    createPath: () => "/sea-triangle",
     previewPath: (id) => `/sea-triangle-quotation/${id}`,
     editPath: (id) => `/sea-triangle/${id}/edit`,
     downloadType: "triangle",
@@ -34,6 +38,7 @@ const TYPE_META = {
   AirExport: {
     label: "Air Export",
     pill: "bg-indigo-100 text-indigo-800",
+    createPath: () => "/air-export",
     previewPath: (id) => `/air-export-quotations/${id}`,
     editPath: (id) => `/air-export/${id}/edit`,
     downloadType: "air-export",
@@ -42,6 +47,7 @@ const TYPE_META = {
   AirImport: {
     label: "Air Import",
     pill: "bg-cyan-100 text-cyan-800",
+    createPath: () => "/air-import",
     previewPath: (id) => `/air-import-quotations/${id}`,
     editPath: (id) => `/air-import/${id}/edit`,
     downloadType: "air-import",
@@ -50,6 +56,7 @@ const TYPE_META = {
   AirTriangle: {
     label: "Air Triangle",
     pill: "bg-fuchsia-100 text-fuchsia-800",
+    createPath: () => "/air-triangle",
     previewPath: (id) => `/air-triangle-quotations/${id}`,
     editPath: (id) => `/air-triangle/${id}/edit`,
     downloadType: "air-triangle",
@@ -138,6 +145,7 @@ export default function QuotationCard({
     (isSalesLike || (isManagerLike && isRejected)) &&
     isCreator &&
     !hasFinalWinStatus;
+  const canDuplicate = Boolean(resolvedId && isCreator);
   const canManageWinStatus = isCreator && status === "Approved";
   const canDownload = status === "Approved";
   const statusClass =
@@ -327,6 +335,23 @@ export default function QuotationCard({
             className="flex-1 py-2 rounded-lg bg-amber-500 text-white font-semibold hover:bg-amber-600 transition"
           >
             Edit
+          </button>
+        )}
+        {canDuplicate && (
+          <button
+            type="button"
+            title="Duplicate quotation"
+            aria-label="Duplicate quotation"
+            onClick={() =>
+              navigate(meta.createPath(), {
+                state: {
+                  duplicateFromId: resolvedId,
+                },
+              })
+            }
+            className="w-11 shrink-0 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition flex items-center justify-center"
+          >
+            <CopyOutlined style={{ fontSize: 16 }} />
           </button>
         )}
       </div>

@@ -867,6 +867,11 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
   const navigate = useNavigate();
   const location = useLocation();
   const config = getSeaFormConfig(mode);
+  const duplicateSourceId =
+    !isEdit && location.state?.duplicateFromId
+      ? String(location.state.duplicateFromId).trim()
+      : "";
+  const hasDuplicatePrefill = Boolean(duplicateSourceId);
 
   const [header, setHeader] = useState(() => ({
     ...emptyHeaderState(),
@@ -909,7 +914,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
   );
   const [creditTermDays, setCreditTermDays] = useState("30");
   const [footerRemark, setFooterRemark] = useState(DEFAULT_FOOTER_REMARK);
-  const [draftReady, setDraftReady] = useState(!isEdit);
+  const [draftReady, setDraftReady] = useState(!isEdit && !hasDuplicatePrefill);
   const [signatureProposed, setSignatureProposed] = useState({
     name: "",
     company: "",
@@ -942,6 +947,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
 
   const formRef = useRef(null);
   const inquiryPrefillRef = useRef(false);
+  const duplicatePrefillRef = useRef(false);
   const proposedTouchedRef = useRef({
     name: false,
     company: false,
@@ -1052,7 +1058,7 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
     data: draftSnapshot,
     enabled: true,
     ready: draftReady,
-    restoreEnabled: !isEdit,
+    restoreEnabled: !isEdit && !hasDuplicatePrefill,
     onRestore: (draft) => {
       if (!draft || typeof draft !== "object") return;
       if (draft.header) {
@@ -1213,6 +1219,159 @@ export default function SeaQuotationBuilder({ mode = "export" }) {
     [cargoInformation],
   );
   const isLclLoadType = String(header.loadType || "").toUpperCase() === "LCL";
+
+  function setApprovedTouchedFromSignature(signature) {
+    approvedTouchedRef.current = {
+      name: Boolean(String(signature?.name || "").trim()),
+      company: Boolean(String(signature?.company || "").trim()),
+      phoneNo: Boolean(String(signature?.phoneNo || "").trim()),
+      officeNo: Boolean(String(signature?.officeNo || "").trim()),
+      ext: Boolean(String(signature?.ext || "").trim()),
+    };
+  }
+
+  function applyLoadedQuotationData(data, { duplicate = false } = {}) {
+    const loadedHeader = getDocumentHeader(data, config.headerKey);
+    const nextLoadType =
+      getNormalizedLoadType(loadedHeader.loadType) ||
+      getNormalizedLoadType(loadedHeader.shipmentType) ||
+      "FCL";
+    const nextShipmentType2 =
+      getNormalizedLegacyShipmentType(loadedHeader.shipmentType2) ||
+      getNormalizedLegacyShipmentType(loadedHeader.shipmentType);
+    const originLocal =
+      data.originCharge?.localChargeAtOrigin?.rows ||
+      data[config.legacy.local]?.rows ||
+      [];
+    const originCustoms =
+      data.originCharge?.customsClearanceChargeAtOrigin?.rows ||
+      data[config.legacy.customs]?.rows ||
+      [];
+    const originTransport =
+      data.originCharge?.domesticTransportChargeAtOrigin?.rows ||
+      data[config.legacy.transport]?.rows ||
+      [];
+    const oceanRows =
+      data.freightCharge?.oceanFreightCharge?.rows ||
+      data[config.legacy.ocean]?.rows ||
+      [];
+    const surchargeRows =
+      data.freightCharge?.oceanFreightSurcharge?.rows ||
+      data[config.legacy.others]?.rows ||
+      [];
+    const destinationLocal =
+      data.destinationCharge?.localChargeAtDestination?.rows || [];
+    const destinationCustoms =
+      data.destinationCharge?.customsClearanceChargeAtDestination?.rows || [];
+    const destinationTransport =
+      data.destinationCharge?.domesticTransportChargeAtDestination?.rows || [];
+    const nextHeader = {
+      ...emptyHeaderState(),
+      ...loadedHeader,
+      dateOfIssue: duplicate
+        ? getCurrentDateString()
+        : normalizeDateInput(
+            loadedHeader.dateOfIssue || getCurrentDateString(),
+          ),
+      timeOfIssue: duplicate ? "" : loadedHeader.timeOfIssue || "",
+      quotationEffective: normalizeDateInput(loadedHeader.quotationEffective),
+      quotationValid: normalizeDateInput(loadedHeader.quotationValid),
+      quotationNo: duplicate ? "" : loadedHeader.quotationNo || data.quotationNo || "",
+      subQuotationNo: duplicate ? "" : loadedHeader.subQuotationNo || "",
+      quotationStatus: duplicate
+        ? "Pending"
+        : loadedHeader.quotationStatus || "Pending",
+      rejectionReason: duplicate ? "" : loadedHeader.rejectionReason || "",
+      shipmentType: nextLoadType,
+      shipmentType2: nextShipmentType2,
+      inquiryNo: loadedHeader.inquiryNo || "",
+      loadType: nextLoadType,
+    };
+    setHeader(nextHeader);
+
+    const nextCargo = data.cargoInformation
+      ? normalizeCargoInformation(data.cargoInformation)
+      : emptyCargoInformation();
+    setCargoInformation(nextCargo);
+
+    setOriginLocalRows(
+      originLocal.length
+        ? originLocal.map((row) => normalizeChargeRow(row, "THB"))
+        : [createEmptyChargeRow()],
+    );
+    setOriginCustomsRows(
+      originCustoms.length
+        ? originCustoms.map((row) => normalizeChargeRow(row, "THB"))
+        : [createEmptyChargeRow()],
+    );
+    setOriginTransportRows(
+      originTransport.length
+        ? originTransport.map((row) => normalizeTransportRow(row, "THB"))
+        : [createEmptyTransportRow()],
+    );
+    setOceanFreightRows(
+      oceanRows.length
+        ? oceanRows.map((row) => normalizeOceanRow(row, "USD"))
+        : [createEmptyOceanRow()],
+    );
+    setOceanSurchargeRows(
+      surchargeRows.length
+        ? surchargeRows.map((row) => normalizeChargeRow(row, "USD"))
+        : [createEmptyChargeRow()],
+    );
+    setDestinationLocalRows(
+      destinationLocal.length
+        ? destinationLocal.map((row) => normalizeChargeRow(row, "USD"))
+        : [createEmptyChargeRow()],
+    );
+    setDestinationCustomsRows(
+      destinationCustoms.length
+        ? destinationCustoms.map((row) => normalizeChargeRow(row, "USD"))
+        : [createEmptyChargeRow()],
+    );
+    setDestinationTransportRows(
+      destinationTransport.length
+        ? destinationTransport.map((row) => normalizeTransportRow(row, "USD"))
+        : [createEmptyTransportRow()],
+    );
+    setOceanSurchargeRemark(
+      data.freightCharge?.oceanFreightSurcharge?.remarks ||
+        data[config.legacy.others]?.remarks ||
+        data[config.legacy.ocean]?.remarks ||
+        DEFAULT_SURCHARGE_REMARK,
+    );
+    setOriginTransportNotes(
+      data.originCharge?.domesticTransportChargeAtOrigin?.notes ||
+        data[config.legacy.transport]?.notes ||
+        DEFAULT_TRANSPORT_NOTE,
+    );
+    setDestinationTransportNotes(
+      data.destinationCharge?.domesticTransportChargeAtDestination?.notes ||
+        DEFAULT_TRANSPORT_NOTE,
+    );
+    setCreditTermDays(String(data.creditTermDays ?? "30"));
+    setFooterRemark(String(data.footerRemark || DEFAULT_FOOTER_REMARK));
+    setSignatureProposed(
+      data.signatureProposed || {
+        name: "",
+        company: "",
+        phoneNo: "",
+        officeNo: "",
+        ext: "",
+      },
+    );
+    const nextSignatureApproved = data.signatureApproved || {
+      name: "",
+      company: "",
+      phoneNo: "",
+      officeNo: "",
+      ext: "",
+    };
+    if (duplicate) {
+      setApprovedTouchedFromSignature(nextSignatureApproved);
+    }
+    setSignatureApproved(nextSignatureApproved);
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -2011,138 +2170,7 @@ function updateDimensionRow(index, field, value) {
         if (!response.ok) throw new Error("Failed to load quotation");
         const data = await response.json();
         if (cancelled) return;
-        const loadedHeader = getDocumentHeader(data, config.headerKey);
-        const nextLoadType =
-          getNormalizedLoadType(loadedHeader.loadType) ||
-          getNormalizedLoadType(loadedHeader.shipmentType) ||
-          "FCL";
-        const nextShipmentType2 =
-          getNormalizedLegacyShipmentType(loadedHeader.shipmentType2) ||
-          getNormalizedLegacyShipmentType(loadedHeader.shipmentType);
-        const originLocal =
-          data.originCharge?.localChargeAtOrigin?.rows ||
-          data[config.legacy.local]?.rows ||
-          [];
-        const originCustoms =
-          data.originCharge?.customsClearanceChargeAtOrigin?.rows ||
-          data[config.legacy.customs]?.rows ||
-          [];
-        const originTransport =
-          data.originCharge?.domesticTransportChargeAtOrigin?.rows ||
-          data[config.legacy.transport]?.rows ||
-          [];
-        const oceanRows =
-          data.freightCharge?.oceanFreightCharge?.rows ||
-          data[config.legacy.ocean]?.rows ||
-          [];
-        const surchargeRows =
-          data.freightCharge?.oceanFreightSurcharge?.rows ||
-          data[config.legacy.others]?.rows ||
-          [];
-        const destinationLocal =
-          data.destinationCharge?.localChargeAtDestination?.rows || [];
-        const destinationCustoms =
-          data.destinationCharge?.customsClearanceChargeAtDestination?.rows || [];
-        const destinationTransport =
-          data.destinationCharge?.domesticTransportChargeAtDestination?.rows || [];
-        const nextHeader = {
-          ...emptyHeaderState(),
-          ...loadedHeader,
-          dateOfIssue: normalizeDateInput(
-            loadedHeader.dateOfIssue || getCurrentDateString(),
-          ),
-          timeOfIssue: loadedHeader.timeOfIssue || "",
-          quotationEffective: normalizeDateInput(loadedHeader.quotationEffective),
-          quotationValid: normalizeDateInput(loadedHeader.quotationValid),
-          quotationNo: loadedHeader.quotationNo || data.quotationNo || "",
-          subQuotationNo: loadedHeader.subQuotationNo || "",
-          shipmentType: nextLoadType,
-          shipmentType2: nextShipmentType2,
-          inquiryNo: loadedHeader.inquiryNo || "",
-          loadType: nextLoadType,
-        };
-        setHeader(nextHeader);
-
-        const nextCargo = data.cargoInformation
-          ? normalizeCargoInformation(data.cargoInformation)
-          : emptyCargoInformation();
-        setCargoInformation(nextCargo);
-
-        setOriginLocalRows(
-          originLocal.length
-            ? originLocal.map((row) => normalizeChargeRow(row, "THB"))
-            : [createEmptyChargeRow()],
-        );
-        setOriginCustomsRows(
-          originCustoms.length
-            ? originCustoms.map((row) => normalizeChargeRow(row, "THB"))
-            : [createEmptyChargeRow()],
-        );
-        setOriginTransportRows(
-          originTransport.length
-            ? originTransport.map((row) => normalizeTransportRow(row, "THB"))
-            : [createEmptyTransportRow()],
-        );
-        setOceanFreightRows(
-          oceanRows.length
-            ? oceanRows.map((row) => normalizeOceanRow(row, "USD"))
-            : [createEmptyOceanRow()],
-        );
-        setOceanSurchargeRows(
-          surchargeRows.length
-            ? surchargeRows.map((row) => normalizeChargeRow(row, "USD"))
-            : [createEmptyChargeRow()],
-        );
-        setDestinationLocalRows(
-          destinationLocal.length
-            ? destinationLocal.map((row) => normalizeChargeRow(row, "USD"))
-            : [createEmptyChargeRow()],
-        );
-        setDestinationCustomsRows(
-          destinationCustoms.length
-            ? destinationCustoms.map((row) => normalizeChargeRow(row, "USD"))
-            : [createEmptyChargeRow()],
-        );
-        setDestinationTransportRows(
-          destinationTransport.length
-            ? destinationTransport.map((row) => normalizeTransportRow(row, "USD"))
-            : [createEmptyTransportRow()],
-        );
-        setOceanSurchargeRemark(
-          data.freightCharge?.oceanFreightSurcharge?.remarks ||
-            data[config.legacy.others]?.remarks ||
-            data[config.legacy.ocean]?.remarks ||
-            DEFAULT_SURCHARGE_REMARK,
-        );
-        setOriginTransportNotes(
-          data.originCharge?.domesticTransportChargeAtOrigin?.notes ||
-            data[config.legacy.transport]?.notes ||
-            DEFAULT_TRANSPORT_NOTE,
-        );
-        setDestinationTransportNotes(
-          data.destinationCharge?.domesticTransportChargeAtDestination?.notes ||
-            DEFAULT_TRANSPORT_NOTE,
-        );
-        setCreditTermDays(String(data.creditTermDays ?? "30"));
-        setFooterRemark(String(data.footerRemark || DEFAULT_FOOTER_REMARK));
-        setSignatureProposed(
-          data.signatureProposed || {
-            name: "",
-            company: "",
-            phoneNo: "",
-            officeNo: "",
-            ext: "",
-          },
-        );
-        setSignatureApproved(
-          data.signatureApproved || {
-            name: "",
-            company: "",
-            phoneNo: "",
-            officeNo: "",
-            ext: "",
-          },
-        );
+        applyLoadedQuotationData(data);
       } catch (error) {
         setFail(error.message || "Failed to load quotation");
       } finally {
@@ -2157,6 +2185,41 @@ function updateDimensionRow(index, field, value) {
       cancelled = true;
     };
   }, [config.headerKey, config.legacy.customs, config.legacy.local, config.legacy.ocean, config.legacy.others, config.legacy.transport, config.previewType, id, isEdit]);
+
+  useEffect(() => {
+    if (isEdit || duplicatePrefillRef.current || !duplicateSourceId) return;
+    let cancelled = false;
+    duplicatePrefillRef.current = true;
+    const loadDuplicateQuotation = async () => {
+      setDraftReady(false);
+      setLoading(true);
+      setFail("");
+      try {
+        const token = getToken();
+        const response = await fetch(
+          `${API_URL}/api/quotations/${config.previewType}/${duplicateSourceId}/preview`,
+          {
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          },
+        );
+        if (!response.ok) throw new Error("Failed to load quotation");
+        const data = await response.json();
+        if (cancelled) return;
+        applyLoadedQuotationData(data, { duplicate: true });
+      } catch (error) {
+        setFail(error.message || "Failed to load quotation");
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+          setDraftReady(true);
+        }
+      }
+    };
+    void loadDuplicateQuotation();
+    return () => {
+      cancelled = true;
+    };
+  }, [config.previewType, duplicateSourceId, isEdit]);
 
   useEffect(() => {
     if (isEdit || inquiryPrefillRef.current) return;

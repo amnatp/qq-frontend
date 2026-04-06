@@ -1,6 +1,6 @@
 ﻿import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Modal } from "antd";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   getAirportByCode,
   getChargeCodes,
@@ -746,6 +746,12 @@ export default function AirExportQuotationPage() {
   const { id } = useParams();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
+  const location = useLocation();
+  const duplicateSourceId =
+    !isEdit && location.state?.duplicateFromId
+      ? String(location.state.duplicateFromId).trim()
+      : "";
+  const hasDuplicatePrefill = Boolean(duplicateSourceId);
 
   const [header, setHeader] = useState(createEmptyHeader);
   const [cargoInformation, setCargoInformation] = useState(createEmptyCargoInformation);
@@ -767,7 +773,7 @@ export default function AirExportQuotationPage() {
   const [destinationFhlFwbAmount, setDestinationFhlFwbAmount] = useState("400");
   const [creditTermDays, setCreditTermDays] = useState(30);
   const [footerRemark, setFooterRemark] = useState(DEFAULT_FOOTER_REMARK);
-  const [draftReady, setDraftReady] = useState(!isEdit);
+  const [draftReady, setDraftReady] = useState(!isEdit && !hasDuplicatePrefill);
   const [signatureProposed, setSignatureProposed] = useState({
     name: "",
     company: "",
@@ -828,6 +834,7 @@ export default function AirExportQuotationPage() {
     officeNo: false,
     ext: false,
   });
+  const duplicatePrefillRef = useRef(false);
 
   const draftStorageKey = useMemo(
     () => buildFormDraftKey("air-export", isEdit ? id : ""),
@@ -889,7 +896,7 @@ export default function AirExportQuotationPage() {
     storageKey: draftStorageKey,
     data: draftSnapshot,
     ready: draftReady,
-    restoreEnabled: !isEdit,
+    restoreEnabled: !isEdit && !hasDuplicatePrefill,
     onRestore: (draft) => {
       if (!draft || typeof draft !== "object") return;
       if (draft.header) {
@@ -1069,6 +1076,165 @@ export default function AirExportQuotationPage() {
     return {};
   }
 
+  function setApprovedTouchedFromSignature(signature) {
+    approvedTouchedRef.current = {
+      name: Boolean(String(signature?.name || "").trim()),
+      company: Boolean(String(signature?.company || "").trim()),
+      phoneNo: Boolean(String(signature?.phoneNo || "").trim()),
+      officeNo: Boolean(String(signature?.officeNo || "").trim()),
+      ext: Boolean(String(signature?.ext || "").trim()),
+    };
+  }
+
+  function applyLoadedQuotationData(data, { duplicate = false } = {}) {
+    const nextHeader = data.airHeader || {};
+    setHeader({
+      ...createEmptyHeader(),
+      ...nextHeader,
+      dateOfIssue: duplicate
+        ? getCurrentDateString()
+        : normalizeDateInput(nextHeader.dateOfIssue || getCurrentDateString()),
+      timeOfIssue: duplicate ? "" : nextHeader.timeOfIssue || "",
+      quotationEffective: normalizeDateInput(nextHeader.quotationEffective || ""),
+      quotationValid: normalizeDateInput(nextHeader.quotationValid || ""),
+      quotationNo: duplicate ? "" : nextHeader.quotationNo || "",
+      subQuotationNo: duplicate ? "" : nextHeader.subQuotationNo || "",
+      quotationStatus: duplicate
+        ? "Pending"
+        : nextHeader.quotationStatus || "Pending",
+      rejectionReason: duplicate ? "" : nextHeader.rejectionReason || "",
+      inquiryType: nextHeader.inquiryType || "",
+      inquiryNo: nextHeader.inquiryNo || "",
+    });
+
+    const cargo = data.cargoInformation || {};
+    setCargoInformation(normalizeCargoInformation(cargo));
+
+    const originCharge = data.originCharge || {};
+    setOriginLocalRows(
+      originCharge.localChargeAtOrigin?.rows?.length
+        ? originCharge.localChargeAtOrigin.rows.map(normalizeLocalChargeRow)
+        : data.localCharge?.rows?.length
+          ? data.localCharge.rows.map(normalizeLocalChargeRow)
+          : [createEmptyLocalChargeRow()],
+    );
+    setOriginLocalRemark(
+      resolveFilledText(
+        originCharge.localChargeAtOrigin?.remarksText,
+        originCharge.localChargeAtOrigin?.remarks,
+        data.localCharge?.remarksText,
+        data.localCharge?.remarks,
+        DEFAULT_LOCAL_REMARK,
+      ),
+    );
+    setOriginCustomsRows(
+      originCharge.customsClearanceChargeAtOrigin?.rows?.length
+        ? originCharge.customsClearanceChargeAtOrigin.rows.map(normalizeCustomsRow)
+        : data.customsClearance?.rows?.length
+          ? data.customsClearance.rows.map(normalizeCustomsRow)
+          : [createEmptyCustomsRow()],
+    );
+    setOriginTransportRows(
+      originCharge.domesticTransportChargeAtOrigin?.rows?.length
+        ? originCharge.domesticTransportChargeAtOrigin.rows.map(normalizeTransportRow)
+        : data.transportCharge?.rows?.length
+          ? data.transportCharge.rows.map(normalizeTransportRow)
+          : [createEmptyTransportRow()],
+    );
+    setOriginTransportNotes(
+      resolveFilledText(
+        originCharge.domesticTransportChargeAtOrigin?.notesText,
+        originCharge.domesticTransportChargeAtOrigin?.notes,
+        data.transportCharge?.notesText,
+        data.transportCharge?.notes,
+        DEFAULT_ORIGIN_TRANSPORT_NOTE,
+      ),
+    );
+    setOriginFhlFwbCurrency(
+      String(
+        originCharge.domesticTransportChargeAtOrigin?.rateSubjectToFhlFwb?.currency ??
+          data.airFreightRemarks?.fhlFwbCurrency ??
+          "",
+      ),
+    );
+    setOriginFhlFwbAmount(
+      normalizeStoredNumericText(
+        originCharge.domesticTransportChargeAtOrigin?.rateSubjectToFhlFwb?.amount ??
+          data.airFreightRemarks?.fhlFwbAmount ??
+          400,
+      ),
+    );
+
+    const freightCharge = data.freightCharge || {};
+    setAirFreightRows(
+      freightCharge.airFreightCharge?.rows?.length
+        ? freightCharge.airFreightCharge.rows.map(normalizeAirFreightRow)
+        : data.airFreight?.rows?.length
+          ? data.airFreight.rows.map(normalizeAirFreightRow)
+          : [createEmptyAirFreightRow()],
+    );
+    setAirFreightSurchargeRows(
+      freightCharge.airFreightSurcharge?.rows?.length
+        ? freightCharge.airFreightSurcharge.rows.map(normalizeSurchargeRow)
+        : data.othersCharge?.rows?.length
+          ? data.othersCharge.rows.map(normalizeSurchargeRow)
+          : [createEmptySurchargeRow()],
+    );
+
+    const destinationCharge = data.destinationCharge || {};
+    setDestinationLocalRows(
+      destinationCharge.localChargeAtDestination?.rows?.length
+        ? destinationCharge.localChargeAtDestination.rows.map(normalizeLocalChargeRow)
+        : [createEmptyLocalChargeRow()],
+    );
+    setDestinationLocalRemark(
+      resolveFilledText(
+        destinationCharge.localChargeAtDestination?.remarksText,
+        destinationCharge.localChargeAtDestination?.remarks,
+        DEFAULT_LOCAL_REMARK,
+      ),
+    );
+    setDestinationCustomsRows(
+      destinationCharge.customsClearanceChargeAtDestination?.rows?.length
+        ? destinationCharge.customsClearanceChargeAtDestination.rows.map(normalizeCustomsRow)
+        : [createEmptyCustomsRow()],
+    );
+    setDestinationTransportRows(
+      destinationCharge.domesticTransportChargeAtDestination?.rows?.length
+        ? destinationCharge.domesticTransportChargeAtDestination.rows.map(normalizeTransportRow)
+        : [createEmptyTransportRow()],
+    );
+    setDestinationTransportNotes(
+      resolveFilledText(
+        destinationCharge.domesticTransportChargeAtDestination?.notesText,
+        destinationCharge.domesticTransportChargeAtDestination?.notes,
+      ),
+    );
+    setDestinationFhlFwbCurrency(
+      String(
+        destinationCharge.domesticTransportChargeAtDestination?.rateSubjectToFhlFwb?.currency ??
+          "",
+      ),
+    );
+    setDestinationFhlFwbAmount(
+      normalizeStoredNumericText(
+        destinationCharge.domesticTransportChargeAtDestination?.rateSubjectToFhlFwb?.amount ?? 400,
+      ),
+    );
+
+    setCreditTermDays(data.creditTermDays ?? 30);
+    setFooterRemark(data.footerRemark || data.footerRemarksText || DEFAULT_FOOTER_REMARK);
+    setSignatureProposed(
+      data.signatureProposed || { name: "", company: "", phoneNo: "", officeNo: "", ext: "" },
+    );
+    const nextSignatureApproved =
+      data.signatureApproved || { name: "", company: "", phoneNo: "", officeNo: "", ext: "" };
+    if (duplicate) {
+      setApprovedTouchedFromSignature(nextSignatureApproved);
+    }
+    setSignatureApproved(nextSignatureApproved);
+  }
+
   useEffect(() => {
     let cancelled = false;
     const bootstrap = async () => {
@@ -1118,145 +1284,7 @@ export default function AirExportQuotationPage() {
         if (!response.ok) throw new Error("Failed to load quotation");
         const data = await response.json();
         if (cancelled) return;
-
-        const nextHeader = data.airHeader || {};
-        setHeader((prev) => ({
-          ...prev,
-          ...nextHeader,
-          dateOfIssue: normalizeDateInput(nextHeader.dateOfIssue || prev.dateOfIssue),
-          quotationEffective: normalizeDateInput(nextHeader.quotationEffective || prev.quotationEffective),
-          quotationValid: normalizeDateInput(nextHeader.quotationValid || prev.quotationValid),
-          quotationNo: nextHeader.quotationNo || prev.quotationNo,
-          subQuotationNo: nextHeader.subQuotationNo || prev.subQuotationNo,
-          quotationStatus: nextHeader.quotationStatus || prev.quotationStatus,
-          rejectionReason: nextHeader.rejectionReason || "",
-          inquiryType: nextHeader.inquiryType || "",
-          inquiryNo: nextHeader.inquiryNo || "",
-        }));
-
-        const cargo = data.cargoInformation || {};
-        setCargoInformation(normalizeCargoInformation(cargo));
-
-        const originCharge = data.originCharge || {};
-        setOriginLocalRows(
-          originCharge.localChargeAtOrigin?.rows?.length
-            ? originCharge.localChargeAtOrigin.rows.map(normalizeLocalChargeRow)
-            : data.localCharge?.rows?.length
-              ? data.localCharge.rows.map(normalizeLocalChargeRow)
-              : [createEmptyLocalChargeRow()],
-        );
-        setOriginLocalRemark(
-          resolveFilledText(
-            originCharge.localChargeAtOrigin?.remarksText,
-            originCharge.localChargeAtOrigin?.remarks,
-            data.localCharge?.remarksText,
-            data.localCharge?.remarks,
-            DEFAULT_LOCAL_REMARK,
-          ),
-        );
-        setOriginCustomsRows(
-          originCharge.customsClearanceChargeAtOrigin?.rows?.length
-            ? originCharge.customsClearanceChargeAtOrigin.rows.map(normalizeCustomsRow)
-            : data.customsClearance?.rows?.length
-              ? data.customsClearance.rows.map(normalizeCustomsRow)
-              : [createEmptyCustomsRow()],
-        );
-        setOriginTransportRows(
-          originCharge.domesticTransportChargeAtOrigin?.rows?.length
-            ? originCharge.domesticTransportChargeAtOrigin.rows.map(normalizeTransportRow)
-            : data.transportCharge?.rows?.length
-              ? data.transportCharge.rows.map(normalizeTransportRow)
-              : [createEmptyTransportRow()],
-        );
-        setOriginTransportNotes(
-          resolveFilledText(
-            originCharge.domesticTransportChargeAtOrigin?.notesText,
-            originCharge.domesticTransportChargeAtOrigin?.notes,
-            data.transportCharge?.notesText,
-            data.transportCharge?.notes,
-            DEFAULT_ORIGIN_TRANSPORT_NOTE,
-          ),
-        );
-        setOriginFhlFwbCurrency(
-          String(
-            originCharge.domesticTransportChargeAtOrigin?.rateSubjectToFhlFwb?.currency ??
-              data.airFreightRemarks?.fhlFwbCurrency ??
-              "",
-          ),
-        );
-        setOriginFhlFwbAmount(
-          normalizeStoredNumericText(
-            originCharge.domesticTransportChargeAtOrigin?.rateSubjectToFhlFwb?.amount ??
-              data.airFreightRemarks?.fhlFwbAmount ??
-              400,
-          ),
-        );
-
-        const freightCharge = data.freightCharge || {};
-        setAirFreightRows(
-          freightCharge.airFreightCharge?.rows?.length
-            ? freightCharge.airFreightCharge.rows.map(normalizeAirFreightRow)
-            : data.airFreight?.rows?.length
-              ? data.airFreight.rows.map(normalizeAirFreightRow)
-              : [createEmptyAirFreightRow()],
-        );
-        setAirFreightSurchargeRows(
-          freightCharge.airFreightSurcharge?.rows?.length
-            ? freightCharge.airFreightSurcharge.rows.map(normalizeSurchargeRow)
-            : data.othersCharge?.rows?.length
-              ? data.othersCharge.rows.map(normalizeSurchargeRow)
-              : [createEmptySurchargeRow()],
-        );
-
-        const destinationCharge = data.destinationCharge || {};
-        setDestinationLocalRows(
-          destinationCharge.localChargeAtDestination?.rows?.length
-            ? destinationCharge.localChargeAtDestination.rows.map(normalizeLocalChargeRow)
-            : [createEmptyLocalChargeRow()],
-        );
-        setDestinationLocalRemark(
-          resolveFilledText(
-            destinationCharge.localChargeAtDestination?.remarksText,
-            destinationCharge.localChargeAtDestination?.remarks,
-            DEFAULT_LOCAL_REMARK,
-          ),
-        );
-        setDestinationCustomsRows(
-          destinationCharge.customsClearanceChargeAtDestination?.rows?.length
-            ? destinationCharge.customsClearanceChargeAtDestination.rows.map(normalizeCustomsRow)
-            : [createEmptyCustomsRow()],
-        );
-        setDestinationTransportRows(
-          destinationCharge.domesticTransportChargeAtDestination?.rows?.length
-            ? destinationCharge.domesticTransportChargeAtDestination.rows.map(normalizeTransportRow)
-            : [createEmptyTransportRow()],
-        );
-        setDestinationTransportNotes(
-          resolveFilledText(
-            destinationCharge.domesticTransportChargeAtDestination?.notesText,
-            destinationCharge.domesticTransportChargeAtDestination?.notes,
-          ),
-        );
-        setDestinationFhlFwbCurrency(
-          String(
-            destinationCharge.domesticTransportChargeAtDestination?.rateSubjectToFhlFwb?.currency ??
-              "",
-          ),
-        );
-        setDestinationFhlFwbAmount(
-          normalizeStoredNumericText(
-            destinationCharge.domesticTransportChargeAtDestination?.rateSubjectToFhlFwb?.amount ?? 400,
-          ),
-        );
-
-        setCreditTermDays(data.creditTermDays ?? 30);
-        setFooterRemark(data.footerRemark || data.footerRemarksText || DEFAULT_FOOTER_REMARK);
-        setSignatureProposed(
-          data.signatureProposed || { name: "", company: "", phoneNo: "", officeNo: "", ext: "" },
-        );
-        setSignatureApproved(
-          data.signatureApproved || { name: "", company: "", phoneNo: "", officeNo: "", ext: "" },
-        );
+        applyLoadedQuotationData(data);
       } catch (err) {
         setError(err.message || "Failed to load quotation");
       } finally {
@@ -1271,6 +1299,39 @@ export default function AirExportQuotationPage() {
       cancelled = true;
     };
   }, [id, isEdit]);
+
+  useEffect(() => {
+    if (isEdit || duplicatePrefillRef.current || !duplicateSourceId) return;
+    let cancelled = false;
+    duplicatePrefillRef.current = true;
+    const fetchDuplicate = async () => {
+      setDraftReady(false);
+      setLoading(true);
+      setError("");
+      try {
+        const token = getToken();
+        const response = await fetch(
+          `${API_URL}/api/quotations/air-export/${duplicateSourceId}/preview`,
+          { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+        );
+        if (!response.ok) throw new Error("Failed to load quotation");
+        const data = await response.json();
+        if (cancelled) return;
+        applyLoadedQuotationData(data, { duplicate: true });
+      } catch (err) {
+        setError(err.message || "Failed to load quotation");
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+          setDraftReady(true);
+        }
+      }
+    };
+    fetchDuplicate();
+    return () => {
+      cancelled = true;
+    };
+  }, [duplicateSourceId, isEdit]);
 
   useEffect(() => {
     let cancelled = false;
