@@ -246,7 +246,15 @@ function buildAttentionDisplayName(header) {
 }
 
 function normalizeChargeCodeQuery(value) {
-  return String(value || "").trim().toUpperCase();
+  return String(value || "").trim();
+}
+
+function normalizeChargeCodeCode(value) {
+  return normalizeChargeCodeQuery(value).toUpperCase();
+}
+
+function normalizeChargeCodeName(value) {
+  return normalizeChargeCodeQuery(value).toLowerCase();
 }
 
 function normalizeAirportCode(value) {
@@ -1586,57 +1594,83 @@ export default function AirImportQuotationPage() {
 
   async function loadChargeCodeOptions(value) {
     const query = normalizeChargeCodeQuery(value);
-    chargeCodeQueryRef.current = query;
+    const cacheKey = normalizeChargeCodeName(query);
+    chargeCodeQueryRef.current = cacheKey;
     if (!query || query.length < 2) {
       setChargeCodeOptions([]);
       return [];
     }
-    if (chargeCodeCacheRef.current.has(query)) {
-      const cached = chargeCodeCacheRef.current.get(query);
+    if (chargeCodeCacheRef.current.has(cacheKey)) {
+      const cached = chargeCodeCacheRef.current.get(cacheKey);
       setChargeCodeOptions(cached);
       return cached;
     }
-    if (chargeCodeInflightRef.current.has(query)) {
-      const inflight = chargeCodeInflightRef.current.get(query);
+    if (chargeCodeInflightRef.current.has(cacheKey)) {
+      const inflight = chargeCodeInflightRef.current.get(cacheKey);
       const list = await inflight;
-      if (chargeCodeQueryRef.current === query) setChargeCodeOptions(list);
+      if (chargeCodeQueryRef.current === cacheKey) setChargeCodeOptions(list);
       return list;
     }
     const request = (async () => {
       try {
         const data = await getChargeCodes(query);
-        return Array.isArray(data) ? data : [];
+        const list = Array.isArray(data) ? data : [];
+        const codeQuery = normalizeChargeCodeCode(query);
+        return list.filter((item) => {
+          const code = normalizeChargeCodeCode(item?.itemCode);
+          const description = normalizeChargeCodeName(item?.itemDescription);
+          return code.startsWith(codeQuery) || description.includes(cacheKey);
+        });
       } catch {
         return [];
       } finally {
-        chargeCodeInflightRef.current.delete(query);
+        chargeCodeInflightRef.current.delete(cacheKey);
       }
     })();
-    chargeCodeInflightRef.current.set(query, request);
+    chargeCodeInflightRef.current.set(cacheKey, request);
     const list = await request;
-    chargeCodeCacheRef.current.set(query, list);
-    if (chargeCodeQueryRef.current === query) setChargeCodeOptions(list);
+    chargeCodeCacheRef.current.set(cacheKey, list);
+    if (chargeCodeQueryRef.current === cacheKey) setChargeCodeOptions(list);
     return list;
   }
 
   function findChargeCodeByCode(code, options = chargeCodeOptions) {
-    const normalized = normalizeChargeCodeQuery(code);
+    const normalized = normalizeChargeCodeCode(code);
     if (!normalized) return null;
     return options.find((item) => String(item?.itemCode || "").toUpperCase() === normalized) || null;
   }
 
+  function findChargeCodeByName(value, options = chargeCodeOptions) {
+    const normalizedName = normalizeChargeCodeName(value);
+    const normalizedCode = normalizeChargeCodeCode(value);
+    if (!normalizedName) return null;
+    return (
+      options.find((item) => {
+        const code = normalizeChargeCodeCode(item?.itemCode);
+        const description = normalizeChargeCodeName(item?.itemDescription);
+        return code === normalizedCode || description === normalizedName;
+      }) || null
+    );
+  }
+
   function handleChargeCodeInputChange(setter, rowIndex, codeField, nameField, value) {
-    const normalized = normalizeChargeCodeQuery(value);
+    const nextName = String(value ?? "");
+    const normalized = normalizeChargeCodeQuery(nextName);
     if (!normalized) {
       updateRowField(setter, rowIndex, codeField, "");
       updateRowField(setter, rowIndex, nameField, "");
       setChargeCodeOptions([]);
       return;
     }
-    updateRowField(setter, rowIndex, codeField, normalized);
+    updateRowField(setter, rowIndex, nameField, nextName);
     void loadChargeCodeOptions(normalized);
-    const match = findChargeCodeByCode(normalized);
-    updateRowField(setter, rowIndex, nameField, match?.itemDescription || "");
+    const match = findChargeCodeByName(normalized);
+    updateRowField(
+      setter,
+      rowIndex,
+      codeField,
+      match?.itemCode ? normalizeChargeCodeCode(match.itemCode) : "",
+    );
   }
 
   async function handleChargeCodeBlur(setter, rowIndex, codeField, nameField, value) {
@@ -1646,17 +1680,27 @@ export default function AirImportQuotationPage() {
       updateRowField(setter, rowIndex, nameField, "");
       return;
     }
-    let match = findChargeCodeByCode(normalized);
+    let match = findChargeCodeByName(normalized);
     if (!match) {
       const list = await loadChargeCodeOptions(normalized);
-      match = findChargeCodeByCode(normalized, list);
+      match = findChargeCodeByName(normalized, list);
     }
     if (!match) {
-      updateRowField(setter, rowIndex, nameField, "");
+      updateRowField(setter, rowIndex, codeField, "");
       return;
     }
-    updateRowField(setter, rowIndex, codeField, match.itemCode || normalized);
-    updateRowField(setter, rowIndex, nameField, match.itemDescription || "");
+    updateRowField(
+      setter,
+      rowIndex,
+      codeField,
+      normalizeChargeCodeCode(match.itemCode || normalized),
+    );
+    updateRowField(
+      setter,
+      rowIndex,
+      nameField,
+      String(match.itemDescription || "").trim() || normalized,
+    );
   }
 
   function handleAirlineInput(value) {
@@ -2155,12 +2199,15 @@ export default function AirImportQuotationPage() {
               return (
               <tr key={`${title}-${index}`}>
                 <td style={tableCellStyle}>
+                  <ReadonlyDerivedField value={row.itemChargeCode} />
+                </td>
+                <td style={tableCellStyle}>
                   <FieldControl
                     compact
                     list={CHARGE_CODE_DATALIST_ID}
                     data-field={itemChargeErrorKey}
                     hasError={Boolean(errors[itemChargeErrorKey])}
-                    value={row.itemChargeCode}
+                    value={row.itemChargeName}
                     onChange={(event) =>
                       handleChargeCodeInputChange(setter, index, "itemChargeCode", "itemChargeName", event.target.value)
                     }
@@ -2168,9 +2215,6 @@ export default function AirImportQuotationPage() {
                       handleChargeCodeBlur(setter, index, "itemChargeCode", "itemChargeName", event.target.value)
                     }
                   />
-                </td>
-                <td style={tableCellStyle}>
-                  <ReadonlyDerivedField value={row.itemChargeName} />
                 </td>
                 <td style={tableCellStyle}>
                   <CurrencySelect value={row.currency} onChange={(event) => updateRowField(setter, index, "currency", event.target.value)} data-field={currencyErrorKey} hasError={Boolean(errors[currencyErrorKey])} />
@@ -2227,12 +2271,15 @@ export default function AirImportQuotationPage() {
               return (
               <tr key={`${title}-${index}`}>
                 <td style={tableCellStyle}>
+                  <ReadonlyDerivedField value={row.itemChargeCode} />
+                </td>
+                <td style={tableCellStyle}>
                   <FieldControl
                     compact
                     list={CHARGE_CODE_DATALIST_ID}
                     data-field={itemChargeErrorKey}
                     hasError={Boolean(errors[itemChargeErrorKey])}
-                    value={row.itemChargeCode}
+                    value={row.itemChargeName}
                     onChange={(event) =>
                       handleChargeCodeInputChange(setter, index, "itemChargeCode", "itemChargeName", event.target.value)
                     }
@@ -2240,9 +2287,6 @@ export default function AirImportQuotationPage() {
                       handleChargeCodeBlur(setter, index, "itemChargeCode", "itemChargeName", event.target.value)
                     }
                   />
-                </td>
-                <td style={tableCellStyle}>
-                  <ReadonlyDerivedField value={row.itemChargeName} />
                 </td>
                 <td style={tableCellStyle}>
                   <CurrencySelect value={row.currency} onChange={(event) => updateRowField(setter, index, "currency", event.target.value)} data-field={currencyErrorKey} hasError={Boolean(errors[currencyErrorKey])} />
@@ -2328,10 +2372,10 @@ export default function AirImportQuotationPage() {
               return (
               <tr key={`${title}-${index}`}>
                 <td style={tableCellStyle}>
-                  <FieldControl compact list={CHARGE_CODE_DATALIST_ID} data-field={itemChargeErrorKey} hasError={Boolean(errors[itemChargeErrorKey])} value={row.itemChargeCode} onChange={(event) => handleChargeCodeInputChange(setter, index, "itemChargeCode", "itemChargeName", event.target.value)} onBlur={(event) => handleChargeCodeBlur(setter, index, "itemChargeCode", "itemChargeName", event.target.value)} />
+                  <ReadonlyDerivedField value={row.itemChargeCode} />
                 </td>
                 <td style={tableCellStyle}>
-                  <ReadonlyDerivedField value={row.itemChargeName} />
+                  <FieldControl compact list={CHARGE_CODE_DATALIST_ID} data-field={itemChargeErrorKey} hasError={Boolean(errors[itemChargeErrorKey])} value={row.itemChargeName} onChange={(event) => handleChargeCodeInputChange(setter, index, "itemChargeCode", "itemChargeName", event.target.value)} onBlur={(event) => handleChargeCodeBlur(setter, index, "itemChargeCode", "itemChargeName", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
                   <FieldControl compact list={LOCATION_DATALIST_ID} value={row.fromCity} onChange={(event) => handleLocationInputChange(setter, index, "fromCity", event.target.value)} onBlur={(event) => handleLocationBlur(setter, index, "fromCity", event.target.value)} />
@@ -2413,10 +2457,10 @@ export default function AirImportQuotationPage() {
               return (
               <tr key={`surcharge-${index}`}>
                 <td style={tableCellStyle}>
-                  <FieldControl compact list={CHARGE_CODE_DATALIST_ID} data-field={itemChargeErrorKey} hasError={Boolean(errors[itemChargeErrorKey])} value={row.itemChargeCode} onChange={(event) => handleChargeCodeInputChange(setAirFreightSurchargeRows, index, "itemChargeCode", "itemChargeName", event.target.value)} onBlur={(event) => handleChargeCodeBlur(setAirFreightSurchargeRows, index, "itemChargeCode", "itemChargeName", event.target.value)} />
+                  <ReadonlyDerivedField value={row.itemChargeCode} />
                 </td>
                 <td style={tableCellStyle}>
-                  <ReadonlyDerivedField value={row.itemChargeName} />
+                  <FieldControl compact list={CHARGE_CODE_DATALIST_ID} data-field={itemChargeErrorKey} hasError={Boolean(errors[itemChargeErrorKey])} value={row.itemChargeName} onChange={(event) => handleChargeCodeInputChange(setAirFreightSurchargeRows, index, "itemChargeCode", "itemChargeName", event.target.value)} onBlur={(event) => handleChargeCodeBlur(setAirFreightSurchargeRows, index, "itemChargeCode", "itemChargeName", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
                   <CurrencySelect value={row.currency} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "currency", event.target.value)} data-field={currencyErrorKey} hasError={Boolean(errors[currencyErrorKey])} />
@@ -2687,10 +2731,11 @@ export default function AirImportQuotationPage() {
         </datalist>
         <datalist id={CHARGE_CODE_DATALIST_ID}>
           {chargeCodeOptions.map((item) => {
-            const code = String(item?.itemCode || "").trim();
-            if (!code) return null;
+            const code = normalizeChargeCodeCode(item?.itemCode);
             const description = String(item?.itemDescription || "").trim();
-            return <option key={`${code}-${description}`} value={code} label={description ? `${code} - ${description}` : code} />;
+            const value = description || code;
+            if (!value) return null;
+            return <option key={`${code}-${description}`} value={value} label={code && description ? `${code} - ${description}` : value} />;
           })}
         </datalist>
         <datalist id={LOCATION_DATALIST_ID}>

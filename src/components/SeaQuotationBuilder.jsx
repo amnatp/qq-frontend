@@ -1751,38 +1751,60 @@ function updateDimensionRow(index, field, value) {
   }
 
   function normalizeChargeCodeQuery(value) {
-    return String(value || "").trim().toUpperCase();
+    return String(value || "").trim();
+  }
+
+  function normalizeChargeCodeCode(value) {
+    return normalizeChargeCodeQuery(value).toUpperCase();
+  }
+
+  function normalizeChargeCodeName(value) {
+    return normalizeChargeCodeQuery(value).toLowerCase();
   }
 
   function findChargeCodeByCode(code, options = chargeCodeOptions) {
-    const normalized = normalizeChargeCodeQuery(code);
+    const normalized = normalizeChargeCodeCode(code);
     if (!normalized) return null;
     return (
       options.find(
         (item) =>
-          String(item?.itemCode || "").trim().toUpperCase() === normalized,
+          normalizeChargeCodeCode(item?.itemCode) === normalized,
       ) || null
+    );
+  }
+
+  function findChargeCodeByName(value, options = chargeCodeOptions) {
+    const normalizedName = normalizeChargeCodeName(value);
+    const normalizedCode = normalizeChargeCodeCode(value);
+    if (!normalizedName) return null;
+    return (
+      options.find((item) => {
+        const code = normalizeChargeCodeCode(item?.itemCode);
+        const description = normalizeChargeCodeName(item?.itemDescription);
+        return code === normalizedCode || description === normalizedName;
+      }) || null
     );
   }
 
   async function loadChargeCodeOptions(value, loadingKey) {
     const query = normalizeChargeCodeQuery(value);
-    chargeCodeQueryRef.current = query;
+    const cacheKey = normalizeChargeCodeName(query);
+    chargeCodeQueryRef.current = cacheKey;
     if (!query || query.length < 2) {
       setChargeCodeOptions([]);
       return [];
     }
-    if (chargeCodeCacheRef.current.has(query)) {
-      const cached = chargeCodeCacheRef.current.get(query);
+    if (chargeCodeCacheRef.current.has(cacheKey)) {
+      const cached = chargeCodeCacheRef.current.get(cacheKey);
       setChargeCodeOptions(cached);
       return cached;
     }
-    if (chargeCodeInflightRef.current.has(query)) {
+    if (chargeCodeInflightRef.current.has(cacheKey)) {
       startApiFieldLoading(loadingKey);
       try {
-        const inflight = chargeCodeInflightRef.current.get(query);
+        const inflight = chargeCodeInflightRef.current.get(cacheKey);
         const list = await inflight;
-        if (chargeCodeQueryRef.current === query) setChargeCodeOptions(list);
+        if (chargeCodeQueryRef.current === cacheKey) setChargeCodeOptions(list);
         return list;
       } finally {
         stopApiFieldLoading(loadingKey);
@@ -1793,23 +1815,23 @@ function updateDimensionRow(index, field, value) {
       try {
         const data = await getChargeCodes(query);
         const list = Array.isArray(data) ? data : [];
-        return list.filter((item) =>
-          String(item?.itemCode || "")
-            .trim()
-            .toUpperCase()
-            .startsWith(query),
-        );
+        const codeQuery = normalizeChargeCodeCode(query);
+        return list.filter((item) => {
+          const code = normalizeChargeCodeCode(item?.itemCode);
+          const description = normalizeChargeCodeName(item?.itemDescription);
+          return code.startsWith(codeQuery) || description.includes(cacheKey);
+        });
       } catch {
         return [];
       } finally {
-        chargeCodeInflightRef.current.delete(query);
+        chargeCodeInflightRef.current.delete(cacheKey);
       }
     })();
-    chargeCodeInflightRef.current.set(query, request);
+    chargeCodeInflightRef.current.set(cacheKey, request);
     try {
       const list = await request;
-      chargeCodeCacheRef.current.set(query, list);
-      if (chargeCodeQueryRef.current === query) setChargeCodeOptions(list);
+      chargeCodeCacheRef.current.set(cacheKey, list);
+      if (chargeCodeQueryRef.current === cacheKey) setChargeCodeOptions(list);
       return list;
     } finally {
       stopApiFieldLoading(loadingKey);
@@ -1817,17 +1839,23 @@ function updateDimensionRow(index, field, value) {
   }
 
   function handleChargeCodeInputChange(setter, index, value, loadingKey) {
-    const normalized = normalizeChargeCodeQuery(value);
+    const nextName = String(value ?? "");
+    const normalized = normalizeChargeCodeQuery(nextName);
     if (!normalized) {
       updateRow(setter, index, "itemChargeCode", "");
       updateRow(setter, index, "itemChargeName", "");
       setChargeCodeOptions([]);
       return;
     }
-    updateRow(setter, index, "itemChargeCode", normalized);
+    updateRow(setter, index, "itemChargeName", nextName);
     void loadChargeCodeOptions(normalized, loadingKey);
-    const match = findChargeCodeByCode(normalized);
-    updateRow(setter, index, "itemChargeName", match?.itemDescription || "");
+    const match = findChargeCodeByName(normalized);
+    updateRow(
+      setter,
+      index,
+      "itemChargeCode",
+      match?.itemCode ? normalizeChargeCodeCode(match.itemCode) : "",
+    );
   }
 
   async function handleChargeCodeBlur(setter, index, value, loadingKey) {
@@ -1837,17 +1865,27 @@ function updateDimensionRow(index, field, value) {
       updateRow(setter, index, "itemChargeName", "");
       return;
     }
-    let match = findChargeCodeByCode(normalized);
+    let match = findChargeCodeByName(normalized);
     if (!match) {
       const list = await loadChargeCodeOptions(normalized, loadingKey);
-      match = findChargeCodeByCode(normalized, list);
+      match = findChargeCodeByName(normalized, list);
     }
     if (!match) {
-      updateRow(setter, index, "itemChargeName", "");
+      updateRow(setter, index, "itemChargeCode", "");
       return;
     }
-    updateRow(setter, index, "itemChargeCode", match.itemCode || normalized);
-    updateRow(setter, index, "itemChargeName", match.itemDescription || "");
+    updateRow(
+      setter,
+      index,
+      "itemChargeCode",
+      normalizeChargeCodeCode(match.itemCode || normalized),
+    );
+    updateRow(
+      setter,
+      index,
+      "itemChargeName",
+      String(match.itemDescription || "").trim() || normalized,
+    );
   }
 
   function formatShippingLineValue(item) {
@@ -2588,11 +2626,20 @@ function updateDimensionRow(index, field, value) {
                     <FieldControl
                       as="input"
                       compact
+                      readOnly
+                      value={row.itemChargeCode}
+                      style={tableReadonlyInputStyle(140)}
+                    />
+                  </td>
+                  <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
+                    <FieldControl
+                      as="input"
+                      compact
                       data-field={itemChargeErrorKey}
                       hasError={Boolean(errors[itemChargeErrorKey])}
                       loading={isApiFieldLoading(chargeCodeLoadingKey)}
                       list={CHARGE_CODE_DATALIST_ID}
-                      value={row.itemChargeCode}
+                      value={row.itemChargeName}
                       onChange={(event) =>
                         handleChargeCodeInputChange(
                           setter,
@@ -2609,16 +2656,7 @@ function updateDimensionRow(index, field, value) {
                           chargeCodeLoadingKey,
                         )
                       }
-                      style={tableInputStyle(140)}
-                    />
-                  </td>
-                  <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
-                    <FieldControl
-                      as="input"
-                      compact
-                      readOnly
-                      value={row.itemChargeName}
-                      style={tableReadonlyInputStyle(180)}
+                      style={tableInputStyle(180)}
                     />
                   </td>
                   <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
@@ -2882,11 +2920,20 @@ function updateDimensionRow(index, field, value) {
                     <FieldControl
                       as="input"
                       compact
+                      readOnly
+                      value={row.itemChargeCode}
+                      style={tableReadonlyInputStyle(140)}
+                    />
+                  </td>
+                  <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
+                    <FieldControl
+                      as="input"
+                      compact
                       data-field={itemChargeErrorKey}
                       hasError={Boolean(errors[itemChargeErrorKey])}
                       loading={isApiFieldLoading(chargeCodeLoadingKey)}
                       list={CHARGE_CODE_DATALIST_ID}
-                      value={row.itemChargeCode}
+                      value={row.itemChargeName}
                       onChange={(event) =>
                         handleChargeCodeInputChange(
                           setter,
@@ -2903,19 +2950,10 @@ function updateDimensionRow(index, field, value) {
                           chargeCodeLoadingKey,
                         )
                       }
-                      style={tableInputStyle(140)}
+                      style={tableInputStyle(180)}
                     />
                   </td>
-                  <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
-                    <FieldControl
-                      as="input"
-                      compact
-                      readOnly
-                      value={row.itemChargeName}
-                      style={tableReadonlyInputStyle(170)}
-                    />
-                  </td>
-                  {[
+                  {[ 
                     ["fromCity", 150],
                     ["fromAddress", 180],
                     ["toCity", 150],
@@ -3236,8 +3274,12 @@ function updateDimensionRow(index, field, value) {
           {chargeCodeOptions.map((item) => (
             <option
               key={`${item.itemCode}-${item.itemDescription}`}
-              value={item.itemCode}
-              label={`${item.itemCode} - ${item.itemDescription || ""}`}
+              value={String(item.itemDescription || "").trim() || normalizeChargeCodeCode(item.itemCode)}
+              label={
+                item.itemCode && item.itemDescription
+                  ? `${item.itemCode} - ${item.itemDescription || ""}`
+                  : String(item.itemDescription || "").trim() || normalizeChargeCodeCode(item.itemCode)
+              }
             />
           ))}
         </datalist>
