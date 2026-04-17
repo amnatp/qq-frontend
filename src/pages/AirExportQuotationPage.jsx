@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Modal } from "antd";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
@@ -162,20 +162,28 @@ function normalizePositiveNumberInput(value) {
   return normalized;
 }
 
+function normalizePositiveDecimalInput(value, maxDecimalPlaces) {
+  const normalized = normalizePositiveNumberInput(value);
+  if (!normalized.includes(".") || !Number.isInteger(maxDecimalPlaces) || maxDecimalPlaces < 0) {
+    return normalized;
+  }
+  const [integerPart, fractionPart = ""] = normalized.split(".");
+  return `${integerPart}.${fractionPart.slice(0, maxDecimalPlaces)}`;
+}
 function normalizePositiveIntegerInput(value) {
   return String(value ?? "").replace(/\D+/g, "");
 }
 
-function normalizeStoredNumericText(value, { allowDecimal = false } = {}) {
+function normalizeStoredNumericText(value, { allowDecimal = false, maxDecimalPlaces } = {}) {
   if (value === null || value === undefined || value === "") return "";
   const numericValue = Number(String(value).replace(/,/g, ""));
   if (Number.isFinite(numericValue)) {
     return allowDecimal
-      ? normalizePositiveNumberInput(String(numericValue))
+      ? normalizePositiveDecimalInput(String(numericValue), maxDecimalPlaces)
       : String(Math.round(numericValue));
   }
   return allowDecimal
-    ? normalizePositiveNumberInput(value)
+    ? normalizePositiveDecimalInput(value, maxDecimalPlaces)
     : normalizePositiveIntegerInput(value);
 }
 
@@ -482,18 +490,26 @@ function normalizeTransportRow(row = {}) {
   };
 }
 
+const AIR_FREIGHT_DECIMAL_FIELDS = new Set([
+  "rateMinus45Kg",
+  "ratePlus45Kg",
+  "ratePlus100Kg",
+  "ratePlus300Kg",
+  "ratePlus500Kg",
+  "ratePlus1000Kg",
+]);
 function normalizeAirFreightRow(row = {}) {
   return {
     ...createEmptyAirFreightRow(),
     ...row,
     transit: row.transit ?? row.transfer ?? "",
     min: normalizeStoredNumericText(row.min),
-    rateMinus45Kg: normalizeStoredNumericText(row.rateMinus45Kg),
-    ratePlus45Kg: normalizeStoredNumericText(row.ratePlus45Kg),
-    ratePlus100Kg: normalizeStoredNumericText(row.ratePlus100Kg),
-    ratePlus300Kg: normalizeStoredNumericText(row.ratePlus300Kg),
-    ratePlus500Kg: normalizeStoredNumericText(row.ratePlus500Kg),
-    ratePlus1000Kg: normalizeStoredNumericText(row.ratePlus1000Kg),
+    rateMinus45Kg: normalizeStoredNumericText(row.rateMinus45Kg, { allowDecimal: true, maxDecimalPlaces: 2 }),
+    ratePlus45Kg: normalizeStoredNumericText(row.ratePlus45Kg, { allowDecimal: true, maxDecimalPlaces: 2 }),
+    ratePlus100Kg: normalizeStoredNumericText(row.ratePlus100Kg, { allowDecimal: true, maxDecimalPlaces: 2 }),
+    ratePlus300Kg: normalizeStoredNumericText(row.ratePlus300Kg, { allowDecimal: true, maxDecimalPlaces: 2 }),
+    ratePlus500Kg: normalizeStoredNumericText(row.ratePlus500Kg, { allowDecimal: true, maxDecimalPlaces: 2 }),
+    ratePlus1000Kg: normalizeStoredNumericText(row.ratePlus1000Kg, { allowDecimal: true, maxDecimalPlaces: 2 }),
     ssc: normalizeStoredNumericText(row.ssc),
     fsc: normalizeStoredNumericText(row.fsc),
     airline: extractAirlineCode(row.airline),
@@ -2686,7 +2702,21 @@ export default function AirExportQuotationPage() {
                 </td>
                 {["min", "rateMinus45Kg", "ratePlus45Kg", "ratePlus100Kg", "ratePlus300Kg", "ratePlus500Kg", "ratePlus1000Kg", "ssc", "fsc"].map((field) => (
                   <td key={`${field}-${index}`} style={tableCellStyle}>
-                    <FieldControl compact value={row[field]} onChange={(event) => updateRowField(setAirFreightRows, index, field, normalizePositiveIntegerInput(event.target.value))} style={{ textAlign: "right" }} />
+                    <FieldControl
+                      compact
+                      value={row[field]}
+                      onChange={(event) =>
+                        updateRowField(
+                          setAirFreightRows,
+                          index,
+                          field,
+                          AIR_FREIGHT_DECIMAL_FIELDS.has(field)
+                            ? normalizePositiveDecimalInput(event.target.value, 2)
+                            : normalizePositiveIntegerInput(event.target.value),
+                        )
+                      }
+                      style={{ textAlign: "right" }}
+                    />
                   </td>
                 ))}
                 <td style={tableCellStyle}>

@@ -4,6 +4,25 @@ import QuotationCard from "../components/QuotationCard";
 import { getToken } from "../auth";
 import { getProfile, listUsers } from "../api";
 
+function normalizeWinStatus(winStatus) {
+  const normalized = String(winStatus || "").trim().toLowerCase();
+  if (normalized === "win") return "Win";
+  if (normalized === "loss") return "Loss";
+  return "";
+}
+
+function getQuotationCustomerName(quotation = {}) {
+  return (
+    quotation.customerName ||
+    quotation.header?.customerName ||
+    quotation.airHeader?.customerName ||
+    quotation.exportHeader?.customerName ||
+    quotation.importHeader?.customerName ||
+    quotation.triangleHeader?.customerName ||
+    ""
+  );
+}
+
 export default function Quotations() {
   const [quotations, setQuotations] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -18,6 +37,7 @@ export default function Quotations() {
     owner: "",
     userTeam: "",
     mode: "ALL",
+    winStatus: "ALL",
   });
   const [salesOptions, setSalesOptions] = useState([]);
 
@@ -66,11 +86,27 @@ export default function Quotations() {
   );
   const filteredQuotations = useMemo(() => {
     const query = String(searchTerm || "").trim().toLowerCase();
-    if (!query) return quotations;
-    return quotations.filter((quotation) =>
-      String(quotation?.quotationNo || "").toLowerCase().includes(query),
-    );
-  }, [quotations, searchTerm]);
+    return quotations.filter((quotation) => {
+      const normalizedQuotationNo = String(
+        quotation?.quotationNo || "",
+      ).toLowerCase();
+      const normalizedCustomerName = String(
+        getQuotationCustomerName(quotation),
+      ).toLowerCase();
+      const normalizedWinLoss = normalizeWinStatus(quotation?.winStatus);
+
+      const matchesQuery =
+        !query ||
+        normalizedQuotationNo.includes(query) ||
+        normalizedCustomerName.includes(query);
+      const matchesWinLoss =
+        filters.winStatus === "ALL" ||
+        normalizedWinLoss === filters.winStatus ||
+        (filters.winStatus === "NOT_SET" && !normalizedWinLoss);
+
+      return matchesQuery && matchesWinLoss;
+    });
+  }, [filters.winStatus, quotations, searchTerm]);
 
   useEffect(() => {
     async function fetchQuotations() {
@@ -149,6 +185,7 @@ export default function Quotations() {
       owner: "",
       userTeam: "",
       mode: "ALL",
+      winStatus: "ALL",
     });
   };
 
@@ -194,12 +231,12 @@ export default function Quotations() {
       <div className="mb-6 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
           <div>
-            <label className="text-xs uppercase text-slate-500">Search Quotation No.</label>
+            <label className="text-xs uppercase text-slate-500">Search Quotation No. / Customer</label>
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="e.g. SE-250001"
+              placeholder="e.g. SE-250001 or ACME"
               className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
             />
           </div>
@@ -225,6 +262,19 @@ export default function Quotations() {
               {statusOptions.map((s) => (
                 <option key={s} value={s}>{s}</option>
               ))}
+            </select>
+          </div>
+          <div>
+            <label className="text-xs uppercase text-slate-500">Win/Loss Status</label>
+            <select
+              value={filters.winStatus}
+              onChange={(e) => setFilters((f) => ({ ...f, winStatus: e.target.value }))}
+              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+            >
+              <option value="ALL">All</option>
+              <option value="Win">Win</option>
+              <option value="Loss">Loss</option>
+              <option value="NOT_SET">Not Set</option>
             </select>
           </div>
           <div>
@@ -315,7 +365,7 @@ export default function Quotations() {
         </div>
       ) : (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-10 text-center text-slate-500">
-          No quotations match that quotation number.
+          No quotations match the current search and filters.
         </div>
       )}
     </div>

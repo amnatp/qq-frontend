@@ -80,6 +80,7 @@ export default function PendingApproval() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [role, setRole] = useState("");
+  const [downloadingKeys, setDownloadingKeys] = useState({});
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
   const [rejectTarget, setRejectTarget] = useState(null);
@@ -170,6 +171,37 @@ export default function PendingApproval() {
     setRejectOpen(true);
   };
 
+  const setDownloadState = (quotationKey, isDownloading) => {
+    setDownloadingKeys((current) => {
+      if (isDownloading) {
+        return { ...current, [quotationKey]: true };
+      }
+      const next = { ...current };
+      delete next[quotationKey];
+      return next;
+    });
+  };
+
+  const handleDownloadPdf = async (q) => {
+    const quotationKey = `${q.type}-${q.id}`;
+    if (downloadingKeys[quotationKey]) return;
+    const token = getToken();
+    const meta = TYPE_META[normalizeType(q.type)];
+    setError("");
+    setDownloadState(quotationKey, true);
+    try {
+      await downloadWithAuth({
+        url: `${API_URL}/api/quotations/${meta.downloadType}/${q.id}/download?format=pdf`,
+        token,
+        filename: `${meta.filePrefix}_${q.quotationNo || q.id}.pdf`,
+      });
+    } catch (err) {
+      setError(err.message || "Download failed");
+    } finally {
+      setDownloadState(quotationKey, false);
+    }
+  };
+
   const handleReject = async () => {
     if (!rejectTarget) return;
     if (!rejectReason.trim()) {
@@ -244,9 +276,11 @@ export default function PendingApproval() {
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         {quotations.map((q) => {
           const meta = TYPE_META[normalizeType(q.type)];
+          const quotationKey = `${q.type}-${q.id}`;
+          const isDownloading = Boolean(downloadingKeys[quotationKey]);
           return (
             <div
-              key={`${q.type}-${q.id}`}
+              key={quotationKey}
               className="bg-white rounded-2xl shadow-[0_10px_30px_rgba(2,6,23,0.08)] p-5 border border-slate-200 flex flex-col gap-3"
             >
               <div className="flex items-start justify-between gap-3">
@@ -315,21 +349,25 @@ export default function PendingApproval() {
                   View
                 </button>
                 <button
-                  onClick={async () => {
-                    const token = getToken();
-                    try {
-                      await downloadWithAuth({
-                        url: `${API_URL}/api/quotations/${meta.downloadType}/${q.id}/download?format=pdf`,
-                        token,
-                        filename: `${meta.filePrefix}_${q.quotationNo || q.id}.pdf`,
-                      });
-                    } catch (err) {
-                      setError(err.message || "Download failed");
-                    }
-                  }}
-                  className="py-2 rounded-lg bg-slate-100 text-slate-900 font-semibold hover:bg-slate-200 transition"
+                  onClick={() => handleDownloadPdf(q)}
+                  disabled={isDownloading}
+                  className={`py-2 rounded-lg font-semibold transition flex items-center justify-center gap-2 ${
+                    isDownloading
+                      ? "bg-slate-200 text-slate-500 cursor-not-allowed"
+                      : "bg-slate-100 text-slate-900 hover:bg-slate-200"
+                  }`}
                 >
-                  Download PDF
+                  {isDownloading ? (
+                    <>
+                      <span
+                        className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-slate-400 border-t-slate-700"
+                        aria-hidden="true"
+                      />
+                      Downloading...
+                    </>
+                  ) : (
+                    "Download PDF"
+                  )}
                 </button>
                 <button
                   onClick={() => handleApprove(q)}
