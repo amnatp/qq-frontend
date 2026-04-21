@@ -2186,17 +2186,24 @@ export default function AirExportQuotationPage() {
           }),
         },
       );
-      if (!response.ok) throw new Error("Failed to save quotation");
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.message || data.error || "Failed to save quotation");
+      }
       const responseData = await response.json().catch(() => ({}));
       const savedMeta = extractQuotationMeta(responseData, ["airHeader"]);
       const savedHeader = savedMeta.header || {};
       const savedQuotationNo = savedMeta.quotationNo || headerForSubmit.quotationNo;
       const savedRevisionNo = savedMeta.revisionNo || headerForSubmit.subQuotationNo;
-      if (!isEdit && (savedQuotationNo || savedRevisionNo)) {
+      if (isEdit || savedQuotationNo || savedRevisionNo) {
         setHeader((prev) => ({
           ...prev,
+          ...savedHeader,
           quotationNo: savedQuotationNo || prev.quotationNo,
           subQuotationNo: savedRevisionNo || prev.subQuotationNo,
+          quotationStatus:
+            savedHeader.quotationStatus || headerForSubmit.quotationStatus || prev.quotationStatus,
+          rejectionReason: savedHeader.rejectionReason ?? "",
         }));
       }
       setDraftReady(false);

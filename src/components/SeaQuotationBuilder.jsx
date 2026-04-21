@@ -2540,11 +2540,17 @@ function updateDimensionRow(index, field, value) {
         currentUserName ||
         signatureProposed.name ||
         getProfileDisplayName();
-      if (!isEdit && (savedQuotationNo || savedRevisionNo)) {
+      if (isEdit || savedQuotationNo || savedRevisionNo) {
         setHeader((prev) => ({
           ...prev,
+          ...savedHeader,
           quotationNo: savedQuotationNo || prev.quotationNo,
           subQuotationNo: savedRevisionNo || prev.subQuotationNo,
+          quotationStatus:
+            savedHeader.quotationStatus ||
+            nextHeader.quotationStatus ||
+            prev.quotationStatus,
+          rejectionReason: savedHeader.rejectionReason ?? "",
         }));
       }
       setDraftReady(false);
