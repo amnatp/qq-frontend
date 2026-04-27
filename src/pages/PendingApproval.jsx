@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Modal, Input } from "antd";
+import { useNavigate } from "react-router-dom";
 import { getToken } from "../auth";
 import { getProfile } from "../api";
 import { downloadWithAuth } from "../utils/download";
@@ -10,6 +11,7 @@ const TYPE_META = {
     label: "Sea Export",
     pill: "bg-blue-100 text-blue-800",
     previewPath: (id) => `/sea-export-quotations/${id}`,
+    editPath: (id) => `/sea-export/${id}/edit`,
     apiType: "export",
     downloadType: "export",
     filePrefix: "SeaExport",
@@ -18,6 +20,7 @@ const TYPE_META = {
     label: "Sea Import",
     pill: "bg-emerald-100 text-emerald-800",
     previewPath: (id) => `/sea-import-quotations/${id}`,
+    editPath: (id) => `/sea-import/${id}/edit`,
     apiType: "import",
     downloadType: "import",
     filePrefix: "SeaImport",
@@ -26,6 +29,7 @@ const TYPE_META = {
     label: "Sea Triangle",
     pill: "bg-amber-100 text-amber-800",
     previewPath: (id) => `/sea-triangle-quotation/${id}`,
+    editPath: (id) => `/sea-triangle/${id}/edit`,
     apiType: "triangle",
     downloadType: "triangle",
     filePrefix: "SeaTriangle",
@@ -34,6 +38,7 @@ const TYPE_META = {
     label: "Air Export",
     pill: "bg-indigo-100 text-indigo-800",
     previewPath: (id) => `/air-export-quotations/${id}`,
+    editPath: (id) => `/air-export/${id}/edit`,
     apiType: "air-export",
     downloadType: "air-export",
     filePrefix: "AirExport",
@@ -42,6 +47,7 @@ const TYPE_META = {
     label: "Air Import",
     pill: "bg-cyan-100 text-cyan-800",
     previewPath: (id) => `/air-import-quotations/${id}`,
+    editPath: (id) => `/air-import/${id}/edit`,
     apiType: "air-import",
     downloadType: "air-import",
     filePrefix: "AirImport",
@@ -50,6 +56,7 @@ const TYPE_META = {
     label: "Air Triangle",
     pill: "bg-fuchsia-100 text-fuchsia-800",
     previewPath: (id) => `/air-triangle-quotations/${id}`,
+    editPath: (id) => `/air-triangle/${id}/edit`,
     apiType: "air-triangle",
     downloadType: "air-triangle",
     filePrefix: "AirTriangle",
@@ -75,10 +82,18 @@ function formatDate(date) {
   return Number.isNaN(d.getTime()) ? String(date) : d.toLocaleDateString();
 }
 
+function getOwnerId(owner) {
+  if (!owner) return "";
+  if (typeof owner === "object") return owner._id || owner.id || "";
+  return owner;
+}
+
 export default function PendingApproval() {
+  const navigate = useNavigate();
   const [quotations, setQuotations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [profile, setProfile] = useState(null);
   const [role, setRole] = useState("");
   const [downloadingKeys, setDownloadingKeys] = useState({});
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -133,10 +148,16 @@ export default function PendingApproval() {
         const token = getToken();
         if (token) {
           const profile = await getProfile(token);
-          if (mounted) setRole(profile?.userRole || "");
+          if (mounted) {
+            setProfile(profile || null);
+            setRole(profile?.userRole || "");
+          }
         }
       } catch {
-        if (mounted) setRole("");
+        if (mounted) {
+          setProfile(null);
+          setRole("");
+        }
       }
       if (mounted) fetchPending();
     };
@@ -278,6 +299,9 @@ export default function PendingApproval() {
           const meta = TYPE_META[normalizeType(q.type)];
           const quotationKey = `${q.type}-${q.id}`;
           const isDownloading = Boolean(downloadingKeys[quotationKey]);
+          const ownerId = getOwnerId(q.owner);
+          const isCreator =
+            ownerId && profile?._id && String(ownerId) === String(profile._id);
           return (
             <div
               key={quotationKey}
@@ -348,6 +372,14 @@ export default function PendingApproval() {
                 >
                   View
                 </button>
+                {isCreator && (
+                  <button
+                    onClick={() => navigate(meta.editPath(q.id))}
+                    className="py-2 rounded-lg bg-amber-500 text-white font-semibold hover:bg-amber-600 transition"
+                  >
+                    Edit
+                  </button>
+                )}
                 <button
                   onClick={() => handleDownloadPdf(q)}
                   disabled={isDownloading}

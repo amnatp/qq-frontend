@@ -96,6 +96,12 @@ function getWinStatusClass(winStatus) {
   return "font-medium text-slate-500";
 }
 
+function getOwnerId(owner) {
+  if (!owner) return "";
+  if (typeof owner === "object") return owner._id || owner.id || "";
+  return owner;
+}
+
 const MANAGER_ROLES = [
   "SalesManager",
   "MarketingManager",
@@ -135,14 +141,16 @@ export default function QuotationCard({
   const meta = TYPE_META[normalizedType];
   const normalizedWinStatus = normalizeWinStatus(winStatus);
   const normalizedStatus = String(status || "").trim().toLowerCase();
-  const isCreator = owner && userId && String(owner) === String(userId);
+  const ownerId = getOwnerId(owner);
+  const isCreator = ownerId && userId && String(ownerId) === String(userId);
   const hasFinalWinStatus =
     normalizedWinStatus === "Win" || normalizedWinStatus === "Loss";
+  const isPending = normalizedStatus === "pending";
   const isRejected = normalizedStatus === "revision required";
   const isSalesLike = ["Sales", "Marketing"].includes(userRole);
   const isManagerLike = MANAGER_ROLES.includes(userRole);
   const canEdit =
-    (isSalesLike || (isManagerLike && isRejected)) &&
+    (isSalesLike || (isManagerLike && (isPending || isRejected))) &&
     isCreator &&
     !hasFinalWinStatus;
   const canDuplicate = Boolean(resolvedId && isCreator);
