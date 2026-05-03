@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Modal, Input } from "antd";
 import { useNavigate } from "react-router-dom";
 import { getToken } from "../auth";
@@ -95,6 +95,7 @@ export default function PendingApproval() {
   const [error, setError] = useState("");
   const [profile, setProfile] = useState(null);
   const [role, setRole] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
   const [downloadingKeys, setDownloadingKeys] = useState({});
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
@@ -104,22 +105,30 @@ export default function PendingApproval() {
 
   const canAccess = useMemo(() => {
     const allowed = [
-      "SalesManager",
-      "MarketingManager",
-      "SeniorManager",
-      "GeneralManager",
-      "SuperAdmin",
+      "salesmanager",
+      "marketingmanager",
+      "seniormanager",
+      "generalmanager",
+      "superadmin",
     ];
-    return allowed.includes(role);
+    return allowed.includes(String(role || "").trim().toLowerCase());
   }, [role]);
 
-  const fetchPending = async () => {
-    setLoading(true);
+  const fetchPending = useCallback(async ({ showLoading = false } = {}) => {
+    if (showLoading) {
+      setLoading(true);
+    } else {
+      setRefreshing(true);
+    }
     setError("");
     try {
       const token = getToken();
       const res = await fetch(`${API_URL}/api/quotations/pending-approval`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        cache: "no-store",
+        headers: {
+          "Cache-Control": "no-cache",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
       });
       if (!res.ok) {
         const text = await res.text();
@@ -137,9 +146,13 @@ export default function PendingApproval() {
     } catch (err) {
       setError(err.message || "Failed to fetch pending approvals");
     } finally {
-      setLoading(false);
+      if (showLoading) {
+        setLoading(false);
+      } else {
+        setRefreshing(false);
+      }
     }
-  };
+  }, [API_URL]);
 
   useEffect(() => {
     let mounted = true;
@@ -159,14 +172,30 @@ export default function PendingApproval() {
           setRole("");
         }
       }
-      if (mounted) fetchPending();
+      if (mounted) fetchPending({ showLoading: true });
     };
     init();
     return () => {
       mounted = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [fetchPending]);
+
+  useEffect(() => {
+    if (!canAccess) return undefined;
+    const refreshVisiblePending = () => {
+      if (document.visibilityState === "visible") {
+        fetchPending();
+      }
+    };
+    window.addEventListener("focus", refreshVisiblePending);
+    document.addEventListener("visibilitychange", refreshVisiblePending);
+    const intervalId = window.setInterval(refreshVisiblePending, 30000);
+    return () => {
+      window.removeEventListener("focus", refreshVisiblePending);
+      document.removeEventListener("visibilitychange", refreshVisiblePending);
+      window.clearInterval(intervalId);
+    };
+  }, [canAccess, fetchPending]);
 
   const handleApprove = async (q) => {
     try {
@@ -270,13 +299,41 @@ export default function PendingApproval() {
   }
 
   if (error) {
-    return <div className="p-10 text-center text-red-600">{error}</div>;
+    return (
+      <div className="p-10 text-center">
+        <div className="text-red-600">{error}</div>
+        <button
+          type="button"
+          onClick={() => fetchPending()}
+          disabled={refreshing}
+          className={`mt-4 rounded-lg px-4 py-2 text-sm font-semibold transition ${
+            refreshing
+              ? "bg-slate-100 text-slate-400 cursor-not-allowed"
+              : "bg-slate-900 text-white hover:bg-slate-800"
+          }`}
+        >
+          {refreshing ? "Refreshing..." : "Refresh"}
+        </button>
+      </div>
+    );
   }
 
   if (!quotations.length) {
     return (
       <div className="p-10 text-center text-slate-600">
-        No pending quotations for your team.
+        <div>No pending quotations for your team.</div>
+        <button
+          type="button"
+          onClick={() => fetchPending()}
+          disabled={refreshing}
+          className={`mt-4 rounded-lg px-4 py-2 text-sm font-semibold transition ${
+            refreshing
+              ? "bg-slate-100 text-slate-400 cursor-not-allowed"
+              : "bg-slate-900 text-white hover:bg-slate-800"
+          }`}
+        >
+          {refreshing ? "Refreshing..." : "Refresh"}
+        </button>
       </div>
     );
   }
@@ -292,6 +349,18 @@ export default function PendingApproval() {
             Showing {quotations.length} pending quotations
           </p>
         </div>
+        <button
+          type="button"
+          onClick={() => fetchPending()}
+          disabled={refreshing}
+          className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+            refreshing
+              ? "bg-slate-100 text-slate-400 cursor-not-allowed"
+              : "bg-slate-900 text-white hover:bg-slate-800"
+          }`}
+        >
+          {refreshing ? "Refreshing..." : "Refresh"}
+        </button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
