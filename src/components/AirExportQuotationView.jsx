@@ -222,6 +222,8 @@ export default function AirExportQuotationView({
             { key: "itemChargeCode", label: "Item Charge" },
             { key: "itemChargeName", label: "Item Charge Name" },
             { key: "currency", label: "Currency" },
+            { key: "minimum", label: "Min", numeric: true },
+            { key: "overMinimum", label: "Above Min", numeric: true },
             { key: "chargeRate", label: "Charge Rate", numeric: true },
             { key: "unit", label: "Unit" },
             { key: "remark", label: "Remark", render: (row) => row.remark ?? row.remarks },

@@ -18,6 +18,7 @@ import {
   SummaryBox as SharedSummaryBox,
 } from "./quotationFormUi";
 import ScheduleFrequencyField from "./ScheduleFrequencyField";
+import SearchableUnitSelect from "./SearchableUnitSelect";
 import {
   getChargeCodes,
   getLocations,
@@ -37,7 +38,6 @@ import {
   LOAD_TYPE_OPTIONS,
   ORIGIN_DESCRIPTION,
   STACKABLE_OPTIONS,
-  UNIT_OPTIONS,
   calculateChargeRowTotal,
   calculateDimensionVolume,
   calculateOceanRowTotal,
@@ -2442,9 +2442,8 @@ function updateDimensionRow(index, field, value) {
                     </FieldControl>
                   </td>
                   <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
-                    <FieldControl
-                      as="select"
-                      compact
+                    <SearchableUnitSelect
+                      FieldControl={FieldControl}
                       data-field={unitErrorKey}
                       hasError={Boolean(errors[unitErrorKey])}
                       value={row.unit}
@@ -2452,14 +2451,7 @@ function updateDimensionRow(index, field, value) {
                         updateRow(setter, index, "unit", event.target.value)
                       }
                       style={tableInputStyle(130)}
-                    >
-                      <option value="">Select</option>
-                      {UNIT_OPTIONS.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </FieldControl>
+                    />
                   </td>
                   <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
                     <FieldControl
@@ -2767,9 +2759,8 @@ function updateDimensionRow(index, field, value) {
                     </FieldControl>
                   </td>
                   <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
-                    <FieldControl
-                      as="select"
-                      compact
+                    <SearchableUnitSelect
+                      FieldControl={FieldControl}
                       data-field={unitErrorKey}
                       hasError={Boolean(errors[unitErrorKey])}
                       value={row.unit}
@@ -2777,14 +2768,7 @@ function updateDimensionRow(index, field, value) {
                         updateRow(setter, index, "unit", event.target.value)
                       }
                       style={tableInputStyle(130)}
-                    >
-                      <option value="">Select</option>
-                      {UNIT_OPTIONS.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </FieldControl>
+                    />
                   </td>
                   <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
                     <FieldControl

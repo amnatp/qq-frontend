@@ -1,7 +1,7 @@
 import React from "react";
+import SearchableUnitSelect from "./SearchableUnitSelect";
 
 const containerTypes = ["20", "40", "45", "LCL"];
-const unitOptions = ["Per Container", "Per Set", "Per Shipment", "Per CBM"];
 
 function normalizePositiveNumberInput(value) {
   const strVal = String(value ?? "");
@@ -46,10 +46,11 @@ function LocalChargeRow({ row, onChange, onRemove, canRemove }) {
       <RatesCells rates={row.rates} onChange={(type, value) => onChange("rates", { ...row.rates, [type]: value })} />
       <td><input value={row.containerType} onChange={e => onChange("containerType", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
       <td>
-        <select value={row.unit} onChange={e => onChange("unit", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600">
-          <option value=""></option>
-          {unitOptions.map(opt => <option key={opt} value={opt}>{opt}</option>)}
-        </select>
+        <SearchableUnitSelect
+          value={row.unit}
+          onChange={e => onChange("unit", e.target.value)}
+          className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600"
+        />
       </td>
       <td><input value={row.remarks} onChange={e => onChange("remarks", e.target.value)} className="w-full px-2 py-1 border border-blue-400 focus:border-blue-600" /></td>
       <td>

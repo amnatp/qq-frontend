@@ -147,10 +147,11 @@ export default function QuotationCard({
     normalizedWinStatus === "Win" || normalizedWinStatus === "Loss";
   const isPending = normalizedStatus === "pending";
   const isRejected = normalizedStatus === "revision required";
+  const isApproved = normalizedStatus === "approved";
   const isSalesLike = ["Sales", "Marketing"].includes(userRole);
   const isManagerLike = MANAGER_ROLES.includes(userRole);
   const canEdit =
-    (isSalesLike || (isManagerLike && (isPending || isRejected))) &&
+    (isSalesLike || (isManagerLike && (isPending || isRejected || isApproved))) &&
     isCreator &&
     !hasFinalWinStatus;
   const canDuplicate = Boolean(resolvedId && isCreator);

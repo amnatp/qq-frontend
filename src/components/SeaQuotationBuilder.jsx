@@ -18,6 +18,7 @@ import {
   SummaryBox as SharedSummaryBox,
 } from "./quotationFormUi";
 import ScheduleFrequencyField from "./ScheduleFrequencyField";
+import SearchableUnitSelect from "./SearchableUnitSelect";
 import {
   getChargeCodes,
   getLocations,
@@ -38,7 +39,6 @@ import {
   LOAD_TYPE_OPTIONS,
   ORIGIN_DESCRIPTION,
   STACKABLE_OPTIONS,
-  UNIT_OPTIONS,
   calculateChargeRowTotal,
   calculateDimensionVolume,
   calculateOceanRowTotal,
@@ -420,17 +420,23 @@ function normalizeChargeRow(row = {}, currency = "THB") {
   return {
     ...createEmptyChargeRow(currency),
     ...row,
-    rate20: normalizeStoredNumericText(row.rate20 ?? row.rates?.["20"]),
+    rate20: normalizeStoredNumericText(row.rate20 ?? row.rates?.["20"], {
+      allowDecimal: true,
+    }),
     quantity20:
       normalizeStoredNumericText(
         row.quantity20 ?? row.quantities?.quantity20 ?? row.quantities?.["20"],
       ),
-    rate40: normalizeStoredNumericText(row.rate40 ?? row.rates?.["40"]),
+    rate40: normalizeStoredNumericText(row.rate40 ?? row.rates?.["40"], {
+      allowDecimal: true,
+    }),
     quantity40:
       normalizeStoredNumericText(
         row.quantity40 ?? row.quantities?.quantity40 ?? row.quantities?.["40"],
       ),
-    rate45: normalizeStoredNumericText(row.rate45 ?? row.rates?.["45"]),
+    rate45: normalizeStoredNumericText(row.rate45 ?? row.rates?.["45"], {
+      allowDecimal: true,
+    }),
     quantity45:
       normalizeStoredNumericText(
         row.quantity45 ?? row.quantities?.quantity45 ?? row.quantities?.["45"],
@@ -517,6 +523,7 @@ function normalizeOceanRow(row = {}, currency = "USD") {
       { includeTime: true },
     ),
     freetimeDay: row.freetimeDay ?? "",
+    remark: row.remark ?? row.remarks ?? "",
     inquiryNo: row.inquiryNo ?? "",
     total: "",
   };
@@ -650,6 +657,8 @@ function createPayloadOceanRows(rows, cargoInformation, loadType) {
     freetimeDEM: toOptionalText(row.freetimeDEM),
     freetimeDET: toOptionalText(row.freetimeDET),
     freetimeDay: toOptionalNumber(row.freetimeDay),
+    remark: row.remark,
+    remarks: row.remark,
     inquiryNo: row.inquiryNo,
     total: calculateOceanRowTotal(row, cargoInformation, loadType),
     originPortCode: row.portOfLoadingCode,
@@ -1663,17 +1672,17 @@ function updateDimensionRow(index, field, value) {
       ...prev,
       dimensions:
         prev.dimensions.length === 1
-          ? prev.dimensions
+          ? [createEmptyDimensionRow()]
           : prev.dimensions.filter((_, rowIndex) => rowIndex !== index),
     }));
   }
 
   function addChargeRow(setter, currency, defaults = {}) {
-    setter((rows) => [...rows, { ...createEmptyChargeRow(), ...defaults }]);
+    setter((rows) => [...rows, { ...createEmptyChargeRow(currency), ...defaults }]);
   }
 
   function addTransportRow(setter, currency) {
-    setter((rows) => [...rows, createEmptyTransportRow()]);
+    setter((rows) => [...rows, createEmptyTransportRow(currency)]);
   }
 
   function addOceanRow() {
@@ -1683,10 +1692,16 @@ function updateDimensionRow(index, field, value) {
     ]);
   }
 
-  function removeRow(setter, index) {
+  function removeRow(setter, index, createRow) {
     setter((rows) =>
-      rows.length === 1 ? rows : rows.filter((_, rowIndex) => rowIndex !== index),
+      rows.length === 1
+        ? [createRow()]
+        : rows.filter((_, rowIndex) => rowIndex !== index),
     );
+  }
+
+  function getRemoveRowLabel(rows) {
+    return rows.length === 1 ? "Clear" : "Remove";
   }
 
   function updateRow(setter, index, field, value) {
@@ -2762,7 +2777,7 @@ function updateDimensionRow(index, field, value) {
                             setter,
                             index,
                             rateField,
-                            sanitizeIntegerInput(event.target.value),
+                            sanitizeDecimalInput(event.target.value),
                           )
                         }
                         style={tableInputStyle(100)}
@@ -2813,9 +2828,8 @@ function updateDimensionRow(index, field, value) {
                     </FieldControl>
                   </td>
                   <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
-                    <FieldControl
-                      as="select"
-                      compact
+                    <SearchableUnitSelect
+                      FieldControl={FieldControl}
                       data-field={unitErrorKey}
                       hasError={Boolean(errors[unitErrorKey])}
                       value={row.unit}
@@ -2823,14 +2837,7 @@ function updateDimensionRow(index, field, value) {
                         updateRow(setter, index, "unit", event.target.value)
                       }
                       style={tableInputStyle(130)}
-                    >
-                      <option value="">Select</option>
-                      {UNIT_OPTIONS.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </FieldControl>
+                    />
                   </td>
                   <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
                     <FieldControl
@@ -2863,10 +2870,11 @@ function updateDimensionRow(index, field, value) {
                   <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
                     <ActionButton
                       variant="danger"
-                      disabled={rows.length === 1}
-                      onClick={() => removeRow(setter, index)}
+                      onClick={() =>
+                        removeRow(setter, index, () => createEmptyChargeRow(currency))
+                      }
                     >
-                      Remove
+                      {getRemoveRowLabel(rows)}
                     </ActionButton>
                   </td>
                   </tr>
@@ -3140,9 +3148,8 @@ function updateDimensionRow(index, field, value) {
                     </FieldControl>
                   </td>
                   <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
-                    <FieldControl
-                      as="select"
-                      compact
+                    <SearchableUnitSelect
+                      FieldControl={FieldControl}
                       data-field={unitErrorKey}
                       hasError={Boolean(errors[unitErrorKey])}
                       value={row.unit}
@@ -3150,14 +3157,7 @@ function updateDimensionRow(index, field, value) {
                         updateRow(setter, index, "unit", event.target.value)
                       }
                       style={tableInputStyle(130)}
-                    >
-                      <option value="">Select</option>
-                      {UNIT_OPTIONS.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </FieldControl>
+                    />
                   </td>
                   <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
                     <FieldControl
@@ -3173,10 +3173,11 @@ function updateDimensionRow(index, field, value) {
                   <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
                     <ActionButton
                       variant="danger"
-                      disabled={rows.length === 1}
-                      onClick={() => removeRow(setter, index)}
+                      onClick={() =>
+                        removeRow(setter, index, () => createEmptyTransportRow(currency))
+                      }
                     >
-                      Remove
+                      {getRemoveRowLabel(rows)}
                     </ActionButton>
                   </td>
                   </tr>
@@ -4075,10 +4076,9 @@ function updateDimensionRow(index, field, value) {
                         <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
                           <ActionButton
                             variant="danger"
-                            disabled={cargoInformation.dimensions.length === 1}
                             onClick={() => removeDimensionRow(index)}
                           >
-                            Remove
+                            {getRemoveRowLabel(cargoInformation.dimensions)}
                           </ActionButton>
                         </td>
                       </tr>
@@ -4160,7 +4160,7 @@ function updateDimensionRow(index, field, value) {
                 style={{
                   width: "100%",
                   borderCollapse: "collapse",
-                  minWidth: 2540,
+                  minWidth: 2700,
                 }}
               >
                 <thead>
@@ -4215,7 +4215,7 @@ function updateDimensionRow(index, field, value) {
                     >
                       Free Time
                     </th>
-                    {["Inquiry No.", ""].map((label) => (
+                    {["Remark", "Inquiry No.", ""].map((label) => (
                       <th
                         key={`tail-${label || "actions"}`}
                         rowSpan={2}
@@ -4573,6 +4573,22 @@ function updateDimensionRow(index, field, value) {
                         <FieldControl
                           as="input"
                           compact
+                          value={row.remark}
+                          onChange={(event) =>
+                            updateRow(
+                              setOceanFreightRows,
+                              index,
+                              "remark",
+                              event.target.value,
+                            )
+                          }
+                          style={tableInputStyle(170)}
+                        />
+                      </td>
+                      <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
+                        <FieldControl
+                          as="input"
+                          compact
                           data-field={inquiryErrorKey}
                           hasError={Boolean(errors[inquiryErrorKey])}
                           value={row.inquiryNo}
@@ -4590,10 +4606,11 @@ function updateDimensionRow(index, field, value) {
                       <td style={{ border: `1px solid ${WICE_COLORS.border}`, padding: 8 }}>
                         <ActionButton
                           variant="danger"
-                          disabled={oceanFreightRows.length === 1}
-                          onClick={() => removeRow(setOceanFreightRows, index)}
+                          onClick={() =>
+                            removeRow(setOceanFreightRows, index, createEmptyOceanRow)
+                          }
                         >
-                          Remove
+                          {getRemoveRowLabel(oceanFreightRows)}
                         </ActionButton>
                       </td>
                     </tr>

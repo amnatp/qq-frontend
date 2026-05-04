@@ -379,6 +379,7 @@ export default function SeaExportQuotationView({
           .map((value) => value || "-")
           .join(" / "),
     },
+    { key: "remark", label: "Remark", render: (row) => row.remark || row.remarks || "-" },
     { key: "inquiryNo", label: "Inquiry No." },
   ];
 

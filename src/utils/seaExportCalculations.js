@@ -1,3 +1,5 @@
+export { UNIT_OPTIONS } from "../constants/unitOptions";
+
 export const INQUIRY_TYPE_OPTIONS = ["Bidding", "Regular", "Inquiry", "Spot"];
 export const LOAD_TYPE_OPTIONS = ["FCL", "LCL"];
 export const CONTAINER_TYPE_OPTIONS = ["DC", "DG", "HC", "RF", "OT", "FR"];
@@ -15,14 +17,6 @@ export const HAZMAT_CLASS_OPTIONS = [
   "Class 8 – Corrosives",
   "Class 9 – Miscellaneous Dangerous Good",
 ];
-export const UNIT_OPTIONS = [
-  "Per Container",
-  "Per CBM",
-  "Per RT",
-  "Per Shipment",
-  "Per Set",
-];
-
 export const CURRENCIES = [
   "AED",
   "AFN",
@@ -323,6 +317,7 @@ export function createEmptyOceanRow(currency = "") {
     freetimeDEM: "",
     freetimeDET: "",
     freetimeDay: "",
+    remark: "",
     inquiryNo: "",
   };
 }

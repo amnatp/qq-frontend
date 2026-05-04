@@ -11,6 +11,7 @@ import {
   extractQuotationMeta,
   getProfileDisplayName,
 } from "../utils/quotationFeedback";
+import SearchableUnitSelect from "./SearchableUnitSelect";
 
 // Wice Logistics color palette and font
 const WICE_COLORS = {
@@ -196,7 +197,6 @@ const CURRENCIES = [
   "ZWL",
 ];
 const CONTAINER_TYPE_OPTIONS = ["DC", "DG", "HC", "RF", "OT", "FR"];
-const UNIT_OPTIONS = ["Per Container", "Per CBM", "Per Shipment", "Per Set"];
 
 // Row templates
 const emptyOceanRow = {
@@ -3472,7 +3472,7 @@ export default function SeaExportQuotationForm() {
                         </select>
                       </td>
                       <td style={{ padding: "8px" }}>
-                        <select
+                        <SearchableUnitSelect
                           value={row.unit}
                           onChange={(e) =>
                             updateCell(setLocalRows, i, "unit", e.target.value)
@@ -3485,14 +3485,7 @@ export default function SeaExportQuotationForm() {
                             fontSize: 13,
                             background: "#fff",
                           }}
-                        >
-                          <option value=""></option>
-                          {UNIT_OPTIONS.map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt}
-                            </option>
-                          ))}
-                        </select>
+                        />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
@@ -3893,7 +3886,7 @@ export default function SeaExportQuotationForm() {
                         </select>
                       </td>
                       <td style={{ padding: "8px" }}>
-                        <select
+                        <SearchableUnitSelect
                           value={row.unit}
                           onChange={(e) =>
                             updateCell(
@@ -3911,14 +3904,7 @@ export default function SeaExportQuotationForm() {
                             fontSize: 13,
                             background: "#fff",
                           }}
-                        >
-                          <option value=""></option>
-                          {UNIT_OPTIONS.map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt}
-                            </option>
-                          ))}
-                        </select>
+                        />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
@@ -4468,7 +4454,7 @@ export default function SeaExportQuotationForm() {
                         </select>
                       </td>
                       <td style={{ padding: "8px" }}>
-                        <select
+                        <SearchableUnitSelect
                           value={row.unit}
                           onChange={(e) =>
                             updateCell(
@@ -4486,14 +4472,7 @@ export default function SeaExportQuotationForm() {
                             fontSize: 13,
                             background: "#fff",
                           }}
-                        >
-                          <option value=""></option>
-                          {UNIT_OPTIONS.map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt}
-                            </option>
-                          ))}
-                        </select>
+                        />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input
@@ -4889,7 +4868,7 @@ export default function SeaExportQuotationForm() {
                         </select>
                       </td>
                       <td style={{ padding: "8px" }}>
-                        <select
+                        <SearchableUnitSelect
                           value={row.unit}
                           onChange={(e) =>
                             updateCell(setOtherRows, i, "unit", e.target.value)
@@ -4902,14 +4881,7 @@ export default function SeaExportQuotationForm() {
                             fontSize: 13,
                             background: "#fff",
                           }}
-                        >
-                          <option value=""></option>
-                          {UNIT_OPTIONS.map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt}
-                            </option>
-                          ))}
-                        </select>
+                        />
                       </td>
                       <td style={{ padding: "8px" }}>
                         <input

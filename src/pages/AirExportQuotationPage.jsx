@@ -41,6 +41,7 @@ import { useRateRunnerHeader } from "../hooks/useRateRunnerHeader";
 import { ATTENTION_TITLE_OPTIONS } from "../constants/attentionTitleOptions";
 import { INQUIRY_TYPE_OPTIONS } from "../utils/seaExportCalculations";
 import { normalizeScheduleFrequencyValue } from "../utils/scheduleFrequency";
+import SearchableUnitSelect from "../components/SearchableUnitSelect";
 
 const WICE_COLORS = {
   primary: "#005BAC",
@@ -92,16 +93,6 @@ const HAZMAT_CLASS_OPTIONS = [
   "Class 7 โ€“ Radioactive Material",
   "Class 8 โ€“ Corrosives",
   "Class 9 โ€“ Miscellaneous Dangerous Good",
-];
-const UNIT_OPTIONS = [
-  "Per AWB",
-  "Per HAWB",
-  "Per Kg",
-  "Per Shipment",
-  "Per Truck",
-  "Per Carton",
-  "Per Pallet",
-  "Per Set",
 ];
 const CREDIT_TERM_OPTIONS = [0, 7, 15, 30, 45, 60, 90, 120];
 const CURRENCIES = [
@@ -428,6 +419,8 @@ function createEmptySurchargeRow() {
     itemChargeCode: "",
     itemChargeName: "",
     currency: "",
+    minimum: "",
+    overMinimum: "",
     chargeRate: "",
     unit: "",
     quantity: "",
@@ -465,7 +458,9 @@ function normalizeCustomsRow(row = {}) {
     ...row,
     itemChargeCode: row.itemChargeCode ?? row.code ?? "",
     itemChargeName: row.itemChargeName ?? row.name ?? "",
-    chargeRate: normalizeStoredNumericText(row.chargeRate),
+    minimum: normalizeStoredNumericText(row.minimum, { allowDecimal: true }),
+    overMinimum: normalizeStoredNumericText(row.overMinimum, { allowDecimal: true }),
+    chargeRate: normalizeStoredNumericText(row.chargeRate, { allowDecimal: true, maxDecimalPlaces: 2 }),
     remark: row.remark ?? row.remarks ?? "",
   };
 }
@@ -497,6 +492,8 @@ const AIR_FREIGHT_DECIMAL_FIELDS = new Set([
   "ratePlus300Kg",
   "ratePlus500Kg",
   "ratePlus1000Kg",
+  "ssc",
+  "fsc",
 ]);
 function normalizeAirFreightRow(row = {}) {
   return {
@@ -510,8 +507,8 @@ function normalizeAirFreightRow(row = {}) {
     ratePlus300Kg: normalizeStoredNumericText(row.ratePlus300Kg, { allowDecimal: true, maxDecimalPlaces: 2 }),
     ratePlus500Kg: normalizeStoredNumericText(row.ratePlus500Kg, { allowDecimal: true, maxDecimalPlaces: 2 }),
     ratePlus1000Kg: normalizeStoredNumericText(row.ratePlus1000Kg, { allowDecimal: true, maxDecimalPlaces: 2 }),
-    ssc: normalizeStoredNumericText(row.ssc),
-    fsc: normalizeStoredNumericText(row.fsc),
+    ssc: normalizeStoredNumericText(row.ssc, { allowDecimal: true, maxDecimalPlaces: 2 }),
+    fsc: normalizeStoredNumericText(row.fsc, { allowDecimal: true, maxDecimalPlaces: 2 }),
     airline: extractAirlineCode(row.airline),
     quantity: normalizeStoredNumericText(row.quantity),
     frequency: normalizeScheduleFrequencyValue(row.frequency),
@@ -525,7 +522,7 @@ function normalizeSurchargeRow(row = {}) {
     ...row,
     itemChargeCode: row.itemChargeCode ?? row.code ?? "",
     itemChargeName: row.itemChargeName ?? row.name ?? "",
-    chargeRate: normalizeStoredNumericText(row.chargeRate),
+    chargeRate: normalizeStoredNumericText(row.chargeRate, { allowDecimal: true, maxDecimalPlaces: 2 }),
     remark: row.remark ?? row.remarks ?? "",
   };
 }
@@ -619,6 +616,9 @@ function calculateSurchargeTotal(row, cargoInformation = {}) {
   const quantity = hasExplicitNumberValue(row.quantity)
     ? toNumber(row.quantity)
     : resolveChargeQuantity(row.unit, cargoInformation);
+  if (hasExplicitNumberValue(row.minimum) || hasExplicitNumberValue(row.overMinimum)) {
+    return Math.max(toNumber(row.minimum), toNumber(row.overMinimum) * quantity);
+  }
   return toNumber(row.chargeRate) * quantity;
 }
 
@@ -730,14 +730,12 @@ function CurrencySelect({ value, onChange, ...props }) {
 
 function UnitSelect({ value, onChange, ...props }) {
   return (
-    <FieldControl as="select" value={value} onChange={onChange} compact {...props}>
-      <option value=""></option>
-      {UNIT_OPTIONS.map((option) => (
-        <option key={option} value={option}>
-          {option}
-        </option>
-      ))}
-    </FieldControl>
+    <SearchableUnitSelect
+      FieldControl={FieldControl}
+      value={value}
+      onChange={onChange}
+      {...props}
+    />
   );
 }
 
@@ -1050,12 +1048,17 @@ export default function AirExportQuotationPage() {
       ...prev,
       dimensions:
         prev.dimensions.length === 1
-          ? prev.dimensions
+          ? [createEmptyDimensionRow()]
           : prev.dimensions.filter((_, rowIndex) => rowIndex !== index),
     }));
   const addRow = (setter, createRow) => setter((prev) => [...prev, createRow()]);
-  const removeRow = (setter, index) =>
-    setter((prev) => (prev.length === 1 ? prev : prev.filter((_, rowIndex) => rowIndex !== index)));
+  const removeRow = (setter, index, createRow) =>
+    setter((prev) =>
+      prev.length === 1
+        ? [createRow()]
+        : prev.filter((_, rowIndex) => rowIndex !== index),
+    );
+  const getRemoveRowLabel = (rows) => (rows.length === 1 ? "Clear" : "Remove");
   const updateRowField = (setter, rowIndex, field, value) =>
     setter((prev) => prev.map((row, index) => (index === rowIndex ? { ...row, [field]: value } : row)));
 
@@ -2057,6 +2060,8 @@ export default function AirExportQuotationPage() {
         code: row.itemChargeCode,
         name: row.itemChargeName,
         currency: row.currency,
+        minimum: toOptionalNumber(row.minimum),
+        overMinimum: toOptionalNumber(row.overMinimum),
         chargeRate: toOptionalNumber(row.chargeRate),
         unit: row.unit,
         quantity,
@@ -2133,6 +2138,8 @@ export default function AirExportQuotationPage() {
           code: row.itemChargeCode,
           name: row.itemChargeName,
           currency: row.currency,
+          minimum: row.minimum,
+          overMinimum: row.overMinimum,
           chargeRate: row.chargeRate,
           unit: row.unit,
           remarks: row.remark,
@@ -2322,8 +2329,8 @@ export default function AirExportQuotationPage() {
                   <FieldControl compact value={row.remark} onChange={(event) => updateRowField(setter, index, "remark", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
-                  <ActionButton variant="danger" disabled={rows.length === 1} onClick={() => removeRow(setter, index)}>
-                    Remove
+                  <ActionButton variant="danger" onClick={() => removeRow(setter, index, createEmptyLocalChargeRow)}>
+                    {getRemoveRowLabel(rows)}
                   </ActionButton>
                 </td>
               </tr>
@@ -2387,7 +2394,7 @@ export default function AirExportQuotationPage() {
                   />
                 </td>
                 <td style={tableCellStyle}>
-                  <FieldControl compact value={row.chargeRate} onChange={(event) => updateRowField(setter, index, "chargeRate", normalizePositiveIntegerInput(event.target.value))} style={{ textAlign: "right" }} />
+                  <FieldControl compact value={row.chargeRate} onChange={(event) => updateRowField(setter, index, "chargeRate", normalizePositiveDecimalInput(event.target.value, 2))} style={{ textAlign: "right" }} />
                 </td>
                 <td style={tableCellStyle}>
                   <UnitSelect
@@ -2401,8 +2408,8 @@ export default function AirExportQuotationPage() {
                   <FieldControl compact value={row.remark} onChange={(event) => updateRowField(setter, index, "remark", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
-                  <ActionButton variant="danger" disabled={rows.length === 1} onClick={() => removeRow(setter, index)}>
-                    Remove
+                  <ActionButton variant="danger" onClick={() => removeRow(setter, index, createEmptyCustomsRow)}>
+                    {getRemoveRowLabel(rows)}
                   </ActionButton>
                 </td>
               </tr>
@@ -2504,8 +2511,8 @@ export default function AirExportQuotationPage() {
                   <FieldControl compact value={row.remark} onChange={(event) => updateRowField(setter, index, "remark", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
-                  <ActionButton variant="danger" disabled={rows.length === 1} onClick={() => removeRow(setter, index)}>
-                    Remove
+                  <ActionButton variant="danger" onClick={() => removeRow(setter, index, createEmptyTransportRow)}>
+                    {getRemoveRowLabel(rows)}
                   </ActionButton>
                 </td>
               </tr>
@@ -2535,12 +2542,14 @@ export default function AirExportQuotationPage() {
           </>
         }
       >
-        <TableWrap minWidth={1180}>
+        <TableWrap minWidth={1360}>
           <thead>
             <tr>
           <th style={tableHeaderCellStyle}>Item Charge</th>
               <th style={tableHeaderCellStyle}>Item Charge Name</th>
           <th style={tableHeaderCellStyle}>Currency</th>
+              <th style={tableHeaderCellStyle}>Min</th>
+              <th style={tableHeaderCellStyle}>Above Min</th>
               <th style={tableHeaderCellStyle}>Charge Rate</th>
           <th style={tableHeaderCellStyle}>Unit</th>
               <th style={tableHeaderCellStyle}>Remark</th>
@@ -2566,7 +2575,13 @@ export default function AirExportQuotationPage() {
                   <CurrencySelect value={row.currency} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "currency", event.target.value)} data-field={currencyErrorKey} hasError={Boolean(errors[currencyErrorKey])} />
                 </td>
                 <td style={tableCellStyle}>
-                  <FieldControl compact value={row.chargeRate} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "chargeRate", normalizePositiveIntegerInput(event.target.value))} style={{ textAlign: "right" }} />
+                  <FieldControl compact value={row.minimum} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "minimum", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.overMinimum} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "overMinimum", normalizePositiveNumberInput(event.target.value))} style={{ textAlign: "right" }} />
+                </td>
+                <td style={tableCellStyle}>
+                  <FieldControl compact value={row.chargeRate} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "chargeRate", normalizePositiveDecimalInput(event.target.value, 2))} style={{ textAlign: "right" }} />
                 </td>
                 <td style={tableCellStyle}>
                   <UnitSelect value={row.unit} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "unit", event.target.value)} data-field={unitErrorKey} hasError={Boolean(errors[unitErrorKey])} />
@@ -2578,8 +2593,8 @@ export default function AirExportQuotationPage() {
                   <FieldControl compact data-field={inquiryErrorKey} hasError={Boolean(errors[inquiryErrorKey])} value={row.inquiryNo} onChange={(event) => updateRowField(setAirFreightSurchargeRows, index, "inquiryNo", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
-                  <ActionButton variant="danger" disabled={airFreightSurchargeRows.length === 1} onClick={() => removeRow(setAirFreightSurchargeRows, index)}>
-                    Remove
+                  <ActionButton variant="danger" onClick={() => removeRow(setAirFreightSurchargeRows, index, createEmptySurchargeRow)}>
+                    {getRemoveRowLabel(airFreightSurchargeRows)}
                   </ActionButton>
                 </td>
               </tr>
@@ -2762,8 +2777,8 @@ export default function AirExportQuotationPage() {
                   <FieldControl compact value={row.remark} onChange={(event) => updateRowField(setAirFreightRows, index, "remark", event.target.value)} />
                 </td>
                 <td style={tableCellStyle}>
-                  <ActionButton variant="danger" disabled={airFreightRows.length === 1} onClick={() => removeRow(setAirFreightRows, index)}>
-                    Remove
+                  <ActionButton variant="danger" onClick={() => removeRow(setAirFreightRows, index, createEmptyAirFreightRow)}>
+                    {getRemoveRowLabel(airFreightRows)}
                   </ActionButton>
                 </td>
               </tr>
@@ -2965,8 +2980,8 @@ export default function AirExportQuotationPage() {
                           <td style={tableCellStyle}><FieldControl compact value={row.length} onChange={(event) => updateDimensionRow(index, "length", normalizePositiveIntegerInput(event.target.value))} /></td>
                           <td style={tableCellStyle}><FieldControl compact value={row.height} onChange={(event) => updateDimensionRow(index, "height", normalizePositiveIntegerInput(event.target.value))} /></td>
                           <td style={tableCellStyle}>
-                            <ActionButton variant="danger" disabled={cargoInformation.dimensions.length === 1} onClick={() => removeDimensionRow(index)}>
-                              Remove
+                            <ActionButton variant="danger" onClick={() => removeDimensionRow(index)}>
+                              {getRemoveRowLabel(cargoInformation.dimensions)}
                             </ActionButton>
                           </td>
                         </tr>
