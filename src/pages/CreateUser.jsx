@@ -28,6 +28,7 @@ const userTeamOptions = [
   "BE-IN",
   "SALES FORCE 1",
   "VICTORY",
+  "USA",
   "Oveaseas",
   "Transport",
   "Procurement",
@@ -106,7 +107,11 @@ export default function CreateUser({ currentUser }) {
             label="Email"
             name="email"
             rules={[
-              { required: true, type: "email", message: "Please enter a valid email" },
+              {
+                required: true,
+                type: "email",
+                message: "Please enter a valid email",
+              },
             ]}
           >
             <Input placeholder="Email Address" />
@@ -163,7 +168,11 @@ export default function CreateUser({ currentUser }) {
             label="Password"
             name="password"
             rules={[
-              { required: true, min: 6, message: "Password must be at least 6 characters" },
+              {
+                required: true,
+                min: 6,
+                message: "Password must be at least 6 characters",
+              },
             ]}
           >
             <Input.Password placeholder="Password" />
@@ -181,7 +190,9 @@ export default function CreateUser({ currentUser }) {
           <Form.Item
             label="Extension No."
             name="ext"
-            rules={[{ required: true, message: "Please enter extension number" }]}
+            rules={[
+              { required: true, message: "Please enter extension number" },
+            ]}
           >
             <Input placeholder="Extension Number" />
           </Form.Item>

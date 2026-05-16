@@ -66,6 +66,7 @@ export default function Quotations() {
       "BE-IN",
       "SALES FORCE 1",
       "VICTORY",
+      "USA",
       "Oveaseas",
       "Transport",
       "Procurement",
